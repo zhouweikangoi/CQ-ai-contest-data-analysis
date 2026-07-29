@@ -27,3 +27,9 @@ Thumbs.db
 # 日志与缓存
 *.log
 .cache/
+
+# ZCode 本地目录
+.zcode/
+
+# 临时脚本
+fix_doc.py

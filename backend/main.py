@@ -1,0 +1,41 @@
+"""
+FastAPI 应用入口
+"""
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+from api.chat import router as chat_router
+
+app = FastAPI(
+    title="智能数据分析系统",
+    description="赛题一：自然语言 → SQL → 查询 → 可视化",
+    version="0.1.0",
+)
+
+# CORS — 允许前端跨域访问
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+# 注册路由
+app.include_router(chat_router, prefix="/api")
+
+
+@app.get("/api/health")
+async def health_check():
+    """健康检查"""
+    return {"status": "ok", "service": "智能数据分析系统"}
+
+
+if __name__ == "__main__":
+    import uvicorn
+
+    uvicorn.run(
+        "main:app",
+        host="0.0.0.0",
+        port=8000,
+        reload=True,
+    )

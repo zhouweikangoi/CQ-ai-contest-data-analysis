@@ -1,0 +1,82 @@
+"""
+对话接口 — POST /api/chat
+接收自然语言问题 → Text2SQL → 安全校验 → 执行查询 → 返回结果
+"""
+from fastapi import APIRouter, HTTPException
+from pydantic import BaseModel
+from typing import Optional
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).parent.parent))
+
+from core.text2sql import generate_sql
+from core.safety import validate_sql
+from core.db import execute_query
+
+router = APIRouter()
+
+
+class ChatRequest(BaseModel):
+    question: str
+    session_id: Optional[str] = None  # 预留：多轮对话
+
+
+class ChatResponse(BaseModel):
+    sql: str
+    columns: list[str]
+    rows: list[list]
+    error: Optional[str] = None
+
+
+@router.post("/chat", response_model=ChatResponse)
+async def chat(req: ChatRequest):
+    """
+    核心对话接口：问题 → SQL → 结果
+
+    流程:
+    1. Text2SQL 引擎生成 SQL
+    2. 安全校验链验证 SQL
+    3. 执行查询并返回结果
+    """
+    if not req.question.strip():
+        raise HTTPException(status_code=400, detail="问题不能为空")
+
+    # Step 1: NL → SQL
+    result = await generate_sql(req.question)
+    if result["error"] or not result["sql"]:
+        return ChatResponse(
+            sql="",
+            columns=[],
+            rows=[],
+            error=result.get("error") or "无法生成 SQL",
+        )
+
+    sql = result["sql"]
+
+    # Step 2: 安全校验 S1→S2→S3
+    ok, err_msg = validate_sql(sql)
+    if not ok:
+        return ChatResponse(
+            sql=sql,
+            columns=[],
+            rows=[],
+            error=f"SQL 安全校验未通过: {err_msg}",
+        )
+
+    # Step 3: 执行查询
+    try:
+        query_result = execute_query(sql)
+        return ChatResponse(
+            sql=sql,
+            columns=query_result["columns"],
+            rows=query_result["rows"],
+            error=None,
+        )
+    except Exception as e:
+        return ChatResponse(
+            sql=sql,
+            columns=[],
+            rows=[],
+            error=f"查询执行失败: {str(e)}",
+        )
