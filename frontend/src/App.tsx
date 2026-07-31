@@ -2,6 +2,7 @@ import { useState, useCallback } from "react";
 import type { Message } from "./types";
 import { sendQuestion } from "./api/chat";
 import ChatInput from "./components/ChatInput";
+import ChatHistory from "./components/ChatHistory";
 import SqlDisplay from "./components/SqlDisplay";
 import ResultTable from "./components/ResultTable";
 import ChartDisplay from "./components/ChartDisplay";
