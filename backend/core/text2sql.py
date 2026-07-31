@@ -41,6 +41,48 @@ def build_table_context(domain: str = "finance") -> str:
     return "\n\n".join(parts)
 
 
+def _auto_fix_missing_from(sql: str, domain: str) -> str:
+    """自动补全缺失的 FROM 子句"""
+    schemas = get_table_schemas(domain)
+    if not schemas:
+        return sql
+
+    sql_upper = sql.upper()
+    select_part = sql_upper
+    for kw in [" WHERE ", " GROUP ", " ORDER ", " LIMIT ", " HAVING "]:
+        if kw in select_part:
+            select_part = select_part.split(kw)[0]
+
+    if select_part.startswith("SELECT "):
+        select_part = select_part[7:]
+    cols_in_query = [c.strip() for c in select_part.split(",")]
+
+    best_table = None
+    best_score = 0
+    for schema in schemas:
+        col_names = [c["name"].lower() for c in schema["columns"]]
+        score = 0
+        for col in cols_in_query:
+            clean = col.split(" AS ")[0].split(".")[-1].strip().lower()
+            if clean in col_names or clean == "*":
+                score += 1
+        if score > best_score:
+            best_score = score
+            best_table = schema["table_name"]
+
+    if best_table and best_score > 0:
+        insert_pos = len(sql)
+        for kw in [" WHERE ", " GROUP ", " ORDER ", " LIMIT ", " HAVING "]:
+            idx = sql_upper.find(kw)
+            if 0 < idx < insert_pos:
+                insert_pos = idx
+        prefix = sql[:insert_pos].rstrip()
+        suffix = sql[insert_pos:]
+        return f"{prefix} FROM {best_table}{' ' + suffix if suffix else ''}"
+
+    return sql
+
+
 def extract_sql(text: str) -> str:
     """从 LLM 输出中提取纯 SQL（容错层 L1：正则提取）"""
     text = text.strip()
@@ -94,6 +136,9 @@ async def generate_sql(question: str, domain: str = "finance", max_retries: int 
             sql = sql.rstrip(";").strip()
 
             if sql:
+                # SQL 完整性检查：缺 FROM 时自动补全
+                if "FROM" not in sql.upper():
+                    sql = _auto_fix_missing_from(sql, domain)
                 return {"sql": sql, "error": None}
             else:
                 last_error = "LLM 未返回有效 SQL"
