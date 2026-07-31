@@ -24,9 +24,9 @@ SYSTEM_PROMPT = """你是一个 SQL 专家。根据用户问题和提供的表�
 5. 如果用户没有指定时间范围，不要自行添加"""
 
 
-def build_table_context() -> str:
+def build_table_context(domain: str = "finance") -> str:
     """构建表结构上下文文本"""
-    schemas = get_table_schemas()
+    schemas = get_table_schemas(domain)
     parts = []
     for schema in schemas:
         cols_desc = ", ".join(
@@ -64,13 +64,13 @@ def extract_sql(text: str) -> str:
     return text
 
 
-async def generate_sql(question: str, max_retries: int = 2) -> dict:
+async def generate_sql(question: str, domain: str = "finance", max_retries: int = 2) -> dict:
     """
     核心链路：用户问题 → LLM → SQL
 
     Returns: {"sql": str, "error": str | None}
     """
-    table_context = build_table_context()
+    table_context = build_table_context(domain)
 
     user_prompt = f"""{table_context}
 

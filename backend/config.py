@@ -34,6 +34,15 @@ class Config:
     # 代理（如需通过代理访问外网 API）
     HTTP_PROXY: str = os.getenv("HTTP_PROXY", "http://127.0.0.1:7892")
 
+    # 行业域名 → 表名前缀映射
+    DOMAIN_PREFIXES: dict = {
+        "finance": "finance_",
+        "healthcare": "healthcare_",
+        "telecom": "telecom_",
+    }
+    # 默认查询行业
+    DEFAULT_DOMAIN: str = os.getenv("DEFAULT_DOMAIN", "finance")
+
     @classmethod
     def validate(cls) -> None:
         """启动时校验必要配置"""

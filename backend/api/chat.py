@@ -19,6 +19,7 @@ router = APIRouter()
 
 class ChatRequest(BaseModel):
     question: str
+    domain: str = "finance"  # 行业：finance / healthcare / telecom
     session_id: Optional[str] = None  # 预留：多轮对话
 
 
@@ -43,7 +44,7 @@ async def chat(req: ChatRequest):
         raise HTTPException(status_code=400, detail="问题不能为空")
 
     # Step 1: NL → SQL
-    result = await generate_sql(req.question)
+    result = await generate_sql(req.question, domain=req.domain)
     if result["error"] or not result["sql"]:
         return ChatResponse(
             sql="",
