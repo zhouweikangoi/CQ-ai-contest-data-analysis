@@ -3,6 +3,7 @@
 /** 后端 Chat API 请求 */
 export interface ChatRequest {
   question: string;
+  domain?: string;
   session_id?: string;
 }
 

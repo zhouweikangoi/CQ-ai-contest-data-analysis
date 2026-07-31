@@ -2,14 +2,8 @@ import type { ChatRequest, ChatResponse } from "../types";
 
 const API_BASE = "/api";
 
-/**
- * 发送对话请求
- */
-export async function sendQuestion(question: string): Promise<ChatResponse> {
-  const body: ChatRequest = {
-    question,
-    session_id: "default",
-  };
+export async function sendQuestion(question: string, domain = "finance"): Promise<ChatResponse> {
+  const body: ChatRequest = { question, domain };
 
   const resp = await fetch(`${API_BASE}/chat`, {
     method: "POST",
