@@ -5,6 +5,7 @@ import ChatInput from "./components/ChatInput";
 import ChatHistory from "./components/ChatHistory";
 import SqlDisplay from "./components/SqlDisplay";
 import ResultTable from "./components/ResultTable";
+import ChartDisplay from "./components/ChartDisplay";
 import "./App.css";
 
 let msgId = 0;
@@ -16,6 +17,7 @@ function App() {
     sql: string;
     columns: string[];
     rows: (string | number)[][];
+    chart: import("./types").ChartConfig | null;
   } | null>(null);
 
   const handleSend = useCallback(async (question: string) => {
@@ -43,7 +45,7 @@ function App() {
       setMessages((prev) => [...prev, assistantMsg]);
 
       if (!resp.error && resp.columns.length > 0) {
-        setLatestResult({ sql: resp.sql, columns: resp.columns, rows: resp.rows });
+        setLatestResult({ sql: resp.sql, columns: resp.columns, rows: resp.rows, chart: resp.chart });
       }
     } catch (err: unknown) {
       const errorMsg = err instanceof Error ? err.message : "请求失败";
@@ -77,6 +79,7 @@ function App() {
           {latestResult && (
             <>
               <SqlDisplay sql={latestResult.sql} />
+              <ChartDisplay chart={latestResult.chart} columns={latestResult.columns} rows={latestResult.rows} />
               <ResultTable columns={latestResult.columns} rows={latestResult.rows} />
             </>
           )}

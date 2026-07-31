@@ -229,3 +229,19 @@ body {
   color: #94a3b8;
   padding: 8px 14px;
 }
+
+/* Chart */
+.chart-container {
+  background: #fff;
+  border-radius: 8px;
+  border: 1px solid #e2e8f0;
+  padding: 16px;
+  margin-bottom: 16px;
+}
+
+.chart-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: #475569;
+  margin-bottom: 8px;
+}

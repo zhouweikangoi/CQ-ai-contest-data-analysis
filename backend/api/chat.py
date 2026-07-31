@@ -13,6 +13,7 @@ sys.path.insert(0, str(Path(__file__).parent.parent))
 from core.text2sql import generate_sql
 from core.safety import validate_sql
 from core.db import execute_query
+from core.chart_infer import infer_chart_type
 
 router = APIRouter()
 
@@ -27,6 +28,7 @@ class ChatResponse(BaseModel):
     sql: str
     columns: list[str]
     rows: list[list]
+    chart: Optional[dict] = None  # 图表类型和配置
     error: Optional[str] = None
 
 
@@ -68,10 +70,12 @@ async def chat(req: ChatRequest):
     # Step 3: 执行查询
     try:
         query_result = execute_query(sql)
+        chart = infer_chart_type(query_result["columns"], query_result["rows"])
         return ChatResponse(
             sql=sql,
             columns=query_result["columns"],
             rows=query_result["rows"],
+            chart=chart,
             error=None,
         )
     except Exception as e:
