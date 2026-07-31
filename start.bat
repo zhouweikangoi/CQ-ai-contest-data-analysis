@@ -7,10 +7,14 @@ echo.
 
 cd /d "%~dp0"
 
-echo [1/2] Starting Backend (port 8000)...
+echo [1/3] Cleaning up stale processes (port 8000 / 5173)...
+powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0cleanup.ps1"
+echo.
+
+echo [2/3] Starting Backend (port 8000)...
 start "Backend" cmd /c "cd backend && python main.py"
 
-echo [2/2] Starting Frontend (port 5173)...
+echo [3/3] Starting Frontend (port 5173)...
 start "Frontend" cmd /c "cd frontend && npx vite --port 5173"
 
 echo.

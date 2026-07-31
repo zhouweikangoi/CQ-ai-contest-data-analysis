@@ -62,12 +62,19 @@ async def chat(req: ChatRequest):
 
     # Step 2: 安全校验 S1→S2→S3（失败时反馈给 LLM 修正，最多重试 MAX_FIX_RETRIES 次）
     ok, err_msg = validate_sql(sql)
+    fix_history: list[dict] = []  # 修正历史：让 LLM 知道之前试过什么
     fix_attempts = 0
     while not ok and fix_attempts < MAX_FIX_RETRIES:
         fix_attempts += 1
-        fix_result = await fix_sql(req.question, sql, err_msg, domain=req.domain)
+        fix_result = await fix_sql(
+            req.question, sql, err_msg,
+            domain=req.domain,
+            history=fix_history if fix_history else None,
+        )
         if fix_result["error"] or not fix_result["sql"]:
             break  # LLM 修正失败，跳出循环
+        # 记录本次尝试到历史中
+        fix_history.append({"sql": sql, "error": err_msg})
         sql = fix_result["sql"]
         ok, err_msg = validate_sql(sql)
 

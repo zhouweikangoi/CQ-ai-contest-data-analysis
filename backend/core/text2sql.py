@@ -176,28 +176,54 @@ async def generate_sql(question: str, domain: str = "finance", max_retries: int 
     return {"sql": "", "error": last_error or "SQL 生成失败"}
 
 
-async def fix_sql(question: str, bad_sql: str, error_msg: str, domain: str = "finance") -> dict:
+async def fix_sql(
+    question: str,
+    bad_sql: str,
+    error_msg: str,
+    domain: str = "finance",
+    history: list[dict] | None = None,
+) -> dict:
     """
     修正链路：将校验失败的 SQL 及错误信息反馈给 LLM，要求修正
+
+    Args:
+        question: 用户原始问题
+        bad_sql: 当前有错误的 SQL
+        error_msg: 错误信息
+        domain: 数据域
+        history: 之前的修正历史 [{"sql": ..., "error": ...}, ...]，
+                 让 LLM 知道哪些方法已经试过，避免重复犯错
 
     Returns: {"sql": str, "error": str | None}
     """
     table_context = build_table_context(domain)
 
-    messages = [
-        {"role": "system", "content": SYSTEM_PROMPT},
-        {"role": "user", "content": f"""{table_context}
+    # 构建修正历史上下文
+    history_text = ""
+    if history:
+        parts = []
+        for i, h in enumerate(history, 1):
+            parts.append(f"第 {i} 次尝试的 SQL:\n{h['sql']}\n报错: {h['error']}")
+        history_text = "\n\n# 之前已尝试过的修正（请勿重复）\n" + "\n".join(parts)
+
+    user_prompt = f"""{table_context}
 
 # 用户问题
 {question}
 
-# 你之前生成的 SQL（有错误）
+# 当前 SQL（有错误）
 {bad_sql}
 
 # 执行时的报错信息
-{error_msg}
+{error_msg}{history_text}
 
-请根据报错信息和上方表结构，修正 SQL 语句。只输出修正后的 SQL，不要解释。"""},
+请根据报错信息和上方表结构，修正 SQL 语句。
+{"注意：上方列出了之前已尝试过的修正方案，请勿生成相同的内容。" if history else ""}
+只输出修正后的完整 SQL 语句，不要解释。"""
+
+    messages = [
+        {"role": "system", "content": SYSTEM_PROMPT},
+        {"role": "user", "content": user_prompt},
     ]
 
     try:
