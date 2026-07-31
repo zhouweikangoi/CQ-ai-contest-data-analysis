@@ -31,6 +31,9 @@ class Config:
     HOST: str = "0.0.0.0"
     PORT: int = 8000
 
+    # 代理（如需通过代理访问外网 API）
+    HTTP_PROXY: str = os.getenv("HTTP_PROXY", "http://127.0.0.1:7892")
+
     @classmethod
     def validate(cls) -> None:
         """启动时校验必要配置"""

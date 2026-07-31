@@ -112,8 +112,9 @@ async def generate_sql(question: str, max_retries: int = 2) -> dict:
 
 
 async def _call_deepseek(messages: list[dict]) -> str:
-    """调用 DeepSeek API"""
-    async with httpx.AsyncClient(timeout=30.0) as client:
+    """调用 DeepSeek API（通过代理）"""
+    proxy = config.HTTP_PROXY if config.HTTP_PROXY else None
+    async with httpx.AsyncClient(timeout=30.0, proxy=proxy) as client:
         resp = await client.post(
             f"{config.DEEPSEEK_BASE_URL}/v1/chat/completions",
             headers={
