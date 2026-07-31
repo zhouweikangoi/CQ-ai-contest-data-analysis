@@ -19,12 +19,12 @@ timeout /t 8 /nobreak >nul
 
 echo.
 echo ============================================
-echo   Frontend: http://127.0.0.1:5173
+echo   Frontend: http://localhost:5173
 echo   Backend : http://127.0.0.1:8000/docs
 echo ============================================
 echo.
 
-start http://127.0.0.1:5173
+start http://localhost:5173
 
 echo Press any key to close this window...
 pause >nul
