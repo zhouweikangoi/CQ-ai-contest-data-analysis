@@ -294,3 +294,184 @@ def import_csv(file_path: str, domain: str, table_name: str | None = None) -> di
         return {"tables": [], "error": f"导入失败: {e}"}
     finally:
         conn.close()
+
+
+# ─── 数据库类型映射 ────────────────────────────────────────────
+
+def _map_db_type_to_sqlite(type_str: str) -> str:
+    """将 MySQL/PostgreSQL 类型映射为 SQLite 类型"""
+    t = type_str.upper()
+    if any(k in t for k in ("INT", "SERIAL", "BIGINT", "SMALLINT", "TINYINT")):
+        return "INTEGER"
+    if any(k in t for k in ("FLOAT", "DOUBLE", "DECIMAL", "NUMERIC", "REAL", "MONEY")):
+        return "REAL"
+    return "TEXT"
+
+
+# ─── 通用数据库导入 ─────────────────────────────────────────────
+
+def _import_from_db(
+    db_type: str,
+    conn_params: dict,
+    domain: str,
+    tables_to_import: list[str] | None = None,
+) -> dict:
+    """
+    通用数据库导入：连接远程数据库 → 读取表 → 写入本地 SQLite
+
+    Args:
+        db_type: "mysql" 或 "postgresql"
+        conn_params: 连接参数 {host, port, user, password, database}
+        domain: 目标域名
+        tables_to_import: 指定导入的表名列表，None 表示全部
+
+    Returns: {"tables": [{"name": str, "rows": int}], "error": str | None}
+    """
+    prefix = get_domain_prefix(domain)
+    db_path = config.DB_PATH
+    imported_tables = []
+
+    # 连接远程数据库
+    remote_conn = None
+    try:
+        if db_type == "mysql":
+            import pymysql
+            remote_conn = pymysql.connect(
+                host=conn_params.get("host", "127.0.0.1"),
+                port=int(conn_params.get("port", 3306)),
+                user=conn_params.get("user", "root"),
+                password=conn_params.get("password", ""),
+                database=conn_params.get("database", ""),
+                charset="utf8mb4",
+                connect_timeout=10,
+            )
+        elif db_type == "postgresql":
+            import psycopg2
+            remote_conn = psycopg2.connect(
+                host=conn_params.get("host", "127.0.0.1"),
+                port=int(conn_params.get("port", 5432)),
+                user=conn_params.get("user", "postgres"),
+                password=conn_params.get("password", ""),
+                dbname=conn_params.get("database", ""),
+                connect_timeout=10,
+            )
+        else:
+            return {"tables": [], "error": f"不支持的数据库类型: {db_type}"}
+    except Exception as e:
+        return {"tables": [], "error": f"连接 {db_type} 失败: {e}"}
+
+    # 本地 SQLite 连接
+    local_conn = sqlite3.connect(db_path)
+
+    try:
+        remote_cursor = remote_conn.cursor()
+        local_cursor = local_conn.cursor()
+
+        # 获取表列表
+        if tables_to_import:
+            table_names = tables_to_import
+        else:
+            if db_type == "mysql":
+                remote_cursor.execute("SHOW TABLES")
+            else:
+                remote_cursor.execute(
+                    "SELECT tablename FROM pg_tables WHERE schemaname = 'public'"
+                )
+            table_names = [row[0] for row in remote_cursor.fetchall()]
+
+        for table_name in table_names:
+            safe_name = re.sub(r"[^\w]", "_", table_name)
+            local_table = f"{prefix}{safe_name}"
+
+            try:
+                # 获取列信息
+                if db_type == "mysql":
+                    remote_cursor.execute(f"DESCRIBE `{table_name}`")
+                    columns_info = remote_cursor.fetchall()
+                    col_names = [col[0] for col in columns_info]
+                    col_types_raw = [col[1] for col in columns_info]
+                else:
+                    remote_cursor.execute("""
+                        SELECT column_name, data_type
+                        FROM information_schema.columns
+                        WHERE table_name = %s AND table_schema = 'public'
+                        ORDER BY ordinal_position
+                    """, (table_name,))
+                    columns_info = remote_cursor.fetchall()
+                    col_names = [col[0] for col in columns_info]
+                    col_types_raw = [col[1] for col in columns_info]
+
+                if not col_names:
+                    continue
+
+                sqlite_types = [_map_db_type_to_sqlite(t) for t in col_types_raw]
+
+                # 创建本地表
+                local_cursor.execute(f'DROP TABLE IF EXISTS "{local_table}"')
+                col_defs = []
+                pk_set = False
+                for name, stype in zip(col_names, sqlite_types):
+                    if name.endswith("_id") and stype == "INTEGER" and not pk_set:
+                        col_defs.append(f'"{name}" INTEGER PRIMARY KEY')
+                        pk_set = True
+                    else:
+                        col_defs.append(f'"{name}" {stype}')
+                if not pk_set:
+                    col_defs.insert(0, "id INTEGER PRIMARY KEY AUTOINCREMENT")
+
+                local_cursor.execute(
+                    f'CREATE TABLE "{local_table}" ({", ".join(col_defs)})'
+                )
+
+                # 读取远程数据并批量插入
+                if db_type == "mysql":
+                    remote_cursor.execute(f"SELECT * FROM `{table_name}`")
+                else:
+                    remote_cursor.execute(f'SELECT * FROM "{table_name}"')
+
+                quoted_h = ", ".join(f'"{h}"' for h in col_names)
+                placeholders = ", ".join(["?" for _ in col_names])
+                sql_insert = f'INSERT OR IGNORE INTO "{local_table}" ({quoted_h}) VALUES ({placeholders})'
+
+                batch = []
+                actual_count = 0
+                while True:
+                    rows = remote_cursor.fetchmany(5000)
+                    if not rows:
+                        break
+                    for row in rows:
+                        batch.append(tuple(row))
+                        actual_count += 1
+                        if len(batch) >= 5000:
+                            local_cursor.executemany(sql_insert, batch)
+                            batch = []
+
+                if batch:
+                    local_cursor.executemany(sql_insert, batch)
+
+                local_conn.commit()
+                imported_tables.append({"name": local_table, "rows": actual_count})
+
+            except Exception as e:
+                # 单表失败不影响其他表
+                continue
+
+        return {"tables": imported_tables, "error": None}
+
+    except Exception as e:
+        return {"tables": imported_tables, "error": f"导入失败: {e}"}
+    finally:
+        remote_conn.close()
+        local_conn.close()
+
+
+# ─── MySQL / PostgreSQL 入口 ───────────────────────────────────
+
+def import_from_mysql(conn_params: dict, domain: str, tables: list[str] | None = None) -> dict:
+    """从 MySQL 导入数据"""
+    return _import_from_db("mysql", conn_params, domain, tables)
+
+
+def import_from_postgresql(conn_params: dict, domain: str, tables: list[str] | None = None) -> dict:
+    """从 PostgreSQL 导入数据"""
+    return _import_from_db("postgresql", conn_params, domain, tables)

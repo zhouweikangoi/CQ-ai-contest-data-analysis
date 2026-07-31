@@ -51,3 +51,30 @@ export async function fetchDomains(): Promise<DomainInfo[]> {
   }
   return resp.json();
 }
+
+export interface DbImportRequest {
+  db_type: "mysql" | "postgresql";
+  host: string;
+  port: number;
+  user: string;
+  password: string;
+  database: string;
+  domain: string;
+  custom_domain_name?: string;
+  tables?: string[];
+}
+
+export async function importFromDatabase(params: DbImportRequest): Promise<UploadResponse> {
+  const resp = await fetch(`${API_BASE}/import-db`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(params),
+  });
+
+  if (!resp.ok) {
+    const text = await resp.text();
+    throw new Error(`导入失败 (${resp.status}): ${text}`);
+  }
+
+  return resp.json();
+}

@@ -236,3 +236,49 @@ body {
   border: none; border-radius: 8px; font-size: 14px; cursor: pointer;
 }
 .upload-done-btn:hover { background: #16a34a; }
+
+/* ── Upload Tabs ── */
+.upload-tabs {
+  display: flex; gap: 4px; margin-bottom: 16px;
+  border-bottom: 2px solid #e2e8f0;
+}
+.upload-tab {
+  padding: 8px 16px; border: none; background: none;
+  font-size: 13px; color: #64748b; cursor: pointer;
+  border-bottom: 2px solid transparent; margin-bottom: -2px;
+  transition: all 0.15s;
+}
+.upload-tab:hover { color: #1e293b; }
+.upload-tab.active {
+  color: #1a56db; border-bottom-color: #1a56db; font-weight: 500;
+}
+
+/* ── Database Form ── */
+.db-form {
+  display: flex; flex-direction: column; gap: 10px;
+}
+.db-row {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+}
+.db-row label {
+  font-size: 13px; font-weight: 500; color: #475569; white-space: nowrap;
+}
+.db-row input {
+  padding: 6px 10px; border: 1px solid #cbd5e1; border-radius: 6px;
+  font-size: 13px; outline: none; flex: 1; min-width: 80px;
+}
+.db-row input:focus { border-color: #3b82f6; }
+.db-port { max-width: 80px !important; flex: 0 !important; }
+.db-name-input { width: 100%; }
+
+/* ── DB Type Buttons ── */
+.db-type-btns { display: flex; gap: 6px; }
+.db-type-btn {
+  padding: 6px 14px; border: 1px solid #cbd5e1; border-radius: 6px;
+  background: #f8fafc; font-size: 13px; cursor: pointer;
+  transition: all 0.15s;
+}
+.db-type-btn:hover { border-color: #93c5fd; background: #eff6ff; }
+.db-type-btn.active {
+  border-color: #1a56db; background: #1a56db; color: #fff;
+}

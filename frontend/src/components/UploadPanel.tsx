@@ -1,6 +1,6 @@
 import { useState, useRef } from "react";
 import type { DomainInfo, UploadResponse } from "../types";
-import { uploadFile } from "../api/chat";
+import { uploadFile, importFromDatabase } from "../api/chat";
 
 interface Props {
   domains: DomainInfo[];
@@ -9,7 +9,12 @@ interface Props {
   onSuccess: (domain: string) => void;
 }
 
+type Tab = "file" | "db";
+
 export default function UploadPanel({ domains, currentDomain, onClose, onSuccess }: Props) {
+  const [tab, setTab] = useState<Tab>("file");
+
+  // 文件上传状态
   const [file, setFile] = useState<File | null>(null);
   const [selectedDomain, setSelectedDomain] = useState(currentDomain);
   const [customName, setCustomName] = useState("");
@@ -18,6 +23,14 @@ export default function UploadPanel({ domains, currentDomain, onClose, onSuccess
   const [result, setResult] = useState<UploadResponse | null>(null);
   const [error, setError] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
+
+  // 数据库连接状态
+  const [dbType, setDbType] = useState<"mysql" | "postgresql">("mysql");
+  const [dbHost, setDbHost] = useState("127.0.0.1");
+  const [dbPort, setDbPort] = useState("3306");
+  const [dbUser, setDbUser] = useState("root");
+  const [dbPassword, setDbPassword] = useState("");
+  const [dbName, setDbName] = useState("");
 
   const handleFile = (f: File | null) => {
     if (!f) return;
@@ -37,16 +50,15 @@ export default function UploadPanel({ domains, currentDomain, onClose, onSuccess
     handleFile(f || null);
   };
 
-  const handleUpload = async () => {
+  const handleFileUpload = async () => {
     if (!file) return;
     setUploading(true);
     setError("");
     setResult(null);
 
     try {
-      const domain = useCustom ? selectedDomain : selectedDomain;
       const custom = useCustom ? customName : "";
-      const resp = await uploadFile(file, domain, custom);
+      const resp = await uploadFile(file, selectedDomain, custom);
       if (resp.error) {
         setError(resp.error);
       } else {
@@ -60,100 +72,215 @@ export default function UploadPanel({ domains, currentDomain, onClose, onSuccess
     }
   };
 
+  const handleDbImport = async () => {
+    if (!dbName.trim()) {
+      setError("请输入数据库名称");
+      return;
+    }
+    setUploading(true);
+    setError("");
+    setResult(null);
+
+    try {
+      const resp = await importFromDatabase({
+        db_type: dbType,
+        host: dbHost,
+        port: parseInt(dbPort) || (dbType === "mysql" ? 3306 : 5432),
+        user: dbUser,
+        password: dbPassword,
+        database: dbName,
+        domain: selectedDomain,
+        custom_domain_name: useCustom ? customName : "",
+      });
+      if (resp.error) {
+        setError(resp.error);
+      } else {
+        setResult(resp);
+        onSuccess(resp.domain);
+      }
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "导入失败");
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const handleDbTypeChange = (t: "mysql" | "postgresql") => {
+    setDbType(t);
+    setDbPort(t === "mysql" ? "3306" : "5432");
+    setDbUser(t === "mysql" ? "root" : "postgres");
+  };
+
+  const domainSelector = (
+    <div className="upload-domain">
+      <label>导入到：</label>
+      <select
+        value={useCustom ? "__custom__" : selectedDomain}
+        onChange={(e) => {
+          if (e.target.value === "__custom__") {
+            setUseCustom(true);
+          } else {
+            setUseCustom(false);
+            setSelectedDomain(e.target.value);
+          }
+        }}
+      >
+        {domains.map((d) => (
+          <option key={d.key} value={d.key}>
+            {d.label}{d.is_custom ? " (自定义)" : ""} — {d.table_count} 张表
+          </option>
+        ))}
+        <option value="__custom__">＋ 创建新域...</option>
+      </select>
+
+      {useCustom && (
+        <input
+          className="custom-domain-input"
+          placeholder="输入新域名称，如：电商"
+          value={customName}
+          onChange={(e) => setCustomName(e.target.value)}
+        />
+      )}
+    </div>
+  );
+
+  const statusDisplay = (
+    <>
+      {error && <div className="upload-error">❌ {error}</div>}
+      {result && (
+        <div className="upload-success">
+          <p>✅ 导入成功！共 {result.tables.length} 张表：</p>
+          <ul>
+            {result.tables.map((t, i) => (
+              <li key={i}>{t.name} — {t.rows.toLocaleString()} 行</li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </>
+  );
+
   return (
     <div className="upload-overlay" onClick={onClose}>
       <div className="upload-panel" onClick={(e) => e.stopPropagation()}>
         <div className="upload-header">
-          <h3>📁 上传数据文件</h3>
+          <h3>📁 导入数据</h3>
           <button className="upload-close" onClick={onClose}>✕</button>
         </div>
 
-        {/* 拖拽/点击上传区 */}
-        <div
-          className={`upload-dropzone ${file ? "has-file" : ""}`}
-          onDrop={handleDrop}
-          onDragOver={(e) => e.preventDefault()}
-          onClick={() => inputRef.current?.click()}
-        >
-          <input
-            ref={inputRef}
-            type="file"
-            accept=".xlsx,.csv"
-            hidden
-            onChange={(e) => handleFile(e.target.files?.[0] || null)}
-          />
-          {file ? (
-            <div className="file-info">
-              <span className="file-icon">{file.name.endsWith(".csv") ? "📄" : "📊"}</span>
-              <span className="file-name">{file.name}</span>
-              <span className="file-size">{(file.size / 1024 / 1024).toFixed(1)} MB</span>
-            </div>
-          ) : (
-            <div className="dropzone-hint">
-              <p>📎 点击选择或拖拽文件到这里</p>
-              <p className="dropzone-sub">支持 .xlsx、.csv，最大 100MB</p>
-            </div>
-          )}
+        {/* 标签切换 */}
+        <div className="upload-tabs">
+          <button className={`upload-tab ${tab === "file" ? "active" : ""}`} onClick={() => { setTab("file"); setError(""); setResult(null); }}>
+            📄 文件上传
+          </button>
+          <button className={`upload-tab ${tab === "db" ? "active" : ""}`} onClick={() => { setTab("db"); setError(""); setResult(null); }}>
+            🗄️ 数据库连接
+          </button>
         </div>
 
-        {/* 域选择 */}
-        <div className="upload-domain">
-          <label>导入到：</label>
-          <select
-            value={useCustom ? "__custom__" : selectedDomain}
-            onChange={(e) => {
-              if (e.target.value === "__custom__") {
-                setUseCustom(true);
-              } else {
-                setUseCustom(false);
-                setSelectedDomain(e.target.value);
-              }
-            }}
-          >
-            {domains.map((d) => (
-              <option key={d.key} value={d.key}>
-                {d.label}{d.is_custom ? " (自定义)" : ""} — {d.table_count} 张表
-              </option>
-            ))}
-            <option value="__custom__">＋ 创建新域...</option>
-          </select>
+        {/* ── 文件上传 Tab ── */}
+        {tab === "file" && (
+          <>
+            <div
+              className={`upload-dropzone ${file ? "has-file" : ""}`}
+              onDrop={handleDrop}
+              onDragOver={(e) => e.preventDefault()}
+              onClick={() => inputRef.current?.click()}
+            >
+              <input
+                ref={inputRef}
+                type="file"
+                accept=".xlsx,.csv"
+                hidden
+                onChange={(e) => handleFile(e.target.files?.[0] || null)}
+              />
+              {file ? (
+                <div className="file-info">
+                  <span className="file-icon">{file.name.endsWith(".csv") ? "📄" : "📊"}</span>
+                  <span className="file-name">{file.name}</span>
+                  <span className="file-size">{(file.size / 1024 / 1024).toFixed(1)} MB</span>
+                </div>
+              ) : (
+                <div className="dropzone-hint">
+                  <p>📎 点击选择或拖拽文件到这里</p>
+                  <p className="dropzone-sub">支持 .xlsx、.csv，最大 100MB</p>
+                </div>
+              )}
+            </div>
 
-          {useCustom && (
-            <input
-              className="custom-domain-input"
-              placeholder="输入新域名称，如：电商"
-              value={customName}
-              onChange={(e) => setCustomName(e.target.value)}
-            />
-          )}
-        </div>
+            {domainSelector}
+            {statusDisplay}
 
-        {/* 状态信息 */}
-        {error && <div className="upload-error">❌ {error}</div>}
-        {result && (
-          <div className="upload-success">
-            <p>✅ 导入成功！共 {result.tables.length} 张表：</p>
-            <ul>
-              {result.tables.map((t, i) => (
-                <li key={i}>{t.name} — {t.rows.toLocaleString()} 行</li>
-              ))}
-            </ul>
-          </div>
+            <div className="upload-actions">
+              <button
+                className="upload-btn"
+                disabled={!file || uploading || (useCustom && !customName.trim())}
+                onClick={handleFileUpload}
+              >
+                {uploading ? "⏳ 导入中..." : "🚀 开始导入"}
+              </button>
+              {result && <button className="upload-done-btn" onClick={onClose}>完成</button>}
+            </div>
+          </>
         )}
 
-        {/* 操作按钮 */}
-        <div className="upload-actions">
-          <button
-            className="upload-btn"
-            disabled={!file || uploading || (useCustom && !customName.trim())}
-            onClick={handleUpload}
-          >
-            {uploading ? "⏳ 导入中..." : "🚀 开始导入"}
-          </button>
-          {result && (
-            <button className="upload-done-btn" onClick={onClose}>完成</button>
-          )}
-        </div>
+        {/* ── 数据库连接 Tab ── */}
+        {tab === "db" && (
+          <>
+            <div className="db-form">
+              <div className="db-row">
+                <label>数据库类型：</label>
+                <div className="db-type-btns">
+                  <button
+                    className={`db-type-btn ${dbType === "mysql" ? "active" : ""}`}
+                    onClick={() => handleDbTypeChange("mysql")}
+                  >
+                    🐬 MySQL
+                  </button>
+                  <button
+                    className={`db-type-btn ${dbType === "postgresql" ? "active" : ""}`}
+                    onClick={() => handleDbTypeChange("postgresql")}
+                  >
+                    🐘 PostgreSQL
+                  </button>
+                </div>
+              </div>
+
+              <div className="db-row">
+                <label>主机：</label>
+                <input value={dbHost} onChange={(e) => setDbHost(e.target.value)} placeholder="127.0.0.1" />
+                <label>端口：</label>
+                <input className="db-port" value={dbPort} onChange={(e) => setDbPort(e.target.value)} placeholder={dbType === "mysql" ? "3306" : "5432"} />
+              </div>
+
+              <div className="db-row">
+                <label>用户名：</label>
+                <input value={dbUser} onChange={(e) => setDbUser(e.target.value)} placeholder={dbType === "mysql" ? "root" : "postgres"} />
+                <label>密码：</label>
+                <input type="password" value={dbPassword} onChange={(e) => setDbPassword(e.target.value)} />
+              </div>
+
+              <div className="db-row">
+                <label>数据库名：</label>
+                <input className="db-name-input" value={dbName} onChange={(e) => setDbName(e.target.value)} placeholder="输入数据库名称" />
+              </div>
+            </div>
+
+            {domainSelector}
+            {statusDisplay}
+
+            <div className="upload-actions">
+              <button
+                className="upload-btn"
+                disabled={!dbName.trim() || uploading || (useCustom && !customName.trim())}
+                onClick={handleDbImport}
+              >
+                {uploading ? "⏳ 导入中..." : "🚀 连接并导入"}
+              </button>
+              {result && <button className="upload-done-btn" onClick={onClose}>完成</button>}
+            </div>
+          </>
+        )}
       </div>
     </div>
   );

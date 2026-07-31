@@ -16,6 +16,8 @@ from core.importer import (
     get_domain_prefix,
     import_csv,
     import_excel,
+    import_from_mysql,
+    import_from_postgresql,
     load_custom_domains,
     register_custom_domain,
     sanitize_prefix,
@@ -151,3 +153,60 @@ async def list_domains():
         ))
 
     return domains
+
+
+# ─── POST /api/import-db ──────────────────────────────────────
+
+
+class DbImportRequest(BaseModel):
+    db_type: str  # "mysql" 或 "postgresql"
+    host: str = "127.0.0.1"
+    port: int = 3306
+    user: str = "root"
+    password: str = ""
+    database: str = ""
+    domain: str = "finance"
+    custom_domain_name: str = ""
+    tables: list[str] | None = None  # None = 导入全部表
+
+
+@router.post("/import-db", response_model=UploadResponse)
+async def import_from_database(req: DbImportRequest):
+    """
+    从 MySQL/PostgreSQL 数据库导入数据
+
+    - 连接到远程数据库
+    - 读取所有表（或指定表）
+    - 导入到本地 SQLite（带域前缀）
+    """
+    # 自定义域处理
+    domain = req.domain
+    if req.custom_domain_name.strip():
+        domain_key = req.custom_domain_name.strip().lower().replace(" ", "_")
+        prefix = sanitize_prefix(req.custom_domain_name.strip())
+        register_custom_domain(domain_key, req.custom_domain_name.strip(), prefix)
+        domain = domain_key
+
+    conn_params = {
+        "host": req.host,
+        "port": req.port,
+        "user": req.user,
+        "password": req.password,
+        "database": req.database,
+    }
+
+    if req.db_type == "mysql":
+        result = import_from_mysql(conn_params, domain, req.tables)
+    elif req.db_type == "postgresql":
+        # PostgreSQL 默认端口
+        if req.port == 3306:
+            conn_params["port"] = 5432
+        result = import_from_postgresql(conn_params, domain, req.tables)
+    else:
+        return UploadResponse(error=f"不支持的数据库类型: {req.db_type}")
+
+    if result["error"]:
+        return UploadResponse(error=result["error"])
+
+    tables = [TableInfo(name=t["name"], rows=t["rows"]) for t in result["tables"]]
+    return UploadResponse(tables=tables, domain=domain)
