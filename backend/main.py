@@ -4,6 +4,7 @@ FastAPI 应用入口
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from api.chat import router as chat_router
+from api.upload import router as upload_router
 
 app = FastAPI(
     title="智能数据分析系统",
@@ -22,6 +23,7 @@ app.add_middleware(
 
 # 注册路由
 app.include_router(chat_router, prefix="/api")
+app.include_router(upload_router, prefix="/api")
 
 
 @app.get("/api/health")

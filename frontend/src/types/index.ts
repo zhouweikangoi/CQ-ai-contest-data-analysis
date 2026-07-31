@@ -34,3 +34,18 @@ export interface Message {
   error?: string;
   timestamp: number;
 }
+
+/** 上传响应 */
+export interface UploadResponse {
+  tables: { name: string; rows: number }[];
+  domain: string;
+  error: string | null;
+}
+
+/** 域信息 */
+export interface DomainInfo {
+  key: string;
+  label: string;
+  is_custom: boolean;
+  table_count: number;
+}

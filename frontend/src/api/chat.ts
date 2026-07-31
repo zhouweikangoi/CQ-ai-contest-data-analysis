@@ -1,4 +1,4 @@
-import type { ChatRequest, ChatResponse } from "../types";
+import type { ChatRequest, ChatResponse, DomainInfo, UploadResponse } from "../types";
 
 const API_BASE = "/api";
 
@@ -16,5 +16,38 @@ export async function sendQuestion(question: string, domain = "finance"): Promis
     throw new Error(`请求失败 (${resp.status}): ${text}`);
   }
 
+  return resp.json();
+}
+
+export async function uploadFile(
+  file: File,
+  domain: string,
+  customDomainName?: string
+): Promise<UploadResponse> {
+  const formData = new FormData();
+  formData.append("file", file);
+  formData.append("domain", domain);
+  if (customDomainName) {
+    formData.append("custom_domain_name", customDomainName);
+  }
+
+  const resp = await fetch(`${API_BASE}/upload`, {
+    method: "POST",
+    body: formData,
+  });
+
+  if (!resp.ok) {
+    const text = await resp.text();
+    throw new Error(`上传失败 (${resp.status}): ${text}`);
+  }
+
+  return resp.json();
+}
+
+export async function fetchDomains(): Promise<DomainInfo[]> {
+  const resp = await fetch(`${API_BASE}/domains`);
+  if (!resp.ok) {
+    throw new Error(`获取域列表失败 (${resp.status})`);
+  }
   return resp.json();
 }

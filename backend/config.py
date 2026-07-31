@@ -43,6 +43,12 @@ class Config:
     # 默认查询行业
     DEFAULT_DOMAIN: str = os.getenv("DEFAULT_DOMAIN", "finance")
 
+    # 文件上传
+    UPLOAD_DIR: str = str(Path(__file__).parent / "data" / "uploads")
+    MAX_UPLOAD_SIZE: int = 100 * 1024 * 1024  # 100MB
+    ALLOWED_EXTENSIONS: list = [".xlsx", ".csv"]
+    CUSTOM_DOMAINS_FILE: str = str(Path(__file__).parent / "data" / "custom_domains.json")
+
     @classmethod
     def validate(cls) -> None:
         """启动时校验必要配置"""

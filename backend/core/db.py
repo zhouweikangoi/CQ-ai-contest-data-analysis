@@ -48,8 +48,8 @@ def execute_query(sql: str) -> dict:
 
 def get_table_schemas(domain: str = "finance") -> list[dict]:
     """获取指定行业的数据表结构"""
-    from config import config
-    prefix = config.DOMAIN_PREFIXES.get(domain, "")
+    from core.importer import get_domain_prefix
+    prefix = get_domain_prefix(domain)
 
     conn = get_connection(readonly=True)
     try:

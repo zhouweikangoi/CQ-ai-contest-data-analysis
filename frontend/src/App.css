@@ -141,3 +141,98 @@ body {
 .result-table td { padding: 8px 12px; border-bottom: 1px solid #f1f5f9; }
 .result-table tr:hover td { background: #f8fafc; }
 .result-count { font-size: 11px; color: #94a3b8; padding: 6px 12px; }
+
+/* ── Upload Button (Header) ── */
+.upload-btn-header {
+  padding: 6px 14px; border-radius: 6px;
+  border: 1px solid rgba(255,255,255,0.3);
+  background: rgba(255,255,255,0.15);
+  color: #fff; font-size: 13px; cursor: pointer;
+  transition: background 0.15s;
+}
+.upload-btn-header:hover { background: rgba(255,255,255,0.25); }
+
+/* ── Custom Domain Hint ── */
+.custom-domain-hint { font-size: 12px; color: #94a3b8; }
+
+/* ── Upload Overlay ── */
+.upload-overlay {
+  position: fixed; inset: 0; z-index: 1000;
+  background: rgba(0,0,0,0.4);
+  display: flex; align-items: center; justify-content: center;
+}
+.upload-panel {
+  background: #fff; border-radius: 12px; width: 480px; max-width: 92vw;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.2); padding: 24px;
+}
+.upload-header {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 16px;
+}
+.upload-header h3 { font-size: 16px; font-weight: 600; color: #1e293b; }
+.upload-close {
+  background: none; border: none; font-size: 18px; color: #94a3b8;
+  cursor: pointer; padding: 4px;
+}
+.upload-close:hover { color: #475569; }
+
+/* ── Dropzone ── */
+.upload-dropzone {
+  border: 2px dashed #cbd5e1; border-radius: 10px;
+  padding: 32px; text-align: center; cursor: pointer;
+  transition: all 0.2s;
+}
+.upload-dropzone:hover { border-color: #3b82f6; background: #f8faff; }
+.upload-dropzone.has-file { border-color: #22c55e; background: #f0fdf4; }
+.dropzone-hint p { font-size: 14px; color: #64748b; }
+.dropzone-sub { font-size: 12px; color: #94a3b8; margin-top: 4px; }
+.file-info { display: flex; align-items: center; gap: 10px; justify-content: center; }
+.file-icon { font-size: 24px; }
+.file-name { font-size: 14px; font-weight: 500; color: #1e293b; }
+.file-size { font-size: 12px; color: #94a3b8; }
+
+/* ── Upload Domain Select ── */
+.upload-domain {
+  margin-top: 14px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+}
+.upload-domain label { font-size: 13px; font-weight: 500; color: #475569; }
+.upload-domain select {
+  padding: 6px 10px; border: 1px solid #cbd5e1; border-radius: 6px;
+  font-size: 13px; outline: none; flex: 1; min-width: 180px;
+}
+.upload-domain select:focus { border-color: #3b82f6; }
+.custom-domain-input {
+  margin-top: 8px; width: 100%; padding: 8px 12px;
+  border: 1px solid #cbd5e1; border-radius: 6px;
+  font-size: 13px; outline: none;
+}
+.custom-domain-input:focus { border-color: #3b82f6; }
+
+/* ── Upload Status ── */
+.upload-error {
+  margin-top: 12px; padding: 8px 12px; background: #fef2f2;
+  border: 1px solid #fecaca; border-radius: 6px;
+  font-size: 13px; color: #dc2626;
+}
+.upload-success {
+  margin-top: 12px; padding: 10px 12px; background: #f0fdf4;
+  border: 1px solid #bbf7d0; border-radius: 6px; font-size: 13px; color: #166534;
+}
+.upload-success ul { margin: 6px 0 0 16px; font-size: 12px; }
+.upload-success li { margin-bottom: 2px; }
+
+/* ── Upload Actions ── */
+.upload-actions {
+  margin-top: 16px; display: flex; gap: 10px; justify-content: flex-end;
+}
+.upload-btn {
+  padding: 8px 20px; background: #1a56db; color: #fff;
+  border: none; border-radius: 8px; font-size: 14px; cursor: pointer;
+}
+.upload-btn:hover:not(:disabled) { background: #1e40af; }
+.upload-btn:disabled { background: #94a3b8; cursor: not-allowed; }
+.upload-done-btn {
+  padding: 8px 20px; background: #22c55e; color: #fff;
+  border: none; border-radius: 8px; font-size: 14px; cursor: pointer;
+}
+.upload-done-btn:hover { background: #16a34a; }

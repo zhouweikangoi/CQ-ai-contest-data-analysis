@@ -1,18 +1,13 @@
-import { useState, useCallback } from "react";
-import type { Message } from "./types";
-import { sendQuestion } from "./api/chat";
+import { useState, useCallback, useEffect } from "react";
+import type { Message, DomainInfo } from "./types";
+import { sendQuestion, fetchDomains } from "./api/chat";
 import ChatInput from "./components/ChatInput";
 import ChatHistory from "./components/ChatHistory";
 import SqlDisplay from "./components/SqlDisplay";
 import ResultTable from "./components/ResultTable";
 import ChartDisplay from "./components/ChartDisplay";
+import UploadPanel from "./components/UploadPanel";
 import "./App.css";
-
-const DOMAINS = [
-  { key: "finance", label: "💰 金融" },
-  { key: "healthcare", label: "🏥 医疗" },
-  { key: "telecom", label: "📡 通信" },
-];
 
 const EXAMPLES: Record<string, string[]> = {
   finance: [
@@ -35,18 +30,46 @@ const EXAMPLES: Record<string, string[]> = {
   ],
 };
 
+const DOMAIN_ICONS: Record<string, string> = {
+  finance: "💰",
+  healthcare: "🏥",
+  telecom: "📡",
+};
+
 let msgId = 0;
 
 function App() {
+  const [domains, setDomains] = useState<DomainInfo[]>([
+    { key: "finance", label: "金融", is_custom: false, table_count: 0 },
+    { key: "healthcare", label: "医疗", is_custom: false, table_count: 0 },
+    { key: "telecom", label: "通信", is_custom: false, table_count: 0 },
+  ]);
   const [domain, setDomain] = useState("finance");
   const [messages, setMessages] = useState<Message[]>([]);
   const [loading, setLoading] = useState(false);
+  const [showUpload, setShowUpload] = useState(false);
   const [latestResult, setLatestResult] = useState<{
     sql: string;
     columns: string[];
     rows: (string | number)[][];
     chart: import("./types").ChartConfig | null;
   } | null>(null);
+
+  // 启动时从后端加载域列表
+  useEffect(() => {
+    fetchDomains()
+      .then(setDomains)
+      .catch(() => {}); // 失败时使用默认列表
+  }, []);
+
+  const refreshDomains = useCallback(async () => {
+    try {
+      const list = await fetchDomains();
+      setDomains(list);
+    } catch {
+      // ignore
+    }
+  }, []);
 
   const handleSend = useCallback(async (question: string) => {
     const userMsg: Message = {
@@ -91,6 +114,21 @@ function App() {
     }
   }, [domain]);
 
+  const handleUploadSuccess = useCallback(async (uploadedDomain: string) => {
+    await refreshDomains();
+    // 自动切到上传的域
+    if (uploadedDomain !== domain) {
+      setDomain(uploadedDomain);
+      setMessages([]);
+      setLatestResult(null);
+    }
+  }, [domain, refreshDomains]);
+
+  // 当前域的示例问题（自定义域无示例）
+  const examples = EXAMPLES[domain] || [];
+  const domainLabel = (d: DomainInfo) =>
+    `${DOMAIN_ICONS[d.key] || "📂"} ${d.label}`;
+
   return (
     <div className="app">
       <header className="app-header">
@@ -106,22 +144,34 @@ function App() {
             setLatestResult(null);
           }}
         >
-          {DOMAINS.map((d) => (
-            <option key={d.key} value={d.key}>{d.label}</option>
+          {domains.map((d) => (
+            <option key={d.key} value={d.key}>{domainLabel(d)}</option>
           ))}
         </select>
+        <button className="upload-btn-header" onClick={() => setShowUpload(true)}>
+          📁 上传数据
+        </button>
       </header>
 
       <main className="app-main">
         <div className="chat-section">
           <ChatHistory messages={messages} />
-          <div className="examples-bar">
-            {EXAMPLES[domain].map((q, i) => (
-              <button key={i} className="example-btn" onClick={() => handleSend(q)} disabled={loading}>
-                {q}
-              </button>
-            ))}
-          </div>
+          {examples.length > 0 && (
+            <div className="examples-bar">
+              {examples.map((q, i) => (
+                <button key={i} className="example-btn" onClick={() => handleSend(q)} disabled={loading}>
+                  {q}
+                </button>
+              ))}
+            </div>
+          )}
+          {examples.length === 0 && (
+            <div className="examples-bar">
+              <span className="custom-domain-hint">
+                💡 自定义域 — 直接输入问题即可分析已上传的数据
+              </span>
+            </div>
+          )}
           <ChatInput onSend={handleSend} loading={loading} />
         </div>
 
@@ -138,6 +188,15 @@ function App() {
           )}
         </div>
       </main>
+
+      {showUpload && (
+        <UploadPanel
+          domains={domains}
+          currentDomain={domain}
+          onClose={() => setShowUpload(false)}
+          onSuccess={handleUploadSuccess}
+        />
+      )}
     </div>
   );
 }
