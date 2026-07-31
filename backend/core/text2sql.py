@@ -19,7 +19,7 @@ SYSTEM_PROMPT = """你是一个 SQL 专家。根据用户问题和提供的表�
 规则：
 1. 只输出 SQL 语句，不要解释，不要 Markdown 代码块标记
 2. 只生成 SELECT 语句
-3. 使用下方提供的表结构中的表名和字段名
+3. 必须使用下方提供的完整表名（含前缀），字段名也必须与提供的一致
 4. 如果用户问题中提到的字段不存在，选择最相近的字段
 5. 如果用户没有指定时间范围，不要自行添加"""
 
@@ -30,12 +30,13 @@ def build_table_context(domain: str = "finance") -> str:
     parts = []
     for schema in schemas:
         cols_desc = ", ".join(
-            f"{c['name']} ({c['type']}）" for c in schema["columns"]
+            f"{c['name']} ({c['type']})" for c in schema["columns"]
         )
         parts.append(
             f"## 表: {schema['table_name']}\n"
             f"字段: {cols_desc}\n"
-            f"行数: {schema['row_count']}"
+            f"行数: {schema['row_count']}\n"
+            f"注意: 必须使用完整表名 `{schema['table_name']}`"
         )
     return "\n\n".join(parts)
 
