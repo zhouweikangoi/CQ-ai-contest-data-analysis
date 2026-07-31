@@ -18,10 +18,12 @@ SYSTEM_PROMPT = """你是一个 SQL 专家。根据用户问题和提供的表�
 
 规则：
 1. 只输出 SQL 语句，不要解释，不要 Markdown 代码块标记
-2. 只生成 SELECT 语句
-3. 必须使用下方提供的完整表名（含前缀），字段名也必须与提供的一致
-4. 如果用户问题中提到的字段不存在，选择最相近的字段
-5. 如果用户没有指定时间范围，不要自行添加"""
+2. 只生成 SELECT 语句，且必须包含完整的 FROM 子句
+3. 必须使用下方提供的完整表名（含前缀，如 finance_clients），禁止省略前缀或自行编造表名
+4. 字段名必须与提供的完全一致，禁止使用同义词替换（如不能用 customer_type 代替 client_type）
+5. 如果用户问题中提到的字段不存在，选择最相近的字段
+6. 如果用户没有指定时间范围，不要自行添加
+7. 使用聚合函数（COUNT/SUM/AVG 等）且 SELECT 中有非聚合列时，必须加 GROUP BY"""
 
 
 def build_table_context(domain: str = "finance") -> str:
@@ -155,6 +157,44 @@ async def generate_sql(question: str, domain: str = "finance", max_retries: int 
                 break
 
     return {"sql": "", "error": last_error or "SQL 生成失败"}
+
+
+async def fix_sql(question: str, bad_sql: str, error_msg: str, domain: str = "finance") -> dict:
+    """
+    修正链路：将校验失败的 SQL 及错误信息反馈给 LLM，要求修正
+
+    Returns: {"sql": str, "error": str | None}
+    """
+    table_context = build_table_context(domain)
+
+    messages = [
+        {"role": "system", "content": SYSTEM_PROMPT},
+        {"role": "user", "content": f"""{table_context}
+
+# 用户问题
+{question}
+
+# 你之前生成的 SQL（有错误）
+{bad_sql}
+
+# 执行时的报错信息
+{error_msg}
+
+请根据报错信息和上方表结构，修正 SQL 语句。只输出修正后的 SQL，不要解释。"""},
+    ]
+
+    try:
+        raw_sql = await _call_deepseek(messages)
+        sql = extract_sql(raw_sql).rstrip(";").strip()
+
+        if sql and "FROM" not in sql.upper():
+            sql = _auto_fix_missing_from(sql, domain)
+
+        if sql:
+            return {"sql": sql, "error": None}
+        return {"sql": "", "error": "LLM 修正后仍未返回有效 SQL"}
+    except Exception as e:
+        return {"sql": "", "error": f"SQL 修正失败: {str(e)}"}
 
 
 async def _call_deepseek(messages: list[dict]) -> str:

@@ -10,12 +10,15 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
-from core.text2sql import generate_sql
+from core.text2sql import generate_sql, fix_sql
 from core.safety import validate_sql
 from core.db import execute_query
 from core.chart_infer import infer_chart_type
 
 router = APIRouter()
+
+# 校验失败后最多让 LLM 修正的次数
+MAX_FIX_RETRIES = 2
 
 
 class ChatRequest(BaseModel):
@@ -57,8 +60,17 @@ async def chat(req: ChatRequest):
 
     sql = result["sql"]
 
-    # Step 2: 安全校验 S1→S2→S3
+    # Step 2: 安全校验 S1→S2→S3（失败时反馈给 LLM 修正，最多重试 MAX_FIX_RETRIES 次）
     ok, err_msg = validate_sql(sql)
+    fix_attempts = 0
+    while not ok and fix_attempts < MAX_FIX_RETRIES:
+        fix_attempts += 1
+        fix_result = await fix_sql(req.question, sql, err_msg, domain=req.domain)
+        if fix_result["error"] or not fix_result["sql"]:
+            break  # LLM 修正失败，跳出循环
+        sql = fix_result["sql"]
+        ok, err_msg = validate_sql(sql)
+
     if not ok:
         return ChatResponse(
             sql=sql,
