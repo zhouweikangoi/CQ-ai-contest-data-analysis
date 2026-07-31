@@ -99,12 +99,29 @@ def extract_sql(text: str) -> str:
         if match:
             return match.group(1).strip()
 
-    # 如果 LLM 返回了多行，取看起来像 SQL 的那一行
+    # 如果整段文本以 SQL 关键词开头，视为完整的多行 SQL 语句
+    sql_keywords = ("SELECT", "WITH", "EXPLAIN")
+    if any(text.upper().startswith(kw) for kw in sql_keywords):
+        return text
+
+    # 兜底：从混合文本中逐行查找 SQL 语句（收集连续行直到语句结束）
     lines = text.split("\n")
+    sql_lines = []
+    collecting = False
     for line in lines:
-        line = line.strip()
-        if any(line.upper().startswith(kw) for kw in ("SELECT", "WITH", "EXPLAIN")):
-            return line
+        stripped = line.strip()
+        if not collecting:
+            if any(stripped.upper().startswith(kw) for kw in sql_keywords):
+                collecting = True
+                sql_lines.append(stripped)
+        else:
+            # 空行或非 SQL 延续行 → 结束收集
+            if not stripped or stripped.startswith("#"):
+                break
+            sql_lines.append(stripped)
+
+    if sql_lines:
+        return " ".join(sql_lines)
 
     return text
 
