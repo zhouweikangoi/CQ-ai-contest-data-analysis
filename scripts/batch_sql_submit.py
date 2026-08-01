@@ -11,12 +11,11 @@
 import json
 import sys
 import time
-import shutil
 from pathlib import Path
 
-import httpx
+# 确保 backend 在 import 路径中（直接调用核心函数需要）
+sys.path.insert(0, str(Path(__file__).parent.parent / "backend"))
 
-API_URL = "http://127.0.0.1:8000/api/chat"
 DATA_DIR = Path(r"E:\吴组\题一数据\结构化数据")
 OUTPUT_DIR = Path(__file__).parent.parent / "output" / "submission"
 
@@ -34,9 +33,33 @@ def load_problems(domain_dir: str, task_file: str) -> list[dict]:
 
 
 def ask(question: str, domain: str) -> dict:
-    """调用系统生成 SQL"""
-    resp = httpx.post(API_URL, json={"question": question, "domain": domain}, timeout=120)
-    return resp.json()
+    """调用系统生成 SQL（直接调用核心函数，不依赖 HTTP 服务）"""
+    import asyncio
+    from core.text2sql import generate_sql, fix_sql
+    from core.safety import validate_sql
+
+    async def _ask():
+        result = await generate_sql(question, domain=domain)
+        if result["error"] or not result["sql"]:
+            return result
+        sql = result["sql"]
+        ok, err_msg = validate_sql(sql, domain=domain)
+        fix_history: list[dict] = []
+        fix_attempts = 0
+        while not ok and fix_attempts < 2:
+            fix_attempts += 1
+            fix_result = await fix_sql(question, sql, err_msg, domain=domain,
+                                       history=fix_history if fix_history else None)
+            if fix_result["error"] or not fix_result["sql"]:
+                break
+            fix_history.append({"sql": sql, "error": err_msg})
+            sql = fix_result["sql"]
+            ok, err_msg = validate_sql(sql, domain=domain)
+        if not ok:
+            return {"sql": sql, "error": f"SQL 安全校验未通过: {err_msg}"}
+        return {"sql": sql, "error": None}
+
+    return asyncio.run(_ask())
 
 
 def main():

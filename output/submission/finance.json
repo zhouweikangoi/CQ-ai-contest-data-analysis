@@ -52,7 +52,7 @@
  {
   "id": 11,
   "problem": "统计各币种的产品数量，请输出对应SQL语句",
-  "sql": "SELECT currency, COUNT(*) AS product_count\nFROM products\nGROUP BY currency"
+  "sql": "SELECT currency, COUNT(*) AS product_count FROM products GROUP BY currency"
  },
  {
   "id": 12,
@@ -102,12 +102,12 @@
  {
   "id": 21,
   "problem": "找出绩效评分低于60的客户经理，请输出对应SQL语句",
-  "sql": "SELECT manager_id, manager_code, manager_name, performance_score\nFROM managers\nWHERE performance_score < 60"
+  "sql": "SELECT manager_id, manager_name, performance_score\nFROM managers\nWHERE performance_score < 60"
  },
  {
   "id": 22,
   "problem": "显示管理费率超过2%的产品，请输出对应SQL语句",
-  "sql": "SELECT product_id, product_code, product_name, management_fee\nFROM products\nWHERE management_fee > 2"
+  "sql": "SELECT product_id, product_name, management_fee\nFROM products\nWHERE management_fee > 2"
  },
  {
   "id": 23,
@@ -122,17 +122,17 @@
  {
   "id": 25,
   "problem": "统计各风险等级的客户数量，请输出对应SQL语句",
-  "sql": "SELECT client_type, COUNT(*) AS client_count\nFROM clients\nGROUP BY client_type"
+  "sql": "SELECT risk_level, COUNT(*) AS client_count\nFROM clients\nGROUP BY risk_level"
  },
  {
   "id": 26,
   "problem": "显示所有有业绩报酬的产品，请输出对应SQL语句",
-  "sql": "SELECT product_id, product_code, product_name, performance_fee_rate\nFROM products\nWHERE performance_fee_rate > 0"
+  "sql": "SELECT product_id, product_name, performance_fee_rate\nFROM products\nWHERE performance_fee_rate > 0"
  },
  {
   "id": 27,
   "problem": "找出客户数量最多的前5个部门，请输出对应SQL语句",
-  "sql": "SELECT department_name, COUNT(DISTINCT c.client_id) AS client_count\nFROM managers m\nINNER JOIN clients c ON m.manager_id = c.manager_id\nGROUP BY m.department_id, m.department_name\nORDER BY client_count DESC\nLIMIT 5"
+  "sql": "SELECT department_name, COUNT(*) AS client_count\nFROM clients c\nJOIN managers m ON c.manager_id = m.manager_id\nGROUP BY m.department_id, m.department_name\nORDER BY client_count DESC\nLIMIT 5"
  },
  {
   "id": 28,
@@ -157,7 +157,7 @@
  {
   "id": 32,
   "problem": "找出最大回撤限制小于10%的组合，请输出对应SQL语句",
-  "sql": "SELECT portfolio_id, portfolio_code, client_id, portfolio_type, max_drawdown_limit\nFROM portfolios\nWHERE max_drawdown_limit < 10"
+  "sql": "SELECT portfolio_id, portfolio_code, client_id, max_drawdown_limit\nFROM portfolios\nWHERE max_drawdown_limit < 10"
  },
  {
   "id": 33,
@@ -212,17 +212,17 @@
  {
   "id": 43,
   "problem": "列出所有入职超过5年的客户经理，请输出对应SQL语句",
-  "sql": "SELECT * FROM managers WHERE hire_date <= date('now', '-5 years')"
+  "sql": "SELECT manager_id, manager_code, manager_name, department_id, department_name, position_level, hire_date, manage_assets_total, client_count, performance_score, superior_id\nFROM managers\nWHERE hire_date < date('now', '-5 years')"
  },
  {
   "id": 44,
   "problem": "找出成立时间在2020-2021年之间的产品，请输出对应SQL语句",
-  "sql": "SELECT product_id, product_code, product_name, inception_date\nFROM products\nWHERE inception_date >= '2020-01-01' AND inception_date <= '2021-12-31'"
+  "sql": "SELECT product_id, product_code, product_name, product_type, inception_date\nFROM products\nWHERE inception_date >= '2020-01-01' AND inception_date <= '2021-12-31'"
  },
  {
   "id": 45,
   "problem": "显示所有客户编码以'C'开头的机构客户，请输出对应SQL语句",
-  "sql": "SELECT client_id, client_code, client_name, client_type, risk_level, register_date, total_assets, manager_id, status\nFROM clients\nWHERE client_code LIKE 'C%' AND client_type = '机构'"
+  "sql": "SELECT client_id, client_code, client_name, client_type, risk_level, register_date, total_assets, manager_id, status\nFROM clients\nWHERE client_type = '机构' AND client_code LIKE 'C%'"
  },
  {
   "id": 46,
@@ -242,12 +242,12 @@
  {
   "id": 49,
   "problem": "找出成立时间最晚的10个组合，请输出对应SQL语句",
-  "sql": "SELECT portfolio_id, portfolio_code, client_id, portfolio_type, target_return, max_drawdown_limit, inception_date, termination_date, current_value, contribution_amount, risk_adjust_return, create_user, create_time\nFROM portfolios\nORDER BY inception_date DESC\nLIMIT 10"
+  "sql": "SELECT portfolio_id, portfolio_code, client_id, portfolio_type, inception_date\nFROM portfolios\nORDER BY inception_date DESC\nLIMIT 10"
  },
  {
   "id": 50,
   "problem": "统计各年份的产品成立数量，请输出对应SQL语句",
-  "sql": "SELECT strftime('%Y', inception_date) AS year, COUNT(*) AS product_count\nFROM products\nGROUP BY strftime('%Y', inception_date)"
+  "sql": "SELECT strftime('%Y', inception_date) AS year, COUNT(*) AS product_count\nFROM products\nGROUP BY strftime('%Y', inception_date)\nORDER BY year"
  },
  {
   "id": 51,
@@ -262,7 +262,7 @@
  {
   "id": 53,
   "problem": "列出所有风险评级为1的货币型产品，请输出对应SQL语句",
-  "sql": "SELECT * FROM products WHERE risk_rating = 1 AND product_type = '货币型'"
+  "sql": "SELECT product_id, product_code, product_name, product_type, risk_rating, currency, management_fee, performance_fee_rate, inception_date, benchmark_index, asset_allocation, is_active\nFROM products\nWHERE risk_rating = 1 AND product_type = '货币型'"
  },
  {
   "id": 54,
@@ -282,7 +282,7 @@
  {
   "id": 57,
   "problem": "找出所有绩效评分在90分以上的客户经理，请输出对应SQL语句",
-  "sql": "SELECT * FROM managers WHERE performance_score > 90"
+  "sql": "SELECT manager_id, manager_code, manager_name, department_id, department_name, position_level, hire_date, manage_assets_total, client_count, performance_score, superior_id\nFROM managers\nWHERE performance_score > 90"
  },
  {
   "id": 58,
@@ -292,12 +292,12 @@
  {
   "id": 59,
   "problem": "找出所有成立时间在周一的组合，请输出对应SQL语句",
-  "sql": "SELECT portfolio_id, portfolio_code, client_id, portfolio_type, inception_date\nFROM portfolios\nWHERE strftime('%w', inception_date) = '1'"
+  "sql": "SELECT portfolio_id, portfolio_code, client_id, portfolio_type, target_return, max_drawdown_limit, inception_date, termination_date, current_value, contribution_amount, risk_adjust_return, create_user, create_time\nFROM portfolios\nWHERE strftime('%w', inception_date) = '1'"
  },
  {
   "id": 60,
   "problem": "显示所有交易金额超过100万的交易，请输出对应SQL语句",
-  "sql": "SELECT transaction_id, trade_id, portfolio_id, product_id, transaction_type, trade_date, transaction_amount\nFROM transactions\nWHERE transaction_amount > 1000000"
+  "sql": "SELECT transaction_id, portfolio_id, product_id, transaction_type, trade_date, transaction_amount\nFROM transactions\nWHERE transaction_amount > 1000000"
  },
  {
   "id": 61,
@@ -307,12 +307,12 @@
  {
   "id": 62,
   "problem": "列出所有在2023年入职的客户经理，请输出对应SQL语句",
-  "sql": "SELECT * FROM managers WHERE hire_date >= '2023-01-01' AND hire_date <= '2023-12-31'"
+  "sql": "SELECT * FROM managers WHERE hire_date >= '2023-01-01' AND hire_date < '2024-01-01'"
  },
  {
   "id": 63,
   "problem": "统计各风险等级的平均资产，请输出对应SQL语句",
-  "sql": "SELECT client_type, AVG(total_assets) AS avg_assets\nFROM clients\nGROUP BY client_type"
+  "sql": "SELECT risk_level, AVG(total_assets) AS avg_assets\nFROM clients\nGROUP BY risk_level"
  },
  {
   "id": 64,
@@ -347,7 +347,7 @@
  {
   "id": 70,
   "problem": "找出所有管理费率在1%-2%之间的产品，请输出对应SQL语句",
-  "sql": "SELECT product_id, product_code, product_name, product_type, management_fee\nFROM products\nWHERE management_fee >= 0.01 AND management_fee <= 0.02"
+  "sql": "SELECT product_id, product_name, management_fee\nFROM products\nWHERE management_fee >= 0.01 AND management_fee <= 0.02"
  },
  {
   "id": 71,
@@ -362,7 +362,7 @@
  {
   "id": 73,
   "problem": "显示所有产品名称长度超过10个字的产品，请输出对应SQL语句",
-  "sql": "SELECT product_name FROM products WHERE LENGTH(product_name) > 10"
+  "sql": "SELECT product_id, product_name\nFROM products\nWHERE LENGTH(product_name) > 10"
  },
  {
   "id": 74,
@@ -372,12 +372,12 @@
  {
   "id": 75,
   "problem": "列出所有成立时间在同一天的产品和组合，请输出对应SQL语句",
-  "sql": "SELECT p.product_id, p.product_name, p.inception_date, pf.portfolio_id, pf.portfolio_code, pf.inception_date\nFROM products p\nINNER JOIN portfolios pf ON p.inception_date = pf.inception_date\nORDER BY p.inception_date"
+  "sql": "SELECT p.product_id, p.product_name, p.inception_date, po.portfolio_id, po.portfolio_code, po.inception_date\nFROM products p\nINNER JOIN portfolios po ON p.inception_date = po.inception_date\nORDER BY p.inception_date"
  },
  {
   "id": 76,
   "problem": "统计各币种的平均管理费率，请输出对应SQL语句",
-  "sql": "SELECT p.currency, AVG(p.management_fee) AS avg_management_fee\nFROM products p\nGROUP BY p.currency"
+  "sql": "SELECT currency, AVG(management_fee) AS avg_management_fee\nFROM products\nGROUP BY currency"
  },
  {
   "id": 77,
@@ -402,12 +402,12 @@
  {
   "id": 81,
   "problem": "统计各月份的平均佣金费用，请输出对应SQL语句",
-  "sql": "SELECT strftime('%Y-%m', trade_date) AS month, AVG(commission_fee) AS avg_commission_fee\nFROM transactions\nGROUP BY strftime('%Y-%m', trade_date)"
+  "sql": "SELECT strftime('%Y-%m', trade_date) AS month, AVG(commission_fee) AS avg_commission_fee\nFROM transactions\nGROUP BY strftime('%Y-%m', trade_date)\nORDER BY month"
  },
  {
   "id": 82,
   "problem": "找出所有客户类型为'家族信托'且资产超过1亿的客户，请输出对应SQL语句",
-  "sql": "SELECT client_id, client_code, client_name, client_type, total_assets\nFROM clients\nWHERE client_type = '家族信托' AND total_assets > 100000000"
+  "sql": "SELECT client_id, client_code, client_name, client_type, risk_level, register_date, total_assets, contact_info, manager_id, create_time, update_time, status\nFROM clients\nWHERE client_type = '家族信托' AND total_assets > 100000000"
  },
  {
   "id": 83,
@@ -427,7 +427,7 @@
  {
   "id": 86,
   "problem": "列出所有客户经理及其管理的客户数量，请输出对应SQL语句",
-  "sql": "SELECT m.manager_id, m.manager_name, COUNT(c.client_id) AS client_count\nFROM managers m\nLEFT JOIN clients c ON m.manager_id = c.manager_id\nGROUP BY m.manager_id, m.manager_name"
+  "sql": "SELECT m.manager_id, m.manager_name, m.client_count\nFROM managers m"
  },
  {
   "id": 87,
@@ -472,7 +472,7 @@
  {
   "id": 95,
   "problem": "查出绩效评分高于90的客户经理，请输出对应SQL语句",
-  "sql": "SELECT manager_id, manager_code, manager_name, performance_score\nFROM managers\nWHERE performance_score > 90"
+  "sql": "SELECT manager_id, manager_code, manager_name, department_id, department_name, position_level, hire_date, manage_assets_total, client_count, performance_score, superior_id\nFROM managers\nWHERE performance_score > 90"
  },
  {
   "id": 96,
@@ -492,7 +492,7 @@
  {
   "id": 99,
   "problem": "查询所有在2023年注册的客户数量，请输出对应SQL语句",
-  "sql": "SELECT COUNT(*) AS client_count\nFROM clients\nWHERE register_date >= '2023-01-01' AND register_date < '2024-01-01'"
+  "sql": "SELECT COUNT(*) FROM clients WHERE register_date >= '2023-01-01' AND register_date < '2024-01-01'"
  },
  {
   "id": 100,
@@ -517,7 +517,7 @@
  {
   "id": 104,
   "problem": "列出所有成立日期在2021年的产品ID和名称，请输出对应SQL语句",
-  "sql": "SELECT product_id, product_name FROM products WHERE inception_date >= '2021-01-01' AND inception_date < '2022-01-01'"
+  "sql": "SELECT product_id, product_name FROM products WHERE inception_date >= '2021-01-01' AND inception_date <= '2021-12-31'"
  },
  {
   "id": 105,
@@ -547,7 +547,7 @@
  {
   "id": 110,
   "problem": "找出所有在2023年注册的客户编码和注册日期，请输出对应SQL语句",
-  "sql": "SELECT client_code, register_date FROM clients WHERE register_date >= '2023-01-01' AND register_date <= '2023-12-31'"
+  "sql": "SELECT client_code, register_date FROM clients WHERE register_date >= '2023-01-01' AND register_date < '2024-01-01'"
  },
  {
   "id": 111,
@@ -572,7 +572,7 @@
  {
   "id": 115,
   "problem": "查找客户经理表中管理资产总额最高的前5位经理的工号和姓名，请输出对应SQL语句",
-  "sql": "SELECT manager_code, manager_name \nFROM managers \nORDER BY manage_assets_total DESC \nLIMIT 5"
+  "sql": "SELECT manager_code, manager_name FROM managers ORDER BY manage_assets_total DESC LIMIT 5"
  },
  {
   "id": 116,
@@ -582,7 +582,7 @@
  {
   "id": 117,
   "problem": "计算每个产品被多少组合持有，请输出对应SQL语句",
-  "sql": "SELECT p.product_id, p.product_name, COUNT(DISTINCT h.portfolio_id) AS portfolio_count\nFROM products p\nLEFT JOIN holdings h ON p.product_id = h.product_id\nGROUP BY p.product_id, p.product_name"
+  "sql": "SELECT p.product_id, COUNT(DISTINCT h.portfolio_id) AS portfolio_count\nFROM products p\nLEFT JOIN holdings h ON p.product_id = h.product_id\nGROUP BY p.product_id"
  },
  {
   "id": 118,
@@ -592,7 +592,7 @@
  {
   "id": 119,
   "problem": "计算每个对手方的月均交易金额，请输出对应SQL语句",
-  "sql": "SELECT c.counterparty_id, c.counterparty_name, \n       AVG(t.monthly_amount) AS avg_monthly_trade_amount\nFROM counterparties c\nLEFT JOIN (\n    SELECT counterparty_id, \n           strftime('%Y-%m', trade_date) AS trade_month,\n           SUM(transaction_amount) AS monthly_amount\n    FROM transactions\n    GROUP BY counterparty_id, strftime('%Y-%m', trade_date)\n) t ON c.counterparty_id = t.counterparty_id\nGROUP BY c.counterparty_id, c.counterparty_name"
+  "sql": "SELECT c.counterparty_id, c.counterparty_name, \n       AVG(t.monthly_amount) AS avg_monthly_trade_amount\nFROM counterparties c\nJOIN (\n    SELECT counterparty_id, \n           strftime('%Y-%m', trade_date) AS trade_month,\n           SUM(transaction_amount) AS monthly_amount\n    FROM transactions\n    WHERE status = '已成'\n    GROUP BY counterparty_id, strftime('%Y-%m', trade_date)\n) t ON c.counterparty_id = t.counterparty_id\nGROUP BY c.counterparty_id, c.counterparty_name"
  },
  {
   "id": 120,
@@ -602,22 +602,22 @@
  {
   "id": 121,
   "problem": "计算每个产品的累计交易金额，请输出对应SQL语句",
-  "sql": "SELECT p.product_id, p.product_name, SUM(t.transaction_amount) AS total_transaction_amount\nFROM products p\nINNER JOIN transactions t ON p.product_id = t.product_id\nGROUP BY p.product_id, p.product_name"
+  "sql": "SELECT product_id, SUM(transaction_amount) AS total_transaction_amount\nFROM transactions\nGROUP BY product_id"
  },
  {
   "id": 122,
   "problem": "找出每个部门绩效最好的客户经理，请输出对应SQL语句",
-  "sql": "SELECT m.department_name, m.manager_id, m.manager_name, m.performance_score\nFROM managers m\nINNER JOIN (\n    SELECT department_id, MAX(performance_score) AS max_score\n    FROM managers\n    GROUP BY department_id\n) t ON m.department_id = t.department_id AND m.performance_score = t.max_score\nORDER BY m.department_name"
+  "sql": "SELECT m.department_name, m.manager_id, m.manager_name, m.performance_score\nFROM managers m\nWHERE m.performance_score = (\n    SELECT MAX(m2.performance_score)\n    FROM managers m2\n    WHERE m2.department_name = m.department_name\n)\nORDER BY m.department_name"
  },
  {
   "id": 123,
   "problem": "计算每个组合的收益率，请输出对应SQL语句",
-  "sql": "SELECT p.portfolio_id, \n       (p.current_value - p.contribution_amount) / p.contribution_amount AS return_rate\nFROM portfolios p\nWHERE p.contribution_amount > 0"
+  "sql": "SELECT \n    p.portfolio_id,\n    p.portfolio_code,\n    (p.current_value - p.contribution_amount) / p.contribution_amount AS return_rate\nFROM portfolios p\nWHERE p.contribution_amount > 0"
  },
  {
   "id": 124,
   "problem": "找出交易频率最高的前10个产品，请输出对应SQL语句",
-  "sql": "SELECT p.product_id, p.product_name, COUNT(t.transaction_id) AS transaction_count\nFROM products p\nINNER JOIN transactions t ON p.product_id = t.product_id\nGROUP BY p.product_id, p.product_name\nORDER BY transaction_count DESC\nLIMIT 10"
+  "sql": "SELECT p.product_id, p.product_name, COUNT(t.transaction_id) AS transaction_count\nFROM transactions t\nINNER JOIN products p ON t.product_id = p.product_id\nGROUP BY p.product_id, p.product_name\nORDER BY transaction_count DESC\nLIMIT 10"
  },
  {
   "id": 125,
@@ -642,7 +642,7 @@
  {
   "id": 129,
   "problem": "查出所有已成交的卖出交易及其对手方名称，请输出对应SQL语句",
-  "sql": "SELECT t.transaction_id, t.trade_id, t.portfolio_id, t.product_id, t.transaction_type, t.trade_date, t.settlement_date, t.transaction_quantity, t.transaction_price, t.transaction_amount, t.commission_fee, t.stamp_duty, t.net_amount, t.trader_id, t.trade_time, t.status, c.counterparty_name\nFROM transactions t\nINNER JOIN counterparties c ON t.counterparty_id = c.counterparty_id\nWHERE t.transaction_type = '卖出' AND t.status = '已成'"
+  "sql": "SELECT t.transaction_id, t.trade_id, t.portfolio_id, t.product_id, t.transaction_type, t.trade_date, t.settlement_date, t.transaction_quantity, t.transaction_price, t.transaction_amount, t.commission_fee, t.stamp_duty, t.net_amount, t.counterparty_id, t.trader_id, t.trade_time, t.status, c.counterparty_name\nFROM transactions t\nINNER JOIN counterparties c ON t.counterparty_id = c.counterparty_id\nWHERE t.transaction_type = '卖出' AND t.status = '已成'"
  },
  {
   "id": 130,
@@ -657,7 +657,7 @@
  {
   "id": 132,
   "problem": "找出所有智能投顾类型的组合及其创建人，请输出对应SQL语句",
-  "sql": "SELECT portfolio_id, portfolio_code, client_id, portfolio_type, create_user \nFROM portfolios \nWHERE portfolio_type = '智能投顾'"
+  "sql": "SELECT portfolio_id, portfolio_code, client_id, portfolio_type, create_user\nFROM portfolios\nWHERE portfolio_type = '智能投顾'"
  },
  {
   "id": 133,
@@ -667,12 +667,12 @@
  {
   "id": 134,
   "problem": "查出所有货币型产品在2025年的交易笔数，请输出对应SQL语句",
-  "sql": "SELECT COUNT(*) AS trade_count\nFROM transactions t\nJOIN products p ON t.product_id = p.product_id\nWHERE p.product_type = '货币型'\n  AND t.trade_date >= '2025-01-01'\n  AND t.trade_date < '2026-01-01'"
+  "sql": "SELECT COUNT(*) AS trade_count\nFROM transactions t\nINNER JOIN products p ON t.product_id = p.product_id\nWHERE p.product_type = '货币型'\n  AND t.trade_date >= '2025-01-01'\n  AND t.trade_date < '2026-01-01'"
  },
  {
   "id": 135,
   "problem": "列出所有未终止且当前市值低于累计投入的组合，请输出对应SQL语句",
-  "sql": "SELECT portfolio_id, portfolio_code, client_id, current_value, contribution_amount\nFROM portfolios\nWHERE termination_date IS NULL\n  AND current_value < contribution_amount"
+  "sql": "SELECT portfolio_id, portfolio_code, client_id, portfolio_type, current_value, contribution_amount\nFROM portfolios\nWHERE termination_date IS NULL\n  AND current_value < contribution_amount"
  },
  {
   "id": 136,
@@ -687,12 +687,12 @@
  {
   "id": 138,
   "problem": "列出所有风险评级为5的产品及其成立日期，请输出对应SQL语句",
-  "sql": "SELECT product_name, inception_date FROM products WHERE risk_rating = 5"
+  "sql": "SELECT product_id, product_name, risk_rating, inception_date \nFROM products \nWHERE risk_rating = 5"
  },
  {
   "id": 139,
   "problem": "查出所有机构客户的注册日期和总资产，请输出对应SQL语句",
-  "sql": "SELECT client_name, register_date, total_assets FROM clients WHERE client_type = '机构'"
+  "sql": "SELECT register_date, total_assets FROM clients WHERE client_type = '机构'"
  },
  {
   "id": 140,
@@ -722,7 +722,7 @@
  {
   "id": 145,
   "problem": "列出所有2025年有交易记录的组合ID，请输出对应SQL语句",
-  "sql": "SELECT DISTINCT portfolio_id \nFROM transactions \nWHERE trade_date >= '2025-01-01' AND trade_date <= '2025-12-31'"
+  "sql": "SELECT DISTINCT portfolio_id\nFROM transactions\nWHERE trade_date >= '2025-01-01' AND trade_date <= '2025-12-31'"
  },
  {
   "id": 146,
@@ -747,7 +747,7 @@
  {
   "id": 150,
   "problem": "列出所有成立日期早于2022年的组合，请输出对应SQL语句",
-  "sql": "SELECT portfolio_id, portfolio_code, client_id, portfolio_type, inception_date\nFROM portfolios\nWHERE inception_date < '2022-01-01'"
+  "sql": "SELECT * FROM portfolios WHERE inception_date < '2022-01-01'"
  },
  {
   "id": 151,
@@ -797,7 +797,7 @@
  {
   "id": 160,
   "problem": "找出所有产品名称包含'科技'的产品，请输出对应SQL语句",
-  "sql": "SELECT product_id, product_code, product_name, product_type, risk_rating, currency, management_fee, performance_fee_rate, inception_date, benchmark_index, asset_allocation, is_active\nFROM products\nWHERE product_name LIKE '%科技%'"
+  "sql": "SELECT * FROM products WHERE product_name LIKE '%科技%'"
  },
  {
   "id": 161,
@@ -812,17 +812,17 @@
  {
   "id": 163,
   "problem": "找出所有组合当前市值与累计投入比值小于0.8的记录，请输出对应SQL语句",
-  "sql": "SELECT portfolio_id, current_value, contribution_amount, current_value / contribution_amount AS ratio\nFROM portfolios\nWHERE contribution_amount > 0\n  AND current_value / contribution_amount < 0.8"
+  "sql": "SELECT portfolio_id, current_value, contribution_amount, (current_value / contribution_amount) AS value_investment_ratio\nFROM portfolios\nWHERE contribution_amount > 0\n  AND (current_value / contribution_amount) < 0.8"
  },
  {
   "id": 164,
   "problem": "列出所有对手方国家代码非中国的名称，请输出对应SQL语句",
-  "sql": "SELECT counterparty_name \nFROM counterparties \nWHERE country_code != 'CN'"
+  "sql": "SELECT counterparty_name FROM counterparties WHERE country_code != 'CN'"
  },
  {
   "id": 165,
   "problem": "查出所有产品配置中股票比例超过0.7的产品，请输出对应SQL语句",
-  "sql": "SELECT product_id, product_name, product_type, asset_allocation\nFROM products\nWHERE json_extract(asset_allocation, '$.股票') > 0.7"
+  "sql": "SELECT product_id, product_name, asset_allocation\nFROM products\nWHERE json_extract(asset_allocation, '$.股票') > 0.7"
  },
  {
   "id": 166,
@@ -832,7 +832,7 @@
  {
   "id": 167,
   "problem": "列出所有交易时间在下午3点后的成交记录，请输出对应SQL语句",
-  "sql": "SELECT * FROM transactions WHERE trade_time >= '15:00:00' AND status = '已成'"
+  "sql": "SELECT * FROM transactions WHERE trade_time >= '15:00:00'"
  },
  {
   "id": 168,
@@ -842,7 +842,7 @@
  {
   "id": 169,
   "problem": "找出所有客户类型为'个人'且风险等级为'进取'的客户，请输出对应SQL语句",
-  "sql": "SELECT * FROM clients WHERE client_type = '个人' AND risk_level = '进取'"
+  "sql": "SELECT client_id, client_code, client_name, client_type, risk_level, register_date, total_assets, contact_info, manager_id, create_time, update_time, status\nFROM clients\nWHERE client_type = '个人' AND risk_level = '进取'"
  },
  {
   "id": 170,
@@ -857,17 +857,17 @@
  {
   "id": 172,
   "problem": "列出所有客户经理管理资产总额超过10亿的记录，请输出对应SQL语句",
-  "sql": "SELECT manager_id, manager_code, manager_name, department_id, department_name, position_level, hire_date, manage_assets_total, client_count, performance_score, superior_id\nFROM managers\nWHERE manage_assets_total > 1000000000"
+  "sql": "SELECT * FROM managers WHERE manage_assets_total > 1000000000"
  },
  {
   "id": 173,
   "problem": "查出所有交易印花税大于0的卖出交易，请输出对应SQL语句",
-  "sql": "SELECT transaction_id, trade_id, portfolio_id, product_id, transaction_type, trade_date, settlement_date, transaction_quantity, transaction_price, transaction_amount, commission_fee, stamp_duty, net_amount, counterparty_id, trader_id, trade_time, status\nFROM transactions\nWHERE transaction_type = '卖出' AND stamp_duty > 0"
+  "sql": "SELECT transaction_id, trade_id, portfolio_id, product_id, transaction_type, trade_date, transaction_quantity, transaction_price, transaction_amount, commission_fee, stamp_duty, net_amount, counterparty_id, trader_id, trade_time, status\nFROM transactions\nWHERE transaction_type = '卖出' AND stamp_duty > 0"
  },
  {
   "id": 174,
   "problem": "找出所有组合类型为'投资顾问'且目标收益率高于0.1的组合，请输出对应SQL语句",
-  "sql": "SELECT portfolio_id, portfolio_code, client_id, portfolio_type, target_return\nFROM portfolios\nWHERE portfolio_type = '投资顾问' AND target_return > 0.1"
+  "sql": "SELECT portfolio_id, portfolio_code, client_id, portfolio_type, target_return, max_drawdown_limit, inception_date, termination_date, current_value, contribution_amount, risk_adjust_return, create_user, create_time\nFROM portfolios\nWHERE portfolio_type = '投资顾问' AND target_return > 0.1"
  },
  {
   "id": 175,
@@ -902,7 +902,7 @@
  {
   "id": 181,
   "problem": "列出所有2024年成立的组合，请输出对应SQL语句",
-  "sql": "SELECT portfolio_id, portfolio_code, client_id, portfolio_type, target_return, max_drawdown_limit, inception_date, termination_date, current_value, contribution_amount, risk_adjust_return, create_user, create_time\nFROM portfolios\nWHERE inception_date >= '2024-01-01' AND inception_date < '2025-01-01'"
+  "sql": "SELECT * FROM portfolios WHERE inception_date >= '2024-01-01' AND inception_date < '2025-01-01'"
  },
  {
   "id": 182,
@@ -922,7 +922,7 @@
  {
   "id": 185,
   "problem": "查出所有组合终止日期在2025年内终止的组合，请输出对应SQL语句",
-  "sql": "SELECT portfolio_id, portfolio_code, client_id, portfolio_type, target_return, max_drawdown_limit, inception_date, termination_date, current_value, contribution_amount, risk_adjust_return, create_user, create_time\nFROM portfolios\nWHERE termination_date >= '2025-01-01' AND termination_date <= '2025-12-31'"
+  "sql": "SELECT portfolio_id, portfolio_code, client_id, portfolio_type, termination_date\nFROM portfolios\nWHERE termination_date >= '2025-01-01' AND termination_date <= '2025-12-31'"
  },
  {
   "id": 186,
@@ -977,7 +977,7 @@
  {
   "id": 196,
   "problem": "找出所有客户风险等级为'稳健'且其投资组合目标收益率高于8%的组合代码，请输出对应SQL语句",
-  "sql": "SELECT p.portfolio_code \nFROM portfolios p \nINNER JOIN clients c ON p.client_id = c.client_id \nWHERE c.risk_level = '稳健' \nAND p.target_return > 8"
+  "sql": "SELECT p.portfolio_code\nFROM clients c\nINNER JOIN portfolios p ON c.client_id = p.client_id\nWHERE c.risk_level = '稳健'\n  AND p.target_return > 8"
  },
  {
   "id": 197,
@@ -992,7 +992,7 @@
  {
   "id": 199,
   "problem": "找出所有客户经理管理的客户总数超过50人的经理姓名，请输出对应SQL语句",
-  "sql": "SELECT m.manager_name\nFROM managers m\nINNER JOIN clients c ON m.manager_id = c.manager_id\nGROUP BY m.manager_id, m.manager_name\nHAVING COUNT(c.client_id) > 50"
+  "sql": "SELECT manager_name \nFROM managers \nWHERE client_count > 50"
  },
  {
   "id": 200,
@@ -1027,7 +1027,7 @@
  {
   "id": 206,
   "problem": "查询所有在2024年有交易记录但没有持仓记录的投资组合ID，请输出对应SQL语句",
-  "sql": "SELECT DISTINCT t.portfolio_id\nFROM transactions t\nWHERE t.trade_date >= '2024-01-01' \n  AND t.trade_date <= '2024-12-31'\n  AND t.portfolio_id NOT IN (\n    SELECT DISTINCT h.portfolio_id\n    FROM holdings h\n    WHERE h.trade_date >= '2024-01-01'\n      AND h.trade_date <= '2024-12-31'\n  )"
+  "sql": "SELECT DISTINCT t.portfolio_id\nFROM transactions t\nWHERE t.trade_date >= '2024-01-01' \n  AND t.trade_date <= '2024-12-31'\n  AND t.portfolio_id NOT IN (\n    SELECT DISTINCT h.portfolio_id\n    FROM holdings h\n    WHERE h.trade_date >= '2024-01-01' \n      AND h.trade_date <= '2024-12-31'\n  )"
  },
  {
   "id": 207,
@@ -1042,7 +1042,7 @@
  {
   "id": 209,
   "problem": "找出所有客户经理入职日期在2022年之后且职级为'经理'或'高级经理'的人员姓名和部门，请输出对应SQL语句",
-  "sql": "SELECT manager_name, department_name\nFROM managers\nWHERE hire_date > '2022-12-31'\n  AND position_level IN ('经理', '高级经理')"
+  "sql": "SELECT manager_name, department_name \nFROM managers \nWHERE hire_date > '2022-12-31' \n  AND position_level IN ('经理', '高级经理')"
  },
  {
   "id": 210,
@@ -1052,7 +1052,7 @@
  {
   "id": 211,
   "problem": "查询所有投资组合中，目标收益率与最大回撤限制之比最高的组合代码和该比率值，请输出对应SQL语句",
-  "sql": "SELECT p.portfolio_code, (p.target_return / p.max_drawdown_limit) AS ratio\nFROM portfolios p\nORDER BY ratio DESC\nLIMIT 1"
+  "sql": "SELECT portfolio_code, target_return / max_drawdown_limit AS ratio\nFROM portfolios\nWHERE max_drawdown_limit > 0\nORDER BY ratio DESC\nLIMIT 1"
  },
  {
   "id": 212,
@@ -1067,7 +1067,7 @@
  {
   "id": 214,
   "problem": "显示所有产品中，资产配置里股票比例超过70%的产品名称和该比例，请输出对应SQL语句",
-  "sql": "SELECT product_name, json_extract(asset_allocation, '$.股票') AS stock_ratio\nFROM products\nWHERE json_extract(asset_allocation, '$.股票') > 70"
+  "sql": "SELECT product_name, \n       json_extract(asset_allocation, '$.股票') AS stock_ratio\nFROM products\nWHERE json_extract(asset_allocation, '$.股票') > 70"
  },
  {
   "id": 215,
@@ -1082,7 +1082,7 @@
  {
   "id": 217,
   "problem": "找出所有客户经理管理资产总额排名前10%的经理ID和姓名，请输出对应SQL语句",
-  "sql": "SELECT manager_id, manager_name\nFROM managers\nWHERE manage_assets_total >= (\n    SELECT manage_assets_total\n    FROM managers\n    ORDER BY manage_assets_total DESC\n    LIMIT 1 OFFSET (SELECT CAST(COUNT(*) * 0.1 AS INTEGER) FROM managers) - 1\n)\nORDER BY manage_assets_total DESC\nLIMIT (SELECT CAST(COUNT(*) * 0.1 AS INTEGER) FROM managers)"
+  "sql": "SELECT manager_id, manager_name\nFROM managers\nORDER BY manage_assets_total DESC\nLIMIT (SELECT CAST(COUNT(*) * 0.1 AS INTEGER) FROM managers)"
  },
  {
   "id": 218,
@@ -1107,7 +1107,7 @@
  {
   "id": 222,
   "problem": "列出所有在2024年全年都没有任何交易记录的投资组合ID，请输出对应SQL语句",
-  "sql": "SELECT p.portfolio_id\nFROM portfolios p\nLEFT JOIN transactions t ON p.portfolio_id = t.portfolio_id\n  AND t.trade_date >= '2024-01-01'\n  AND t.trade_date <= '2024-12-31'\nWHERE t.portfolio_id IS NULL"
+  "sql": "SELECT p.portfolio_id\nFROM portfolios p\nLEFT JOIN transactions t ON p.portfolio_id = t.portfolio_id \n    AND t.trade_date >= '2024-01-01' \n    AND t.trade_date <= '2024-12-31'\nWHERE t.transaction_id IS NULL"
  },
  {
   "id": 223,
@@ -1117,7 +1117,7 @@
  {
   "id": 224,
   "problem": "查询所有交易中，佣金费用占成交金额比例最高的前5笔交易ID和该比例，请输出对应SQL语句",
-  "sql": "SELECT transaction_id, (commission_fee / transaction_amount) AS commission_ratio\nFROM transactions\nWHERE transaction_amount > 0\nORDER BY commission_ratio DESC\nLIMIT 5"
+  "sql": "SELECT transaction_id, commission_fee / transaction_amount AS commission_ratio\nFROM transactions\nWHERE transaction_amount > 0\nORDER BY commission_ratio DESC\nLIMIT 5"
  },
  {
   "id": 225,
@@ -1127,7 +1127,7 @@
  {
   "id": 226,
   "problem": "找出所有产品中，在2022年成立的QDII类产品名称和成立日期，请输出对应SQL语句",
-  "sql": "SELECT product_name, inception_date FROM products WHERE product_type = 'QDII' AND inception_date >= '2022-01-01' AND inception_date <= '2022-12-31'"
+  "sql": "SELECT product_name, inception_date FROM products WHERE product_type = 'QDII' AND inception_date LIKE '2022%'"
  },
  {
   "id": 227,
@@ -1142,7 +1142,7 @@
  {
   "id": 229,
   "problem": "查询所有投资组合中，当前市值与累计投入金额之比（即收益率+1）最高的组合代码和该比率，请输出对应SQL语句",
-  "sql": "SELECT p.portfolio_code, (p.current_value / p.contribution_amount) AS ratio\nFROM portfolios p\nWHERE p.contribution_amount > 0\nORDER BY ratio DESC\nLIMIT 1"
+  "sql": "SELECT p.portfolio_code, (p.current_value / p.contribution_amount) AS return_ratio\nFROM portfolios p\nWHERE p.contribution_amount > 0\nORDER BY return_ratio DESC\nLIMIT 1"
  },
  {
   "id": 230,
@@ -1162,12 +1162,12 @@
  {
   "id": 233,
   "problem": "找出所有产品中，在2022年成立的QDII类产品名称和成立日期。 (变体 93)，请输出对应SQL语句",
-  "sql": "SELECT product_name, inception_date FROM products WHERE product_type = 'QDII' AND inception_date >= '2022-01-01' AND inception_date <= '2022-12-31'"
+  "sql": "SELECT product_name, inception_date FROM products WHERE product_type = 'QDII' AND inception_date LIKE '2022%'"
  },
  {
   "id": 234,
   "problem": "找出所有客户经理入职日期在2022年之后且职级为'经理'或'高级经理'的人员姓名和部门。 (变体 94)，请输出对应SQL语句",
-  "sql": "SELECT manager_name, department_name\nFROM managers\nWHERE hire_date > '2022-12-31'\n  AND position_level IN ('经理', '高级经理')"
+  "sql": "SELECT manager_name, department_name \nFROM managers \nWHERE hire_date > '2022-12-31' \n  AND position_level IN ('经理', '高级经理')"
  },
  {
   "id": 235,
@@ -1187,12 +1187,12 @@
  {
   "id": 238,
   "problem": "列出所有客户经理及其所属部门的名称，请输出对应SQL语句",
-  "sql": "SELECT manager_name, department_name FROM managers"
+  "sql": "SELECT manager_id, manager_name, department_name FROM managers"
  },
  {
   "id": 239,
   "problem": "找出每个客户的第一个投资组合的代码和成立日期，请输出对应SQL语句",
-  "sql": "SELECT p.portfolio_code, p.inception_date\nFROM portfolios p\nINNER JOIN (\n    SELECT client_id, MIN(inception_date) AS first_date\n    FROM portfolios\n    GROUP BY client_id\n) f ON p.client_id = f.client_id AND p.inception_date = f.first_date\nORDER BY p.client_id"
+  "sql": "SELECT p.portfolio_code, p.inception_date\nFROM portfolios p\nINNER JOIN (\n    SELECT client_id, MIN(inception_date) AS min_date\n    FROM portfolios\n    GROUP BY client_id\n) first_p ON p.client_id = first_p.client_id AND p.inception_date = first_p.min_date"
  },
  {
   "id": 240,
@@ -1217,7 +1217,7 @@
  {
   "id": 244,
   "problem": "找出所有在2024年有过交易的组合代码，请输出对应SQL语句",
-  "sql": "SELECT DISTINCT p.portfolio_code\nFROM portfolios p\nINNER JOIN transactions t ON p.portfolio_id = t.portfolio_id\nWHERE t.trade_date >= '2024-01-01' AND t.trade_date <= '2024-12-31'"
+  "sql": "SELECT DISTINCT p.portfolio_code\nFROM portfolios p\nINNER JOIN transactions t ON p.portfolio_id = t.portfolio_id\nWHERE t.trade_date >= '2024-01-01' AND t.trade_date < '2025-01-01'"
  },
  {
   "id": 245,
@@ -1232,7 +1232,7 @@
  {
   "id": 247,
   "problem": "列出所有个人客户的姓名和联系方式（电话号码），请输出对应SQL语句",
-  "sql": "SELECT c.client_name, json_extract(c.contact_info, '$.phone') AS phone_number\nFROM clients c\nWHERE c.client_type = '个人'"
+  "sql": "SELECT c.client_name, json_extract(c.contact_info, '$.phone') AS phone\nFROM clients c\nWHERE c.client_type = '个人'"
  },
  {
   "id": 248,
@@ -1272,12 +1272,12 @@
  {
   "id": 255,
   "problem": "找出所有夏普比率大于1的投资组合，并显示其当前市值和创建用户，请输出对应SQL语句",
-  "sql": "SELECT p.portfolio_id, p.current_value, p.create_user\nFROM portfolios p\nWHERE p.risk_adjust_return > 1"
+  "sql": "SELECT p.portfolio_id, p.current_value, p.create_user\nFROM portfolios p\nINNER JOIN risk_metrics r ON p.portfolio_id = r.portfolio_id\nWHERE r.sharp_ratio > 1"
  },
  {
   "id": 256,
   "problem": "找出每个客户风险等级下，最大回撤超过其组合限制的组合，请输出对应SQL语句",
-  "sql": "SELECT c.risk_level, p.portfolio_id, p.client_id, p.max_drawdown_limit, r.max_drawdown\nFROM portfolios p\nJOIN clients c ON p.client_id = c.client_id\nJOIN risk_metrics r ON p.portfolio_id = r.portfolio_id\nWHERE r.max_drawdown > p.max_drawdown_limit\nGROUP BY c.risk_level, p.portfolio_id, p.client_id, p.max_drawdown_limit, r.max_drawdown\nORDER BY c.risk_level, p.portfolio_id"
+  "sql": "SELECT c.risk_level, p.portfolio_id, p.max_drawdown_limit, rm.max_drawdown\nFROM clients c\nINNER JOIN portfolios p ON c.client_id = p.client_id\nINNER JOIN risk_metrics rm ON p.portfolio_id = rm.portfolio_id\nWHERE rm.max_drawdown > p.max_drawdown_limit\nORDER BY c.risk_level, p.portfolio_id"
  },
  {
   "id": 257,
@@ -1287,12 +1287,12 @@
  {
   "id": 258,
   "problem": "找出所有在2025年Q3有交易、但当前无持仓的产品，请输出对应SQL语句",
-  "sql": "SELECT DISTINCT p.product_id, p.product_name\nFROM transactions t\nJOIN products p ON t.product_id = p.product_id\nWHERE t.trade_date >= '2025-07-01' \n  AND t.trade_date <= '2025-09-30'\n  AND t.product_id NOT IN (\n    SELECT DISTINCT h.product_id\n    FROM holdings h\n    WHERE h.trade_date = (SELECT MAX(trade_date) FROM holdings)\n      AND h.holding_quantity > 0\n  )"
+  "sql": "SELECT DISTINCT t.product_id\nFROM transactions t\nLEFT JOIN holdings h ON t.product_id = h.product_id AND h.trade_date = date('now')\nWHERE t.trade_date >= '2025-07-01' \n  AND t.trade_date < '2025-10-01'\n  AND h.holding_id IS NULL"
  },
  {
   "id": 259,
   "problem": "找出所有客户-组合-交易-对手方链条中，对手方信用评级为'D'的交易记录，请输出对应SQL语句",
-  "sql": "SELECT t.transaction_id, t.trade_id, t.portfolio_id, t.product_id, t.transaction_type, t.trade_date, t.transaction_quantity, t.transaction_price, t.transaction_amount, t.commission_fee, t.stamp_duty, t.net_amount, t.counterparty_id, t.trader_id, t.trade_time, t.status, c.client_id, c.client_name, p.portfolio_code, cp.counterparty_name, cp.credit_rating\nFROM transactions t\nINNER JOIN portfolios p ON t.portfolio_id = p.portfolio_id\nINNER JOIN clients c ON p.client_id = c.client_id\nINNER JOIN counterparties cp ON t.counterparty_id = cp.counterparty_id\nWHERE cp.credit_rating = 'D'"
+  "sql": "SELECT t.transaction_id, t.trade_id, t.portfolio_id, t.product_id, t.transaction_type, t.trade_date, t.transaction_amount, t.net_amount, c.client_id, c.client_name, cp.counterparty_id, cp.counterparty_name, cp.credit_rating\nFROM transactions t\nINNER JOIN portfolios p ON t.portfolio_id = p.portfolio_id\nINNER JOIN clients c ON p.client_id = c.client_id\nINNER JOIN counterparties cp ON t.counterparty_id = cp.counterparty_id\nWHERE cp.credit_rating = 'D'"
  },
  {
   "id": 260,
@@ -1312,7 +1312,7 @@
  {
   "id": 263,
   "problem": "查询所有在2024年有交易记录且其交易对手方信用评级低于'A'的投资组合代码和对手方名称，请输出对应SQL语句",
-  "sql": "SELECT DISTINCT p.portfolio_code, cp.counterparty_name\nFROM transactions t\nINNER JOIN portfolios p ON t.portfolio_id = p.portfolio_id\nINNER JOIN counterparties cp ON t.counterparty_id = cp.counterparty_id\nWHERE t.trade_date >= '2024-01-01' AND t.trade_date <= '2024-12-31'\n  AND cp.credit_rating < 'A'"
+  "sql": "SELECT DISTINCT p.portfolio_code, c.counterparty_name\nFROM portfolios p\nINNER JOIN transactions t ON p.portfolio_id = t.portfolio_id\nINNER JOIN counterparties c ON t.counterparty_id = c.counterparty_id\nWHERE t.trade_date >= '2024-01-01' AND t.trade_date <= '2024-12-31'\nAND c.credit_rating < 'A'"
  },
  {
   "id": 264,
@@ -1322,12 +1322,12 @@
  {
   "id": 265,
   "problem": "查询每个产品类型的平均30天滚动交易金额（买入+卖出），并按平均金额降序排列，请输出对应SQL语句",
-  "sql": "SELECT p.product_type, AVG(daily_amount) AS avg_30d_amount\nFROM (\n    SELECT t.product_id, t.trade_date, \n           SUM(CASE WHEN t.transaction_type IN ('买入', '卖出') THEN t.transaction_amount ELSE 0 END) AS daily_amount\n    FROM transactions t\n    WHERE t.trade_date >= date('now', '-30 days')\n    GROUP BY t.product_id, t.trade_date\n) d\nJOIN products p ON d.product_id = p.product_id\nGROUP BY p.product_type\nORDER BY avg_30d_amount DESC"
+  "sql": "SELECT \n    p.product_type,\n    AVG(t.transaction_amount) AS avg_30d_trade_amount\nFROM transactions t\nINNER JOIN products p ON t.product_id = p.product_id\nWHERE t.transaction_type IN ('买入', '卖出')\n  AND t.trade_date >= date('now', '-30 days')\nGROUP BY p.product_type\nORDER BY avg_30d_trade_amount DESC"
  },
  {
   "id": 266,
   "problem": "列出所有客户中，在2024年有交易但在2025年没有交易的客户姓名和ID，请输出对应SQL语句",
-  "sql": "SELECT c.client_id, c.client_name\nFROM clients c\nWHERE c.client_id IN (\n    SELECT DISTINCT p.client_id\n    FROM transactions t\n    JOIN portfolios p ON t.portfolio_id = p.portfolio_id\n    WHERE t.trade_date >= '2024-01-01' AND t.trade_date < '2025-01-01'\n)\nAND c.client_id NOT IN (\n    SELECT DISTINCT p.client_id\n    FROM transactions t\n    JOIN portfolios p ON t.portfolio_id = p.portfolio_id\n    WHERE t.trade_date >= '2025-01-01' AND t.trade_date < '2026-01-01'\n)"
+  "sql": "SELECT c.client_id, c.client_name\nFROM clients c\nWHERE c.client_id IN (\n    SELECT DISTINCT t.portfolio_id\n    FROM transactions t\n    WHERE t.trade_date >= '2024-01-01' AND t.trade_date < '2025-01-01'\n)\nAND c.client_id NOT IN (\n    SELECT DISTINCT t.portfolio_id\n    FROM transactions t\n    WHERE t.trade_date >= '2025-01-01' AND t.trade_date < '2026-01-01'\n)"
  },
  {
   "id": 267,
@@ -1337,22 +1337,22 @@
  {
   "id": 268,
   "problem": "查询每个部门管理的客户总资产规模总和，并按总规模降序排列，请输出对应SQL语句",
-  "sql": "SELECT m.department_name, SUM(c.total_assets) AS total_assets_sum\nFROM managers m\nINNER JOIN clients c ON m.manager_id = c.manager_id\nGROUP BY m.department_id, m.department_name\nORDER BY total_assets_sum DESC"
+  "sql": "SELECT m.department_name, SUM(c.total_assets) AS total_assets_sum\nFROM managers m\nINNER JOIN clients c ON m.manager_id = c.manager_id\nGROUP BY m.department_name\nORDER BY total_assets_sum DESC"
  },
  {
   "id": 269,
   "problem": "列出所有在2024年有'买入'交易且在2025年有'卖出'同一产品的客户姓名和产品名称，请输出对应SQL语句",
-  "sql": "SELECT DISTINCT c.client_name, p.product_name\nFROM clients c\nINNER JOIN portfolios pf ON c.client_id = pf.client_id\nINNER JOIN transactions t1 ON pf.portfolio_id = t1.portfolio_id AND t1.transaction_type = '买入' AND t1.trade_date LIKE '2024%'\nINNER JOIN transactions t2 ON pf.portfolio_id = t2.portfolio_id AND t2.transaction_type = '卖出' AND t2.trade_date LIKE '2025%' AND t1.product_id = t2.product_id\nINNER JOIN products p ON t1.product_id = p.product_id"
+  "sql": "SELECT DISTINCT c.client_name, p.product_name\nFROM clients c\nINNER JOIN portfolios po ON c.client_id = po.client_id\nINNER JOIN transactions t1 ON po.portfolio_id = t1.portfolio_id\nINNER JOIN transactions t2 ON po.portfolio_id = t2.portfolio_id AND t1.product_id = t2.product_id\nINNER JOIN products p ON t1.product_id = p.product_id\nWHERE t1.transaction_type = '买入' \n  AND t1.trade_date >= '2024-01-01' AND t1.trade_date < '2025-01-01'\n  AND t2.transaction_type = '卖出' \n  AND t2.trade_date >= '2025-01-01' AND t2.trade_date < '2026-01-01'"
  },
  {
   "id": 270,
   "problem": "查询所有投资组合中，其最大回撤（从风险指标表获取）超过其设定的最大回撤限制的投资组合代码、实际最大回撤和限制值，请输出对应SQL语句",
-  "sql": "SELECT p.portfolio_code, r.max_drawdown AS actual_max_drawdown, p.max_drawdown_limit\nFROM portfolios p\nINNER JOIN risk_metrics r ON p.portfolio_id = r.portfolio_id\nWHERE r.max_drawdown > p.max_drawdown_limit"
+  "sql": "SELECT p.portfolio_code, rm.max_drawdown AS actual_max_drawdown, p.max_drawdown_limit\nFROM portfolios p\nINNER JOIN risk_metrics rm ON p.portfolio_id = rm.portfolio_id\nWHERE rm.max_drawdown > p.max_drawdown_limit"
  },
  {
   "id": 271,
   "problem": "列出所有客户经理姓名、职级以及他们管理的客户在2024年的总佣金收入（所有交易的佣金费总和）。 (变体 100)，请输出对应SQL语句",
-  "sql": "SELECT m.manager_name, m.position_level, SUM(t.commission_fee) AS total_commission_2024\nFROM managers m\nINNER JOIN clients c ON m.manager_id = c.manager_id\nINNER JOIN portfolios p ON c.client_id = p.client_id\nINNER JOIN transactions t ON p.portfolio_id = t.portfolio_id\nWHERE t.trade_date >= '2024-01-01' AND t.trade_date < '2025-01-01'\nGROUP BY m.manager_id, m.manager_name, m.position_level"
+  "sql": "SELECT m.manager_name, m.position_level, SUM(t.commission_fee) AS total_commission_2024\nFROM managers m\nINNER JOIN clients c ON m.manager_id = c.manager_id\nINNER JOIN portfolios p ON c.client_id = p.client_id\nINNER JOIN transactions t ON p.portfolio_id = t.portfolio_id\nWHERE t.trade_date >= '2024-01-01' AND t.trade_date <= '2024-12-31'\nGROUP BY m.manager_id, m.manager_name, m.position_level"
  },
  {
   "id": 272,
@@ -1367,31 +1367,31 @@
  {
   "id": 274,
   "problem": "列出所有在2024年有过交易记录的投资组合代码、客户名称和交易总金额，请输出对应SQL语句",
-  "sql": "SELECT p.portfolio_code, c.client_name, SUM(t.transaction_amount) AS total_transaction_amount\nFROM transactions t\nINNER JOIN portfolios p ON t.portfolio_id = p.portfolio_id\nINNER JOIN clients c ON p.client_id = c.client_id\nWHERE t.trade_date >= '2024-01-01' AND t.trade_date <= '2024-12-31'\nGROUP BY p.portfolio_code, c.client_name"
+  "sql": "SELECT p.portfolio_code, c.client_name, SUM(t.transaction_amount) AS total_transaction_amount\nFROM portfolios p\nINNER JOIN clients c ON p.client_id = c.client_id\nINNER JOIN transactions t ON p.portfolio_id = t.portfolio_id\nWHERE t.trade_date >= '2024-01-01' AND t.trade_date <= '2024-12-31'\nGROUP BY p.portfolio_id, p.portfolio_code, c.client_name"
  },
  {
   "id": 275,
   "problem": "找出每个客户经理所管理的客户中，单个客户总资产最高的客户名称和资产规模，请输出对应SQL语句",
-  "sql": "SELECT c.manager_id, c.client_name, c.total_assets\nFROM clients c\nINNER JOIN (\n    SELECT manager_id, MAX(total_assets) AS max_assets\n    FROM clients\n    WHERE manager_id IS NOT NULL\n    GROUP BY manager_id\n) m ON c.manager_id = m.manager_id AND c.total_assets = m.max_assets\nORDER BY c.manager_id"
+  "sql": "SELECT m.manager_name, c.client_name, c.total_assets\nFROM managers m\nINNER JOIN clients c ON m.manager_id = c.manager_id\nWHERE c.total_assets = (\n    SELECT MAX(c2.total_assets)\n    FROM clients c2\n    WHERE c2.manager_id = m.manager_id\n)\nORDER BY m.manager_id"
  },
  {
   "id": 276,
   "problem": "统计2024年每个季度各类产品类型的交易净额（买入金额-卖出金额），并按产品类型和季度排序，请输出对应SQL语句",
-  "sql": "SELECT \n    p.product_type,\n    CASE \n        WHEN CAST(strftime('%m', t.trade_date) AS INTEGER) BETWEEN 1 AND 3 THEN 'Q1'\n        WHEN CAST(strftime('%m', t.trade_date) AS INTEGER) BETWEEN 4 AND 6 THEN 'Q2'\n        WHEN CAST(strftime('%m', t.trade_date) AS INTEGER) BETWEEN 7 AND 9 THEN 'Q3'\n        ELSE 'Q4'\n    END AS quarter,\n    SUM(CASE WHEN t.transaction_type = '买入' THEN t.transaction_amount ELSE 0 END) - \n    SUM(CASE WHEN t.transaction_type = '卖出' THEN t.transaction_amount ELSE 0 END) AS net_amount\nFROM transactions t\nINNER JOIN products p ON t.product_id = p.product_id\nWHERE t.trade_date >= '2024-01-01' AND t.trade_date < '2025-01-01'\nGROUP BY p.product_type, quarter\nORDER BY p.product_type, quarter"
+  "sql": "SELECT \n    strftime('%Y', t.trade_date) AS year,\n    CASE \n        WHEN CAST(strftime('%m', t.trade_date) AS INTEGER) BETWEEN 1 AND 3 THEN 'Q1'\n        WHEN CAST(strftime('%m', t.trade_date) AS INTEGER) BETWEEN 4 AND 6 THEN 'Q2'\n        WHEN CAST(strftime('%m', t.trade_date) AS INTEGER) BETWEEN 7 AND 9 THEN 'Q3'\n        ELSE 'Q4'\n    END AS quarter,\n    p.product_type,\n    SUM(CASE WHEN t.transaction_type = '买入' THEN t.transaction_amount ELSE 0 END) - \n    SUM(CASE WHEN t.transaction_type = '卖出' THEN t.transaction_amount ELSE 0 END) AS net_amount\nFROM transactions t\nINNER JOIN products p ON t.product_id = p.product_id\nWHERE t.trade_date >= '2024-01-01' AND t.trade_date < '2025-01-01'\nGROUP BY year, quarter, p.product_type\nORDER BY p.product_type, quarter"
  },
  {
   "id": 277,
   "problem": "查询所有处于预警状态（is_alert=TRUE）的投资组合的客户名称、组合代码以及最新的最大回撤值，请输出对应SQL语句",
-  "sql": "SELECT c.client_name, p.portfolio_code, r.max_drawdown\nFROM risk_metrics r\nINNER JOIN portfolios p ON r.portfolio_id = p.portfolio_id\nINNER JOIN clients c ON p.client_id = c.client_id\nWHERE r.is_alert = 1\nAND r.calc_date = (\n    SELECT MAX(calc_date) \n    FROM risk_metrics r2 \n    WHERE r2.portfolio_id = r.portfolio_id\n)"
+  "sql": "SELECT c.client_name, p.portfolio_code, rm.max_drawdown\nFROM risk_metrics rm\nINNER JOIN portfolios p ON rm.portfolio_id = p.portfolio_id\nINNER JOIN clients c ON p.client_id = c.client_id\nWHERE rm.is_alert = 1\nAND rm.calc_date = (SELECT MAX(calc_date) FROM risk_metrics rm2 WHERE rm2.portfolio_id = rm.portfolio_id)"
  },
  {
   "id": 278,
   "problem": "列出所有客户经理及其直接上级经理的姓名。如果上级是总经理，则显示部门名称，请输出对应SQL语句",
-  "sql": "SELECT m.manager_name AS 经理姓名,\n       CASE \n         WHEN s.position_level = '总经理' THEN m.department_name\n         ELSE s.manager_name\n       END AS 上级信息\nFROM managers m\nLEFT JOIN managers s ON m.superior_id = s.manager_id"
+  "sql": "SELECT m.manager_name, \n       CASE WHEN s.position_level = '总经理' THEN m.department_name ELSE s.manager_name END AS superior_name\nFROM managers m\nLEFT JOIN managers s ON m.superior_id = s.manager_id"
  },
  {
   "id": 279,
   "problem": "查询每个客户的总资产（来自clients表）与其所有投资组合的当前总市值（来自portfolios表）之间的差额，并找出差额绝对值最大的前5个客户，请输出对应SQL语句",
-  "sql": "SELECT c.client_id, c.client_name, \n       c.total_assets - COALESCE(SUM(p.current_value), 0) AS asset_difference\nFROM clients c\nLEFT JOIN portfolios p ON c.client_id = p.client_id\nGROUP BY c.client_id, c.client_name, c.total_assets\nORDER BY ABS(c.total_assets - COALESCE(SUM(p.current_value), 0)) DESC\nLIMIT 5"
+  "sql": "SELECT c.client_id, c.client_name, c.total_assets, \n       COALESCE(SUM(p.current_value), 0) AS total_portfolio_value,\n       (c.total_assets - COALESCE(SUM(p.current_value), 0)) AS difference\nFROM clients c\nLEFT JOIN portfolios p ON c.client_id = p.client_id\nGROUP BY c.client_id, c.client_name, c.total_assets\nORDER BY ABS(c.total_assets - COALESCE(SUM(p.current_value), 0)) DESC\nLIMIT 5"
  }
 ]
