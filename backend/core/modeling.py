@@ -72,6 +72,71 @@ def trend_forecast(values: list[float], periods: int = 5) -> dict:
     }
 
 
+def seasonal_strength(values: list[float], period: int) -> float:
+    """计算给定周期的季节强度（1 - 残差方差/去季节方差），范围 [0,1]"""
+    if len(values) < period * 2:
+        return 0.0
+    arr = np.array(values, dtype=float)
+    # 计算周期均值（季节指数）
+    seasonal = np.array([
+        np.mean(arr[i::period]) for i in range(period)
+    ])
+    # 平铺季节指数并中心化
+    n = len(arr)
+    seas_tiled = np.tile(seasonal, (n + period - 1) // period)[:n]
+    seas_tiled = seas_tiled - np.mean(seas_tiled)
+
+    # 去季节后的残差
+    residual = arr - seas_tiled
+    var_res = np.var(residual)
+    var_orig = np.var(arr)
+    if var_orig == 0:
+        return 0.0
+    strength = max(0.0, 1.0 - var_res / var_orig)
+    return float(strength)
+
+
+def detect_seasonality(values: list[float]) -> dict:
+    """
+    季节检测：尝试常见周期 [3, 4, 6, 12]，返回最强周期
+
+    Returns: {"has_seasonality": bool, "period": int, "strength": float}
+    """
+    best_period, best_strength = 0, 0.0
+    for period in (3, 4, 6, 12):
+        if len(values) < period * 2:
+            continue
+        strength = seasonal_strength(values, period)
+        if strength > best_strength:
+            best_period, best_strength = period, strength
+    return {
+        "has_seasonality": best_strength >= 0.3,
+        "period": best_period,
+        "strength": round(best_strength, 3),
+    }
+
+
+def exp_smoothing_forecast(values: list[float], periods: int = 5,
+                           alpha: float = 0.3, beta: float = 0.1) -> list[float]:
+    """
+    Holt 线性指数平滑预测（水平 + 趋势）
+
+    Returns: 未来 periods 期的预测值
+    """
+    if len(values) < 2:
+        return []
+
+    level = float(values[0])
+    trend = float(values[1] - values[0]) if len(values) > 1 else 0.0
+
+    for v in values[1:]:
+        last_level = level
+        level = alpha * float(v) + (1 - alpha) * (level + trend)
+        trend = beta * (level - last_level) + (1 - beta) * trend
+
+    return [float(level + trend * i) for i in range(1, periods + 1)]
+
+
 def _is_date_str(s: str) -> bool:
     return bool(re.match(r"^\d{4}[-/]\d{1,2}", str(s)))
 
@@ -153,9 +218,11 @@ async def analyze(question: str, domain: str = "finance") -> dict:
         return {"summary": "", "modeling": {}, "sql": sql, "columns": columns, "rows": rows,
                 "error": f"数值数据不足（{len(values)} 个），无法建模"}
 
-    # Step 4: 异常检测 + 趋势预测
+    # Step 4: 异常检测 + 趋势预测 + 季节检测 + 指数平滑
     anomalies = detect_anomalies(values)
     trend = trend_forecast(values)
+    seasonality = detect_seasonality(values)
+    smoothing = exp_smoothing_forecast(values)
 
     modeling = {
         "column": model_col,
@@ -166,6 +233,8 @@ async def analyze(question: str, domain: str = "finance") -> dict:
         "mean": round(float(np.mean(values)), 4),
         "anomalies": anomalies,
         "trend": trend,
+        "seasonality": seasonality,
+        "smoothing_forecast": [round(v, 2) for v in smoothing],
     }
 
     # Step 5: LLM 解读建模结果
@@ -176,11 +245,21 @@ async def analyze(question: str, domain: str = "finance") -> dict:
     trend_text = (
         f"趋势斜率: {trend['slope']:.4f}（{'上升' if trend['slope'] > 0 else '下降'}）\n"
         f"拟合优度 R²: {trend['r2']:.3f}\n"
-        f"未来 {len(trend['forecast'])} 期预测值: {[round(v, 2) for v in trend['forecast']]}"
+        f"未来 {len(trend['forecast'])} 期线性预测值: {[round(v, 2) for v in trend['forecast']]}"
+    )
+    season_text = (
+        f"季节强度: {seasonality['strength']}（周期 {seasonality['period']}）"
+        if seasonality["has_seasonality"]
+        else f"无明显季节性（最强周期强度 {seasonality['strength']}）"
+    )
+    smooth_text = (
+        f"指数平滑预测值: {smoothing}"
+        if smoothing
+        else "数据不足，无法指数平滑预测"
     )
 
     messages = [
-        {"role": "system", "content": "你是一位数据分析专家。根据建模结果撰写简要解读，包含：\n1. 整体趋势判断\n2. 异常点解释\n3. 预测建议。语言简洁，3-5 句话，中文输出。"},
+        {"role": "system", "content": "你是一位数据分析专家。根据建模结果撰写简要解读，包含：\n1. 整体趋势判断\n2. 季节性/周期性说明\n3. 异常点解释\n4. 预测建议。语言简洁，3-5 句话，中文输出。"},
         {"role": "user", "content": f"""# 用户问题
 {question}
 
@@ -191,6 +270,12 @@ async def analyze(question: str, domain: str = "finance") -> dict:
 
 # 趋势预测结果（线性回归）
 {trend_text}
+
+# 季节检测
+{season_text}
+
+# 指数平滑预测
+{smooth_text}
 
 请解读分析结果。"""},
     ]

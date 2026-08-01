@@ -88,11 +88,31 @@ export default function ModelDisplay({ question, domain, onError }: Props) {
                   </p>
                   {result.modeling.trend.forecast.length > 0 && (
                     <p className="report-p">
-                      🔮 未来预测：{result.modeling.trend.forecast.map((v) =>
+                      🔮 线性预测：{result.modeling.trend.forecast.map((v) =>
                         Number(v).toLocaleString(undefined, { maximumFractionDigits: 0 })
                       ).join(" → ")}
                     </p>
                   )}
+                </div>
+              )}
+
+              {result.modeling.seasonality && (
+                <div className="model-trend">
+                  <p className="report-p">
+                    {result.modeling.seasonality.has_seasonality
+                      ? `🌀 检测到季节性：周期 ${result.modeling.seasonality.period}，强度 ${result.modeling.seasonality.strength}`
+                      : `🌀 无明显季节性（最强周期强度 ${result.modeling.seasonality.strength}）`}
+                  </p>
+                </div>
+              )}
+
+              {result.modeling.smoothing_forecast && result.modeling.smoothing_forecast.length > 0 && (
+                <div className="model-trend">
+                  <p className="report-p">
+                    ✨ 指数平滑预测：{result.modeling.smoothing_forecast.map((v) =>
+                      Number(v).toLocaleString(undefined, { maximumFractionDigits: 0 })
+                    ).join(" → ")}
+                  </p>
                 </div>
               )}
             </div>

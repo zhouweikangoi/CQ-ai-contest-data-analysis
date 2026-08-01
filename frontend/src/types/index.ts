@@ -103,6 +103,12 @@ export interface ModelResponse {
       r2: number;
       forecast: number[];
     };
+    seasonality: {
+      has_seasonality: boolean;
+      period: number;
+      strength: number;
+    };
+    smoothing_forecast: number[];
   };
   sql: string;
   columns: string[];
