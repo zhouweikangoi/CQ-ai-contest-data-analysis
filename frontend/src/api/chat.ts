@@ -2,6 +2,7 @@ import type {
   ChatRequest,
   ChatResponse,
   DomainInfo,
+  ModelResponse,
   ReportResponse,
   TableQaRequest,
   TableQaResponse,
@@ -121,6 +122,21 @@ export async function generateReport(question: string, domain: string): Promise<
   if (!resp.ok) {
     const text = await resp.text();
     throw new Error(`报告生成失败 (${resp.status}): ${text}`);
+  }
+
+  return resp.json();
+}
+
+export async function runModel(question: string, domain: string): Promise<ModelResponse> {
+  const resp = await fetch(`${API_BASE}/model`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ question, domain }),
+  });
+
+  if (!resp.ok) {
+    const text = await resp.text();
+    throw new Error(`建模分析失败 (${resp.status}): ${text}`);
   }
 
   return resp.json();

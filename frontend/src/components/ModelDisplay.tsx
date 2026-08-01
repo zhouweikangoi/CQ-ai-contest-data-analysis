@@ -1,0 +1,111 @@
+import { useState } from "react";
+import type { ModelResponse } from "../types";
+import { runModel } from "../api/chat";
+
+interface Props {
+  question: string;
+  domain: string;
+  onError: (msg: string) => void;
+}
+
+export default function ModelDisplay({ question, domain, onError }: Props) {
+  const [loading, setLoading] = useState(false);
+  const [result, setResult] = useState<ModelResponse | null>(null);
+
+  const handleRun = async () => {
+    setLoading(true);
+    setResult(null);
+    try {
+      const resp = await runModel(question, domain);
+      if (resp.error) {
+        onError(resp.error);
+      } else {
+        setResult(resp);
+      }
+    } catch (err: unknown) {
+      onError(err instanceof Error ? err.message : "建模分析失败");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="report-display">
+      {!result && !loading && (
+        <button className="model-btn" onClick={handleRun}>
+          🔬 自动数据建模
+        </button>
+      )}
+      {loading && <div className="report-loading">⏳ AI 正在执行异常检测与趋势预测...</div>}
+      {result && (
+        <div className="report-content">
+          <div className="report-header">
+            <span className="report-title">🔬 数据建模分析</span>
+            <button className="report-regenerate" onClick={handleRun}>🔄 重新分析</button>
+          </div>
+
+          {result.summary && (
+            <div className="model-summary">
+              <h3 className="report-h3">📝 AI 解读</h3>
+              <p className="report-p">{result.summary}</p>
+            </div>
+          )}
+
+          {result.modeling && (
+            <div className="model-stats">
+              <h3 className="report-h3">📊 建模指标</h3>
+              <div className="model-grid">
+                <div className="model-card">
+                  <span className="model-label">数据列</span>
+                  <span className="model-value">{result.modeling.column || "-"}</span>
+                </div>
+                <div className="model-card">
+                  <span className="model-label">数据点</span>
+                  <span className="model-value">{result.modeling.data_points ?? "-"}</span>
+                </div>
+                <div className="model-card">
+                  <span className="model-label">均值</span>
+                  <span className="model-value">
+                    {(result.modeling.mean ?? 0).toLocaleString(undefined, { maximumFractionDigits: 2 })}
+                  </span>
+                </div>
+                <div className="model-card">
+                  <span className="model-label">异常点</span>
+                  <span className="model-value">
+                    {Array.isArray(result.modeling.anomalies) ? result.modeling.anomalies.length : "-"}
+                  </span>
+                </div>
+              </div>
+
+              {result.modeling.trend && (
+                <div className="model-trend">
+                  <p className="report-p">
+                    📈 趋势方向：{result.modeling.trend.slope > 0 ? "上升" : "下降"}
+                    （斜率 {Number(result.modeling.trend.slope).toFixed(4)}）
+                  </p>
+                  <p className="report-p">
+                    拟合优度 R²：{Number(result.modeling.trend.r2).toFixed(3)}
+                  </p>
+                  {result.modeling.trend.forecast.length > 0 && (
+                    <p className="report-p">
+                      🔮 未来预测：{result.modeling.trend.forecast.map((v) =>
+                        Number(v).toLocaleString(undefined, { maximumFractionDigits: 0 })
+                      ).join(" → ")}
+                    </p>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+
+          {result.sql && (
+            <details className="report-sql-details">
+              <summary>查看分析 SQL</summary>
+              <pre className="report-sql-code">{result.sql}</pre>
+            </details>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}

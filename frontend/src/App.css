@@ -429,3 +429,29 @@ body {
   overflow-x: auto; white-space: pre-wrap; word-break: break-all;
   margin-top: 6px;
 }
+
+/* ── Model Display ── */
+.model-btn {
+  width: 100%; padding: 12px; background: #fdf4ff;
+  border: 1px dashed #e9d5ff; border-radius: 8px;
+  color: #7c3aed; font-size: 14px; font-weight: 500; cursor: pointer;
+  transition: all 0.15s;
+}
+.model-btn:hover { background: #f5f3ff; border-color: #c4b5fd; }
+.model-summary { margin-bottom: 12px; }
+.model-stats { margin-top: 12px; }
+.model-grid {
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px;
+  margin: 8px 0 12px;
+}
+.model-card {
+  background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px;
+  padding: 10px; text-align: center;
+}
+.model-label {
+  display: block; font-size: 11px; color: #94a3b8; margin-bottom: 4px;
+}
+.model-value {
+  display: block; font-size: 14px; font-weight: 600; color: #334155;
+}
+.model-trend { margin-top: 8px; }

@@ -83,3 +83,27 @@ export interface ReportResponse {
   rows: (string | number)[][];
   error: string | null;
 }
+
+/** 数据建模响应 */
+export interface ModelResponse {
+  summary: string;
+  modeling: {
+    column: string;
+    date_column: string | null;
+    data_points: number;
+    min: number;
+    max: number;
+    mean: number;
+    anomalies: { index: number; value: number; reason: string }[];
+    trend: {
+      slope: number;
+      intercept: number;
+      r2: number;
+      forecast: number[];
+    };
+  };
+  sql: string;
+  columns: string[];
+  rows: (string | number)[][];
+  error: string | null;
+}

@@ -9,6 +9,7 @@ import ChartDisplay from "./components/ChartDisplay";
 import UploadPanel from "./components/UploadPanel";
 import TableQaPanel from "./components/TableQaPanel";
 import ReportDisplay from "./components/ReportDisplay";
+import ModelDisplay from "./components/ModelDisplay";
 import "./App.css";
 
 const EXAMPLES: Record<string, string[]> = {
@@ -53,6 +54,7 @@ function App() {
   const [showUpload, setShowUpload] = useState(false);
   const [qaError, setQaError] = useState("");
   const [reportError, setReportError] = useState("");
+  const [modelError, setModelError] = useState("");
   const [lastQuestion, setLastQuestion] = useState("");
   const [latestResult, setLatestResult] = useState<{
     sql: string;
@@ -204,12 +206,18 @@ function App() {
 
             <div className="result-section">
               {reportError && <div className="upload-error">❌ {reportError}</div>}
+              {modelError && <div className="upload-error">❌ {modelError}</div>}
               {latestResult && (
                 <>
                   <ReportDisplay
                     question={lastQuestion}
                     domain={domain}
                     onError={setReportError}
+                  />
+                  <ModelDisplay
+                    question={lastQuestion}
+                    domain={domain}
+                    onError={setModelError}
                   />
                   <SqlDisplay sql={latestResult.sql} />
                   <ChartDisplay chart={latestResult.chart} columns={latestResult.columns} rows={latestResult.rows} />

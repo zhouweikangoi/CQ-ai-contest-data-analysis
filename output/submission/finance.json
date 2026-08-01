@@ -498,5 +498,305 @@
   "id": 100,
   "problem": "列出所有客户经理的名字和工号，请输出对应SQL语句",
   "sql": "SELECT manager_name, manager_code FROM managers"
+ },
+ {
+  "id": 101,
+  "problem": "找出所有管理资产总额超过1亿的客户经理ID，请输出对应SQL语句",
+  "sql": "SELECT manager_id FROM managers WHERE manage_assets_total > 100000000"
+ },
+ {
+  "id": 102,
+  "problem": "显示所有货币型产品的名称和代码，请输出对应SQL语句",
+  "sql": "SELECT product_name, product_code FROM products WHERE product_type = '货币型'"
+ },
+ {
+  "id": 103,
+  "problem": "查询所有状态为正常的客户信息，请输出对应SQL语句",
+  "sql": "SELECT client_id, client_code, client_name, client_type, risk_level, register_date, total_assets, contact_info, manager_id, create_time, update_time, status\nFROM clients\nWHERE status = 1"
+ },
+ {
+  "id": 104,
+  "problem": "列出所有成立日期在2021年的产品ID和名称，请输出对应SQL语句",
+  "sql": "SELECT product_id, product_name FROM products WHERE inception_date LIKE '2021%'"
+ },
+ {
+  "id": 105,
+  "problem": "找出所有客户联系信息中的电话号码（仅展示前10条），请输出对应SQL语句",
+  "sql": "SELECT contact_info FROM clients WHERE contact_info IS NOT NULL LIMIT 10"
+ },
+ {
+  "id": 106,
+  "problem": "列出所有个人客户的姓名和风险等级，请输出对应SQL语句",
+  "sql": "SELECT client_name, risk_level FROM clients WHERE client_type = '个人'"
+ },
+ {
+  "id": 107,
+  "problem": "找出所有代码以'PROD0001'开头的产品名称和类型，请输出对应SQL语句",
+  "sql": "SELECT product_name, product_type FROM products WHERE product_code LIKE 'PROD0001%'"
+ },
+ {
+  "id": 108,
+  "problem": "统计有多少个有效的（未被冻结或销户）客户？，请输出对应SQL语句",
+  "sql": "SELECT COUNT(*) FROM clients WHERE status = 1"
+ },
+ {
+  "id": 109,
+  "problem": "列出所有风险评级为5级的产品代码和名称，请输出对应SQL语句",
+  "sql": "SELECT product_code, product_name FROM products WHERE risk_rating = 5"
+ },
+ {
+  "id": 110,
+  "problem": "找出所有在2023年注册的客户编码和注册日期，请输出对应SQL语句",
+  "sql": "SELECT client_code, register_date FROM clients WHERE register_date LIKE '2023%'"
+ },
+ {
+  "id": 111,
+  "problem": "列出所有无效（已终止）的投资组合代码和创建时间，请输出对应SQL语句",
+  "sql": "SELECT portfolio_code, create_time FROM portfolios WHERE termination_date IS NOT NULL AND termination_date < date('now')"
+ },
+ {
+  "id": 112,
+  "problem": "统计每种客户类型的客户数量，请输出对应SQL语句",
+  "sql": "SELECT client_type, COUNT(*) AS client_count\nFROM clients\nGROUP BY client_type"
+ },
+ {
+  "id": 113,
+  "problem": "找出所有夏普比率大于1的风险记录的计算日期，请输出对应SQL语句",
+  "sql": "SELECT calc_date FROM risk_metrics WHERE sharp_ratio > 1"
+ },
+ {
+  "id": 114,
+  "problem": "列出所有交易类型为'买入'且状态为'已成'的交易流水号，请输出对应SQL语句",
+  "sql": "SELECT trade_id FROM transactions WHERE transaction_type = '买入' AND status = '已成'"
+ },
+ {
+  "id": 115,
+  "problem": "查找客户经理表中管理资产总额最高的前5位经理的工号和姓名，请输出对应SQL语句",
+  "sql": "SELECT manager_code, manager_name FROM managers ORDER BY manage_assets_total DESC LIMIT 5"
+ },
+ {
+  "id": 116,
+  "problem": "找出每个客户名下资产规模最大的组合，请输出对应SQL语句",
+  "sql": "SELECT p.client_id, p.portfolio_id, p.current_value\nFROM portfolios p\nINNER JOIN (\n    SELECT client_id, MAX(current_value) AS max_value\n    FROM portfolios\n    GROUP BY client_id\n) m ON p.client_id = m.client_id AND p.current_value = m.max_value\nORDER BY p.client_id"
+ },
+ {
+  "id": 117,
+  "problem": "计算每个产品被多少组合持有，请输出对应SQL语句",
+  "sql": "SELECT p.product_id, COUNT(DISTINCT h.portfolio_id) AS holding_portfolio_count\nFROM products p\nLEFT JOIN holdings h ON p.product_id = h.product_id\nGROUP BY p.product_id"
+ },
+ {
+  "id": 118,
+  "problem": "找出每个客户经理管理的客户总资产，请输出对应SQL语句",
+  "sql": "SELECT m.manager_id, m.manager_name, SUM(c.total_assets) AS total_client_assets\nFROM managers m\nLEFT JOIN clients c ON m.manager_id = c.manager_id\nGROUP BY m.manager_id, m.manager_name"
+ },
+ {
+  "id": 119,
+  "problem": "计算每个对手方的月均交易金额，请输出对应SQL语句",
+  "sql": "SELECT counterparty_id, \n       AVG(monthly_amount) AS avg_monthly_transaction_amount\nFROM (\n    SELECT counterparty_id, \n           strftime('%Y-%m', trade_date) AS month,\n           SUM(transaction_amount) AS monthly_amount\n    FROM transactions\n    GROUP BY counterparty_id, strftime('%Y-%m', trade_date)\n) AS monthly_totals\nGROUP BY counterparty_id"
+ },
+ {
+  "id": 120,
+  "problem": "找出最近30天内有交易的客户，请输出对应SQL语句",
+  "sql": "SELECT DISTINCT c.client_id, c.client_code, c.client_name\nFROM clients c\nINNER JOIN portfolios p ON c.client_id = p.client_id\nINNER JOIN transactions t ON p.portfolio_id = t.portfolio_id\nWHERE t.trade_date >= date('now', '-30 days')"
+ },
+ {
+  "id": 121,
+  "problem": "计算每个产品的累计交易金额，请输出对应SQL语句",
+  "sql": "SELECT p.product_id, p.product_name, SUM(t.transaction_amount) AS total_transaction_amount\nFROM products p\nLEFT JOIN transactions t ON p.product_id = t.product_id\nGROUP BY p.product_id, p.product_name"
+ },
+ {
+  "id": 122,
+  "problem": "找出每个部门绩效最好的客户经理，请输出对应SQL语句",
+  "sql": "SELECT department_name, manager_name, MAX(performance_score) AS best_performance\nFROM managers\nGROUP BY department_name"
+ },
+ {
+  "id": 123,
+  "problem": "计算每个组合的收益率，请输出对应SQL语句",
+  "sql": "SELECT p.portfolio_id, \n       (p.current_value - p.contribution_amount) / p.contribution_amount AS return_rate\nFROM portfolios p\nWHERE p.contribution_amount > 0"
+ },
+ {
+  "id": 124,
+  "problem": "找出交易频率最高的前10个产品，请输出对应SQL语句",
+  "sql": "SELECT p.product_id, p.product_name, COUNT(t.transaction_id) AS transaction_count\nFROM transactions t\nJOIN products p ON t.product_id = p.product_id\nGROUP BY p.product_id, p.product_name\nORDER BY transaction_count DESC\nLIMIT 10"
+ },
+ {
+  "id": 125,
+  "problem": "计算每个客户类型的平均组合数量，请输出对应SQL语句",
+  "sql": "SELECT c.client_type, AVG(portfolio_count) AS avg_portfolio_count\nFROM clients c\nLEFT JOIN (\n    SELECT client_id, COUNT(*) AS portfolio_count\n    FROM portfolios\n    GROUP BY client_id\n) p ON c.client_id = p.client_id\nGROUP BY c.client_type"
+ },
+ {
+  "id": 126,
+  "problem": "查每个客户名下有多少个投资组合，请输出对应SQL语句",
+  "sql": "SELECT c.client_id, c.client_name, COUNT(p.portfolio_id) AS portfolio_count\nFROM clients c\nLEFT JOIN portfolios p ON c.client_id = p.client_id\nGROUP BY c.client_id, c.client_name"
+ },
+ {
+  "id": 127,
+  "problem": "列出每位客户经理管理的客户总资产（仅正常状态客户），请输出对应SQL语句",
+  "sql": "SELECT m.manager_id, m.manager_name, SUM(c.total_assets) AS total_assets\nFROM managers m\nJOIN clients c ON m.manager_id = c.manager_id\nWHERE c.status = 1\nGROUP BY m.manager_id, m.manager_name"
+ },
+ {
+  "id": 128,
+  "problem": "统计每类产品在过去一年的交易总额，请输出对应SQL语句",
+  "sql": ""
+ },
+ {
+  "id": 129,
+  "problem": "查出所有已成交的卖出交易及其对手方名称，请输出对应SQL语句",
+  "sql": ""
+ },
+ {
+  "id": 130,
+  "problem": "找出每个客户的风险等级和其最大回撤限制，请输出对应SQL语句",
+  "sql": "SELECT c.client_id, c.client_name, c.risk_level, p.max_drawdown_limit\nFROM clients c\nLEFT JOIN portfolios p ON c.client_id = p.client_id\nGROUP BY c.client_id, c.client_name, c.risk_level, p.max_drawdown_limit"
+ },
+ {
+  "id": 131,
+  "problem": "查出每个产品类型对应的平均管理费率，请输出对应SQL语句",
+  "sql": "SELECT product_type, AVG(management_fee) AS avg_management_fee\nFROM products\nGROUP BY product_type"
+ },
+ {
+  "id": 132,
+  "problem": "找出所有智能投顾类型的组合及其创建人，请输出对应SQL语句",
+  "sql": "SELECT portfolio_type, create_user\nFROM portfolios\nWHERE portfolio_type = '智能投顾'\nGROUP BY portfolio_type, create_user"
+ },
+ {
+  "id": 133,
+  "problem": "统计每位客户经理手下客户的平均资产规模，请输出对应SQL语句",
+  "sql": "SELECT m.manager_id, m.manager_name, AVG(c.total_assets) AS avg_assets\nFROM managers m\nJOIN clients c ON m.manager_id = c.manager_id\nGROUP BY m.manager_id, m.manager_name"
+ },
+ {
+  "id": 134,
+  "problem": "查出所有货币型产品在2025年的交易笔数，请输出对应SQL语句",
+  "sql": "SELECT COUNT(*) AS trade_count\nFROM transactions t\nJOIN products p ON t.product_id = p.product_id\nWHERE p.product_type = '货币型'\n  AND t.trade_date >= '2025-01-01'\n  AND t.trade_date < '2026-01-01'"
+ },
+ {
+  "id": 135,
+  "problem": "列出所有未终止且当前市值低于累计投入的组合，请输出对应SQL语句",
+  "sql": "SELECT portfolio_id, portfolio_code, current_value, contribution_amount\nFROM portfolios\nWHERE termination_date IS NULL\n  AND current_value < contribution_amount"
+ },
+ {
+  "id": 136,
+  "problem": "找出所有客户类型为'养老金'的组合代码，请输出对应SQL语句",
+  "sql": "SELECT p.portfolio_code \nFROM portfolios p \nJOIN clients c ON p.client_id = c.client_id \nWHERE c.client_type = '养老金'"
+ },
+ {
+  "id": 137,
+  "problem": "统计每个交易状态的交易总金额，请输出对应SQL语句",
+  "sql": "SELECT status, SUM(transaction_amount) AS total_amount\nFROM transactions\nGROUP BY status"
+ },
+ {
+  "id": 138,
+  "problem": "列出所有风险评级为5的产品及其成立日期，请输出对应SQL语句",
+  "sql": "SELECT product_name, inception_date FROM products WHERE risk_rating = 5"
+ },
+ {
+  "id": 139,
+  "problem": "查出所有机构客户的注册日期和总资产，请输出对应SQL语句",
+  "sql": "SELECT client_name, register_date, total_assets FROM clients WHERE client_type = '机构'"
+ },
+ {
+  "id": 140,
+  "problem": "列出所有全权委托组合的客户名称和目标收益率，请输出对应SQL语句",
+  "sql": "SELECT c.client_name, p.target_return\nFROM portfolios p\nJOIN clients c ON p.client_id = c.client_id\nWHERE p.portfolio_type = '全权委托'"
+ },
+ {
+  "id": 141,
+  "problem": "查出所有交易员ID为1001的交易记录，请输出对应SQL语句",
+  "sql": "SELECT transaction_id, trade_id, portfolio_id, product_id, transaction_type, trade_date, settlement_date, transaction_quantity, transaction_price, transaction_amount, commission_fee, stamp_duty, net_amount, counterparty_id, trader_id, trade_time, status\nFROM transactions\nWHERE trader_id = 1001"
+ },
+ {
+  "id": 142,
+  "problem": "统计每种客户类型的数量（仅正常状态），请输出对应SQL语句",
+  "sql": "SELECT client_type, COUNT(*) AS client_count\nFROM clients\nWHERE status = 1\nGROUP BY client_type"
+ },
+ {
+  "id": 143,
+  "problem": "列出所有对手方类型为'银行'的名称和信用评级，请输出对应SQL语句",
+  "sql": "SELECT counterparty_name, credit_rating FROM counterparties WHERE counterparty_type = '银行'"
+ },
+ {
+  "id": 144,
+  "problem": "找出所有客户经理职级为'总监'的人数，请输出对应SQL语句",
+  "sql": "SELECT COUNT(*) FROM managers WHERE position_level = '总监'"
+ },
+ {
+  "id": 145,
+  "problem": "列出所有2025年有交易记录的组合ID，请输出对应SQL语句",
+  "sql": "SELECT DISTINCT t.portfolio_id\nFROM transactions t\nWHERE t.trade_date LIKE '2025%'"
+ },
+ {
+  "id": 146,
+  "problem": "统计每个产品类型的风险评级平均值，请输出对应SQL语句",
+  "sql": "SELECT p.product_type, AVG(p.risk_rating) AS avg_risk_rating\nFROM products p\nGROUP BY p.product_type"
+ },
+ {
+  "id": 147,
+  "problem": "列出所有QDII产品及其币种，请输出对应SQL语句",
+  "sql": "SELECT product_name, currency FROM products WHERE product_type = 'QDII'"
+ },
+ {
+  "id": 148,
+  "problem": "查出所有交易状态为'部成'或'部撤'的记录，请输出对应SQL语句",
+  "sql": "SELECT transaction_id, trade_id, portfolio_id, product_id, transaction_type, trade_date, settlement_date, transaction_quantity, transaction_price, transaction_amount, commission_fee, stamp_duty, net_amount, counterparty_id, trader_id, trade_time, status\nFROM transactions\nWHERE status IN ('部成', '部撤')"
+ },
+ {
+  "id": 149,
+  "problem": "找出所有客户类型为'家族信托'且风险等级为'平衡'的客户，请输出对应SQL语句",
+  "sql": "SELECT client_id, client_code, client_name, client_type, risk_level\nFROM clients\nWHERE client_type = '家族信托' AND risk_level = '平衡'"
+ },
+ {
+  "id": 150,
+  "problem": "列出所有成立日期早于2022年的组合，请输出对应SQL语句",
+  "sql": "SELECT portfolio_id, portfolio_code, client_id, portfolio_type, target_return, max_drawdown_limit, inception_date, termination_date, current_value, contribution_amount, risk_adjust_return, create_user, create_time\nFROM portfolios\nWHERE inception_date < '2022-01-01'"
+ },
+ {
+  "id": 151,
+  "problem": "查出所有业绩报酬比例大于0.1的产品，请输出对应SQL语句",
+  "sql": "SELECT product_id, product_code, product_name, performance_fee_rate\nFROM products\nWHERE performance_fee_rate > 0.1"
+ },
+ {
+  "id": 152,
+  "problem": "统计每个客户经理管理的组合数量，请输出对应SQL语句",
+  "sql": "SELECT m.manager_id, m.manager_name, COUNT(p.portfolio_id) AS portfolio_count\nFROM managers m\nLEFT JOIN clients c ON m.manager_id = c.manager_id\nLEFT JOIN portfolios p ON c.client_id = p.client_id\nGROUP BY m.manager_id, m.manager_name"
+ },
+ {
+  "id": 153,
+  "problem": "列出所有流动性评分低于3的风险记录，请输出对应SQL语句",
+  "sql": "SELECT metric_id, portfolio_id, calc_date, liquidity_score\nFROM risk_metrics\nWHERE liquidity_score < 3"
+ },
+ {
+  "id": 154,
+  "problem": "查出所有客户资产为空的客户编码，请输出对应SQL语句",
+  "sql": "SELECT client_code FROM clients WHERE total_assets IS NULL"
+ },
+ {
+  "id": 155,
+  "problem": "列出所有产品类型为'另类投资'且风险评级为5的产品，请输出对应SQL语句",
+  "sql": "SELECT product_id, product_code, product_name, product_type, risk_rating\nFROM products\nWHERE product_type = '另类投资' AND risk_rating = 5"
+ },
+ {
+  "id": 156,
+  "problem": "统计每个客户类型下的平均风险等级（映射为数值），请输出对应SQL语句",
+  "sql": "SELECT client_type, AVG(CASE risk_level WHEN '低' THEN 1 WHEN '中' THEN 2 WHEN '高' THEN 3 ELSE NULL END) AS avg_risk_level\nFROM clients\nGROUP BY client_type"
+ },
+ {
+  "id": 157,
+  "problem": "找出所有交易佣金超过1万的记录，请输出对应SQL语句",
+  "sql": "SELECT transaction_id, trade_id, portfolio_id, product_id, transaction_type, trade_date, transaction_quantity, transaction_price, transaction_amount, commission_fee, stamp_duty, net_amount, counterparty_id, trader_id, trade_time, status\nFROM transactions\nWHERE commission_fee > 10000"
+ },
+ {
+  "id": 158,
+  "problem": "列出所有已销户客户（status=3）的名称和销户前最后更新时间，请输出对应SQL语句",
+  "sql": "SELECT client_name, update_time FROM clients WHERE status = 3"
+ },
+ {
+  "id": 159,
+  "problem": "查出所有Beta系数大于1.2的组合风险记录，请输出对应SQL语句",
+  "sql": "SELECT portfolio_id, calc_date, var_95, expected_shortfall, max_drawdown, volatility, beta, sharp_ratio, tracking_error, concentration_ratio, liquidity_score, risk_exposure, is_alert\nFROM risk_metrics\nWHERE beta > 1.2"
+ },
+ {
+  "id": 160,
+  "problem": "找出所有产品名称包含'科技'的产品，请输出对应SQL语句",
+  "sql": "SELECT product_name FROM products WHERE product_name LIKE '%科技%'"
  }
 ]
