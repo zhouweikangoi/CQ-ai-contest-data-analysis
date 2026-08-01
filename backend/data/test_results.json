@@ -3,14 +3,14 @@
     "total": 4,
     "passed_exec": 4,
     "failed_exec": 0,
-    "sample_match": 1,
+    "sample_match": 2,
     "sample_total": 4
   },
   "results": [
     {
       "id": 1,
       "problem": "查下咱医院有多少个科室？，请输出对应SQL语句",
-      "sql": "SELECT COUNT(*) FROM departments_wards WHERE type = '科室'",
+      "sql": "SELECT COUNT(*) FROM departments_wards WHERE type = '临床科室'",
       "executable": true,
       "exec_error": null,
       "sample_match": false
@@ -26,7 +26,7 @@
     {
       "id": 1,
       "problem": "找出所有在北京的用户，请输出对应SQL语句",
-      "sql": "SELECT customer_id, customer_name, address_json FROM customers WHERE address_json LIKE '%北京%'",
+      "sql": "SELECT customer_id, customer_name \nFROM customers \nWHERE address_json LIKE '%北京%'",
       "executable": true,
       "exec_error": null,
       "sample_match": false
@@ -34,7 +34,7 @@
     {
       "id": 2,
       "problem": "列出所有欠费的用户，请输出对应SQL语句",
-      "sql": "SELECT customer_id, customer_name \nFROM customers \nWHERE customer_id IN (\n    SELECT DISTINCT customer_id \n    FROM monthly_bills \n    WHERE unpaid_amount > 0\n)",
+      "sql": "SELECT customer_id, customer_name, customer_status\nFROM customers\nWHERE customer_status = '欠费'",
       "executable": true,
       "exec_error": null,
       "sample_match": false

@@ -2,6 +2,7 @@
 Text2SQL 引擎 — 核心链路：
 获取表结构 → 构建 Prompt → 调 DeepSeek API → 解析返回 SQL
 """
+import json
 import re
 import httpx
 from pathlib import Path
@@ -28,19 +29,59 @@ SYSTEM_PROMPT = """你是一个 SQL 专家。根据用户问题和提供的表�
 9. WHERE 条件要精准匹配用户意图，不要添加多余的过滤条件"""
 
 
+# 中文表结构元数据缓存
+_schema_cn_cache: dict | None = None
+
+
+def _load_schema_cn() -> dict:
+    """加载中文表结构元数据（表名/列名/注释）"""
+    global _schema_cn_cache
+    if _schema_cn_cache is not None:
+        return _schema_cn_cache
+    path = Path(__file__).parent.parent / "data" / "schema_cn.json"
+    if path.exists():
+        with open(path, "r", encoding="utf-8") as f:
+            _schema_cn_cache = json.load(f)
+    else:
+        _schema_cn_cache = {}
+    return _schema_cn_cache
+
+
 def build_table_context(domain: str = "finance") -> str:
-    """构建表结构上下文文本"""
+    """构建表结构上下文文本（含中文表名/列名/注释）"""
     schemas = get_table_schemas(domain)
+    cn_meta = _load_schema_cn().get(domain, {})
+
     parts = []
     for schema in schemas:
-        cols_desc = ", ".join(
-            f"{c['name']} ({c['type']})" for c in schema["columns"]
-        )
+        table_name = schema["table_name"]
+        meta = cn_meta.get(table_name, {})
+
+        # 表头：英文表名 + 中文表名 + 描述
+        header = f"## 表: {table_name}"
+        if meta.get("table_cn"):
+            header += f"（{meta['table_cn']}）"
+        if meta.get("description"):
+            header += f" — {meta['description']}"
+
+        # 字段：英文名 + 类型 + 中文名/注释
+        col_lines = []
+        for c in schema["columns"]:
+            col_name = c["name"]
+            col_meta = meta.get("columns", {}).get(col_name, {})
+            line = f"{col_name} ({c['type']})"
+            if col_meta.get("cn"):
+                line += f" — {col_meta['cn']}"
+            if col_meta.get("comment"):
+                line += f"：{col_meta['comment']}"
+            col_lines.append(line)
+
+        cols_desc = "\n".join(f"  {l}" for l in col_lines)
         parts.append(
-            f"## 表: {schema['table_name']}\n"
-            f"字段: {cols_desc}\n"
+            f"{header}\n"
+            f"字段:\n{cols_desc}\n"
             f"行数: {schema['row_count']}\n"
-            f"注意: 必须使用完整表名 `{schema['table_name']}`"
+            f"注意: 必须使用完整表名 `{table_name}`"
         )
     return "\n\n".join(parts)
 

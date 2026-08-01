@@ -1,0 +1,2176 @@
+{
+ "healthcare": {
+  "patient_master_index": {
+   "table_cn": "患者主索引表",
+   "description": "患者核心档案表，记录患者基本信息，与其他所有患者相关表通过patient_id关联",
+   "columns": {
+    "patient_id": {
+     "cn": "患者ID",
+     "comment": "主键，患者唯一标识"
+    },
+    "national_id": {
+     "cn": "身份证号",
+     "comment": "患者身份证号码，唯一标识"
+    },
+    "medical_card_no": {
+     "cn": "就诊卡号",
+     "comment": "医院就诊卡号"
+    },
+    "patient_name": {
+     "cn": "患者姓名",
+     "comment": "患者姓名"
+    },
+    "gender": {
+     "cn": "性别",
+     "comment": "M-男, F-女, U-未知"
+    },
+    "birth_date": {
+     "cn": "出生日期",
+     "comment": "患者出生日期"
+    },
+    "age": {
+     "cn": "年龄",
+     "comment": "患者年龄"
+    },
+    "blood_type": {
+     "cn": "血型",
+     "comment": "A/B/AB/O"
+    },
+    "marital_status": {
+     "cn": "婚姻状况",
+     "comment": "婚姻状态"
+    },
+    "contact_phone": {
+     "cn": "联系电话",
+     "comment": "患者联系电话"
+    },
+    "emergency_contact": {
+     "cn": "紧急联系人",
+     "comment": "JSON格式紧急联系人信息"
+    },
+    "address_json": {
+     "cn": "地址信息",
+     "comment": "JSON格式地址信息"
+    },
+    "insurance_type": {
+     "cn": "医保类型",
+     "comment": "医保类型：城镇职工/城乡居民等"
+    },
+    "insurance_no": {
+     "cn": "医保号",
+     "comment": "医保卡号"
+    },
+    "insurance_balance": {
+     "cn": "医保余额",
+     "comment": "医保账户余额"
+    },
+    "is_blacklist": {
+     "cn": "是否黑名单",
+     "comment": "是否在黑名单中"
+    },
+    "patient_level": {
+     "cn": "患者等级",
+     "comment": "患者等级：普通/VIP/SVIP"
+    },
+    "create_time": {
+     "cn": "创建时间",
+     "comment": "记录创建时间"
+    },
+    "update_time": {
+     "cn": "更新时间",
+     "comment": "记录更新时间"
+    },
+    "data_source": {
+     "cn": "数据来源",
+     "comment": "数据来源：门诊/住院/体检等"
+    },
+    "remark": {
+     "cn": "备注",
+     "comment": "备注信息"
+    },
+    "delete_flag": {
+     "cn": "删除标志",
+     "comment": "N-正常, Y-已删除"
+    }
+   }
+  },
+  "medical_encounters": {
+   "table_cn": "就诊记录表",
+   "description": "患者就诊主记录表，每次就诊生成一条记录，与医嘱表、检查表、处方表等形成一对多关系",
+   "columns": {
+    "encounter_id": {
+     "cn": "就诊ID",
+     "comment": "主键，就诊唯一标识"
+    },
+    "patient_id": {
+     "cn": "患者ID",
+     "comment": "关联患者主索引表"
+    },
+    "hospital_id": {
+     "cn": "医院ID",
+     "comment": "医院标识"
+    },
+    "department_id": {
+     "cn": "科室ID",
+     "comment": "就诊科室"
+    },
+    "doctor_id": {
+     "cn": "医生ID",
+     "comment": "主治医生"
+    },
+    "encounter_type": {
+     "cn": "就诊类型",
+     "comment": "门诊/急诊/住院/体检/复诊"
+    },
+    "encounter_date": {
+     "cn": "就诊时间",
+     "comment": "就诊开始时间"
+    },
+    "discharge_date": {
+     "cn": "出院时间",
+     "comment": "出院时间（住院患者）"
+    },
+    "chief_complaint": {
+     "cn": "主诉",
+     "comment": "患者主诉症状"
+    },
+    "diagnosis_code": {
+     "cn": "诊断代码",
+     "comment": "疾病诊断代码"
+    },
+    "diagnosis_desc": {
+     "cn": "诊断描述",
+     "comment": "疾病诊断描述"
+    },
+    "severity_level": {
+     "cn": "严重程度",
+     "comment": "轻/中/重/危重"
+    },
+    "temperature": {
+     "cn": "体温",
+     "comment": "患者体温"
+    },
+    "blood_pressure": {
+     "cn": "血压",
+     "comment": "血压测量值"
+    },
+    "heart_rate": {
+     "cn": "心率",
+     "comment": "心率"
+    },
+    "admission_type": {
+     "cn": "入院类型",
+     "comment": "平诊/急诊/转院"
+    },
+    "discharge_disposition": {
+     "cn": "出院去向",
+     "comment": "治愈出院/好转出院等"
+    },
+    "total_cost": {
+     "cn": "总费用",
+     "comment": "就诊总费用"
+    },
+    "insurance_payment": {
+     "cn": "医保支付",
+     "comment": "医保支付金额"
+    },
+    "patient_payment": {
+     "cn": "患者支付",
+     "comment": "患者自付金额"
+    },
+    "is_paid": {
+     "cn": "是否支付",
+     "comment": "费用是否已支付"
+    },
+    "encounter_status": {
+     "cn": "就诊状态",
+     "comment": "已完成/进行中/已取消"
+    },
+    "created_by": {
+     "cn": "创建人",
+     "comment": "记录创建人ID"
+    },
+    "created_time": {
+     "cn": "创建时间",
+     "comment": "记录创建时间"
+    },
+    "updated_time": {
+     "cn": "更新时间",
+     "comment": "记录更新时间"
+    }
+   }
+  },
+  "medical_orders": {
+   "table_cn": "医嘱执行表",
+   "description": "医嘱详细执行记录，与就诊记录多对一，与药品库存、检查项目等多表关联",
+   "columns": {
+    "order_id": {
+     "cn": "医嘱ID",
+     "comment": "主键，医嘱唯一标识"
+    },
+    "encounter_id": {
+     "cn": "就诊ID",
+     "comment": "关联就诊记录表"
+    },
+    "order_type": {
+     "cn": "医嘱类型",
+     "comment": "药品/检查/检验/治疗/手术/护理"
+    },
+    "item_id": {
+     "cn": "项目ID",
+     "comment": "药品/检查项目ID"
+    },
+    "item_type": {
+     "cn": "项目类型",
+     "comment": "项目类型标识"
+    },
+    "item_name": {
+     "cn": "项目名称",
+     "comment": "药品或项目名称"
+    },
+    "order_quantity": {
+     "cn": "医嘱数量",
+     "comment": "医嘱数量"
+    },
+    "order_unit": {
+     "cn": "医嘱单位",
+     "comment": "片/支/瓶/次/项/小时"
+    },
+    "frequency": {
+     "cn": "给药频率",
+     "comment": "每日一次/每日两次/必要时等"
+    },
+    "administration_route": {
+     "cn": "给药途径",
+     "comment": "口服/静脉注射/肌肉注射等"
+    },
+    "start_datetime": {
+     "cn": "开始时间",
+     "comment": "医嘱开始执行时间"
+    },
+    "end_datetime": {
+     "cn": "结束时间",
+     "comment": "医嘱结束执行时间"
+    },
+    "executing_nurse_id": {
+     "cn": "执行护士ID",
+     "comment": "执行护士ID"
+    },
+    "executed_datetime": {
+     "cn": "执行时间",
+     "comment": "实际执行时间"
+    },
+    "execution_status": {
+     "cn": "执行状态",
+     "comment": "已执行/执行中/已取消/未执行"
+    },
+    "cancel_reason": {
+     "cn": "取消原因",
+     "comment": "医嘱取消原因"
+    },
+    "unit_price": {
+     "cn": "单价",
+     "comment": "项目单价"
+    },
+    "total_price": {
+     "cn": "总价",
+     "comment": "项目总价"
+    },
+    "is_urgent": {
+     "cn": "是否紧急",
+     "comment": "是否为紧急医嘱"
+    },
+    "order_priority": {
+     "cn": "医嘱优先级",
+     "comment": "优先级1-5"
+    },
+    "remark": {
+     "cn": "备注",
+     "comment": "备注信息"
+    },
+    "audit_trail": {
+     "cn": "审计跟踪",
+     "comment": "JSON格式审计跟踪信息"
+    },
+    "created_time": {
+     "cn": "创建时间",
+     "comment": "记录创建时间"
+    }
+   }
+  },
+  "pharmacy_inventory": {
+   "table_cn": "药品库存与采购表",
+   "description": "药品库存管理，包含采购、入库、出库、库存等信息，与医嘱表、供应商表等多表关联",
+   "columns": {
+    "inventory_id": {
+     "cn": "库存ID",
+     "comment": "主键，库存记录唯一标识"
+    },
+    "drug_id": {
+     "cn": "药品ID",
+     "comment": "关联药品目录"
+    },
+    "batch_number": {
+     "cn": "批号",
+     "comment": "药品批号"
+    },
+    "supplier_id": {
+     "cn": "供应商ID",
+     "comment": "关联供应商表"
+    },
+    "purchase_order_no": {
+     "cn": "采购订单号",
+     "comment": "采购订单编号"
+    },
+    "purchase_date": {
+     "cn": "采购日期",
+     "comment": "药品采购日期"
+    },
+    "expiration_date": {
+     "cn": "有效期",
+     "comment": "药品有效期"
+    },
+    "storage_location": {
+     "cn": "存储位置",
+     "comment": "药品存储位置"
+    },
+    "current_quantity": {
+     "cn": "当前数量",
+     "comment": "当前库存数量"
+    },
+    "unit_of_measure": {
+     "cn": "计量单位",
+     "comment": "盒/瓶/支/袋/板"
+    },
+    "unit_cost": {
+     "cn": "单位成本",
+     "comment": "药品单位成本"
+    },
+    "total_cost": {
+     "cn": "总成本",
+     "comment": "药品总成本"
+    },
+    "reorder_level": {
+     "cn": "再订货点",
+     "comment": "再订货库存水平"
+    },
+    "safety_stock": {
+     "cn": "安全库存",
+     "comment": "安全库存数量"
+    },
+    "last_restock_date": {
+     "cn": "最后补货日期",
+     "comment": "最后一次补货日期"
+    },
+    "last_issue_date": {
+     "cn": "最后出库日期",
+     "comment": "最后一次出库日期"
+    },
+    "inventory_status": {
+     "cn": "库存状态",
+     "comment": "在库/待验/停用/退货/报损"
+    },
+    "quality_check_result": {
+     "cn": "质检结果",
+     "comment": "合格/不合格/待检"
+    },
+    "temperature_requirement": {
+     "cn": "温度要求",
+     "comment": "常温/阴凉/冷藏/冷冻"
+    },
+    "is_controlled_substance": {
+     "cn": "是否管控药品",
+     "comment": "是否为管控药品"
+    },
+    "shelf_life_days": {
+     "cn": "保质期天数",
+     "comment": "药品保质期天数"
+    },
+    "remark": {
+     "cn": "备注",
+     "comment": "备注信息"
+    },
+    "created_by": {
+     "cn": "创建人",
+     "comment": "记录创建人ID"
+    },
+    "created_time": {
+     "cn": "创建时间",
+     "comment": "记录创建时间"
+    }
+   }
+  },
+  "medical_equipment_usage": {
+   "table_cn": "医疗设备使用表",
+   "description": "医疗设备使用记录和状态监控，包含设备基本信息、使用记录、维护历史等",
+   "columns": {
+    "usage_id": {
+     "cn": "使用记录ID",
+     "comment": "主键，使用记录唯一标识"
+    },
+    "equipment_id": {
+     "cn": "设备ID",
+     "comment": "关联设备主表"
+    },
+    "encounter_id": {
+     "cn": "就诊ID",
+     "comment": "关联就诊记录表"
+    },
+    "patient_id": {
+     "cn": "患者ID",
+     "comment": "关联患者主索引表"
+    },
+    "start_time": {
+     "cn": "开始时间",
+     "comment": "设备使用开始时间"
+    },
+    "end_time": {
+     "cn": "结束时间",
+     "comment": "设备使用结束时间"
+    },
+    "duration_minutes": {
+     "cn": "使用时长",
+     "comment": "使用时长（分钟）"
+    },
+    "operator_id": {
+     "cn": "操作员ID",
+     "comment": "设备操作人员ID"
+    },
+    "department_id": {
+     "cn": "科室ID",
+     "comment": "使用科室"
+    },
+    "usage_type": {
+     "cn": "使用类型",
+     "comment": "诊疗使用/维护检测/教学演示/科研使用"
+    },
+    "parameters_json": {
+     "cn": "设备参数",
+     "comment": "JSON格式设备参数"
+    },
+    "readings_json": {
+     "cn": "读数记录",
+     "comment": "JSON格式设备读数记录"
+    },
+    "energy_consumption": {
+     "cn": "能耗",
+     "comment": "设备能耗"
+    },
+    "cost_per_minute": {
+     "cn": "每分钟成本",
+     "comment": "设备每分钟使用成本"
+    },
+    "total_cost": {
+     "cn": "总费用",
+     "comment": "设备使用总费用"
+    },
+    "calibration_date": {
+     "cn": "校准日期",
+     "comment": "设备校准日期"
+    },
+    "next_maintenance_date": {
+     "cn": "下次维护日期",
+     "comment": "下次计划维护日期"
+    },
+    "error_codes": {
+     "cn": "错误代码",
+     "comment": "设备错误代码"
+    },
+    "usage_status": {
+     "cn": "使用状态",
+     "comment": "正常完成/异常终止/计划内维护"
+    },
+    "quality_flag": {
+     "cn": "质量标志",
+     "comment": "使用质量是否合格"
+    },
+    "audit_comments": {
+     "cn": "审计意见",
+     "comment": "审计意见和备注"
+    },
+    "created_time": {
+     "cn": "创建时间",
+     "comment": "记录创建时间"
+    }
+   }
+  },
+  "medical_staff": {
+   "table_cn": "医护人员表",
+   "description": "医院员工信息，包含医生、护士、技术人员等，支持自关联(上下级关系)",
+   "columns": {
+    "staff_id": {
+     "cn": "员工ID",
+     "comment": "主键，员工唯一标识"
+    },
+    "employee_no": {
+     "cn": "工号",
+     "comment": "员工工号"
+    },
+    "staff_name": {
+     "cn": "员工姓名",
+     "comment": "员工姓名"
+    },
+    "gender": {
+     "cn": "性别",
+     "comment": "M-男, F-女"
+    },
+    "birth_date": {
+     "cn": "出生日期",
+     "comment": "员工出生日期"
+    },
+    "hire_date": {
+     "cn": "入职日期",
+     "comment": "员工入职日期"
+    },
+    "department_id": {
+     "cn": "科室ID",
+     "comment": "所属科室"
+    },
+    "job_title": {
+     "cn": "职位",
+     "comment": "主任医师/副主任医师/护士等"
+    },
+    "qualification_level": {
+     "cn": "资质等级",
+     "comment": "初级/中级/副高级/高级"
+    },
+    "specialization": {
+     "cn": "专业方向",
+     "comment": "内科/外科/妇产科/儿科等"
+    },
+    "supervisor_id": {
+     "cn": "上级ID",
+     "comment": "上级领导ID（自关联）"
+    },
+    "contact_phone": {
+     "cn": "联系电话",
+     "comment": "员工联系电话"
+    },
+    "email": {
+     "cn": "邮箱",
+     "comment": "员工邮箱"
+    },
+    "work_schedule": {
+     "cn": "排班信息",
+     "comment": "JSON格式排班信息"
+    },
+    "annual_leave_balance": {
+     "cn": "年假余额",
+     "comment": "年假剩余天数"
+    },
+    "performance_score": {
+     "cn": "绩效分数",
+     "comment": "员工绩效评分"
+    },
+    "certification_json": {
+     "cn": "证书信息",
+     "comment": "JSON格式证书信息"
+    },
+    "is_active": {
+     "cn": "是否在职",
+     "comment": "是否在职状态"
+    },
+    "resignation_date": {
+     "cn": "离职日期",
+     "comment": "员工离职日期"
+    },
+    "emergency_contact": {
+     "cn": "紧急联系人",
+     "comment": "紧急联系人信息"
+    },
+    "address": {
+     "cn": "住址",
+     "comment": "员工住址"
+    },
+    "created_time": {
+     "cn": "创建时间",
+     "comment": "记录创建时间"
+    },
+    "updated_time": {
+     "cn": "更新时间",
+     "comment": "记录更新时间"
+    }
+   }
+  },
+  "departments_wards": {
+   "table_cn": "科室与病区表",
+   "description": "医院科室和病区配置表，包含层级关系和资源配置",
+   "columns": {
+    "dept_ward_id": {
+     "cn": "科室病区ID",
+     "comment": "主键，科室病区唯一标识"
+    },
+    "code": {
+     "cn": "科室代码",
+     "comment": "科室编码"
+    },
+    "name": {
+     "cn": "科室名称",
+     "comment": "科室名称"
+    },
+    "type": {
+     "cn": "类型",
+     "comment": "临床科室/医技科室/病区"
+    },
+    "parent_id": {
+     "cn": "上级ID",
+     "comment": "上级科室ID（自关联）"
+    },
+    "hospital_id": {
+     "cn": "医院ID",
+     "comment": "所属医院"
+    },
+    "location_building": {
+     "cn": "所在楼栋",
+     "comment": "所在楼栋名称"
+    },
+    "location_floor": {
+     "cn": "所在楼层",
+     "comment": "所在楼层"
+    },
+    "location_room": {
+     "cn": "房间号",
+     "comment": "科室房间号"
+    },
+    "total_beds": {
+     "cn": "总床位数",
+     "comment": "总床位数"
+    },
+    "available_beds": {
+     "cn": "可用床位",
+     "comment": "可用床位数"
+    },
+    "head_doctor_id": {
+     "cn": "科室主任ID",
+     "comment": "科室主任ID"
+    },
+    "head_nurse_id": {
+     "cn": "护士长ID",
+     "comment": "护士长ID"
+    },
+    "specialty_focus": {
+     "cn": "专业重点",
+     "comment": "科室专业重点方向"
+    },
+    "equipment_list": {
+     "cn": "设备列表",
+     "comment": "JSON格式设备列表"
+    },
+    "cost_center_code": {
+     "cn": "成本中心代码",
+     "comment": "成本中心编码"
+    },
+    "revenue_target": {
+     "cn": "收入目标",
+     "comment": "科室收入目标"
+    },
+    "monthly_budget": {
+     "cn": "月度预算",
+     "comment": "月度预算金额"
+    },
+    "contact_number": {
+     "cn": "联系电话",
+     "comment": "科室联系电话"
+    },
+    "email": {
+     "cn": "邮箱",
+     "comment": "科室邮箱"
+    },
+    "is_active": {
+     "cn": "是否启用",
+     "comment": "是否启用状态"
+    },
+    "created_date": {
+     "cn": "创建日期",
+     "comment": "科室创建日期"
+    },
+    "last_audit_date": {
+     "cn": "最后审计日期",
+     "comment": "最后审计日期"
+    }
+   }
+  },
+  "billing_transactions": {
+   "table_cn": "费用明细与结算表",
+   "description": "费用明细和结算记录，与就诊、药品、设备等多表关联，支持复杂的费用分摊逻辑",
+   "columns": {
+    "transaction_id": {
+     "cn": "交易ID",
+     "comment": "主键，交易记录唯一标识"
+    },
+    "billing_no": {
+     "cn": "账单号",
+     "comment": "账单编号"
+    },
+    "encounter_id": {
+     "cn": "就诊ID",
+     "comment": "关联就诊记录表"
+    },
+    "patient_id": {
+     "cn": "患者ID",
+     "comment": "关联患者主索引表"
+    },
+    "transaction_date": {
+     "cn": "交易日期",
+     "comment": "交易发生时间"
+    },
+    "transaction_type": {
+     "cn": "交易类型",
+     "comment": "药品费/检查费/检验费/治疗费等"
+    },
+    "item_id": {
+     "cn": "项目ID",
+     "comment": "收费项目ID"
+    },
+    "item_type": {
+     "cn": "项目类型",
+     "comment": "药品/检查/治疗/手术/材料"
+    },
+    "item_description": {
+     "cn": "项目描述",
+     "comment": "收费项目描述"
+    },
+    "quantity": {
+     "cn": "数量",
+     "comment": "收费数量"
+    },
+    "unit_price": {
+     "cn": "单价",
+     "comment": "项目单价"
+    },
+    "discount_rate": {
+     "cn": "折扣率",
+     "comment": "折扣比例"
+    },
+    "discount_amount": {
+     "cn": "折扣金额",
+     "comment": "折扣金额"
+    },
+    "taxable_amount": {
+     "cn": "应税金额",
+     "comment": "应税金额"
+    },
+    "tax_rate": {
+     "cn": "税率",
+     "comment": "税率"
+    },
+    "tax_amount": {
+     "cn": "税额",
+     "comment": "税额"
+    },
+    "net_amount": {
+     "cn": "净额",
+     "comment": "税后净额"
+    },
+    "insurance_coverage": {
+     "cn": "医保覆盖率",
+     "comment": "医保覆盖比例"
+    },
+    "insurance_paid": {
+     "cn": "医保支付",
+     "comment": "医保支付金额"
+    },
+    "patient_paid": {
+     "cn": "患者支付",
+     "comment": "患者自付金额"
+    },
+    "outstanding_amount": {
+     "cn": "未付金额",
+     "comment": "未支付金额"
+    },
+    "payment_method": {
+     "cn": "支付方式",
+     "comment": "现金/银行卡/微信/支付宝等"
+    },
+    "payment_status": {
+     "cn": "支付状态",
+     "comment": "已支付/未支付/部分支付等"
+    },
+    "invoice_no": {
+     "cn": "发票号",
+     "comment": "发票号码"
+    },
+    "cost_center_code": {
+     "cn": "成本中心代码",
+     "comment": "成本中心编码"
+    },
+    "department_id": {
+     "cn": "科室ID",
+     "comment": "收费科室"
+    },
+    "reversal_ref_id": {
+     "cn": "冲销参考ID",
+     "comment": "冲销交易的参考ID（自关联）"
+    },
+    "audit_trail": {
+     "cn": "审计跟踪",
+     "comment": "JSON格式审计跟踪信息"
+    },
+    "created_by": {
+     "cn": "创建人",
+     "comment": "记录创建人ID"
+    },
+    "created_time": {
+     "cn": "创建时间",
+     "comment": "记录创建时间"
+    }
+   }
+  }
+ },
+ "finance": {
+  "managers": {
+   "table_cn": "客户经理表",
+   "description": "存储客户经理基本信息，包含层级关系和管理绩效",
+   "columns": {
+    "manager_id": {
+     "cn": "经理ID",
+     "comment": "主键，客户经理唯一标识"
+    },
+    "manager_code": {
+     "cn": "工号",
+     "comment": "唯一索引，经理工号编码"
+    },
+    "manager_name": {
+     "cn": "姓名",
+     "comment": "客户经理姓名"
+    },
+    "department_id": {
+     "cn": "部门ID",
+     "comment": "部门标识，用于自关联"
+    },
+    "department_name": {
+     "cn": "部门名称",
+     "comment": "所属部门名称"
+    },
+    "position_level": {
+     "cn": "职级",
+     "comment": "职位级别：助理、经理、高级经理、总监、总经理"
+    },
+    "hire_date": {
+     "cn": "入职日期",
+     "comment": "入职时间"
+    },
+    "manage_assets_total": {
+     "cn": "管理资产总额",
+     "comment": "管理客户资产总和"
+    },
+    "client_count": {
+     "cn": "客户数量",
+     "comment": "管理的客户数量"
+    },
+    "performance_score": {
+     "cn": "绩效评分",
+     "comment": "绩效评分（0-100）"
+    },
+    "superior_id": {
+     "cn": "上级ID",
+     "comment": "上级经理ID，外键关联本表"
+    }
+   }
+  },
+  "clients": {
+   "table_cn": "客户表",
+   "description": "存储客户核心信息，支持多维度客户分析",
+   "columns": {
+    "client_id": {
+     "cn": "客户ID",
+     "comment": "主键，客户唯一标识"
+    },
+    "client_code": {
+     "cn": "客户编码",
+     "comment": "唯一索引，包含机构(C)和个人(P)前缀"
+    },
+    "client_name": {
+     "cn": "客户名称",
+     "comment": "客户姓名或机构名称"
+    },
+    "client_type": {
+     "cn": "客户类型",
+     "comment": "个人、机构、家族信托、养老金"
+    },
+    "risk_level": {
+     "cn": "风险等级",
+     "comment": "保守、稳健、平衡、成长、进取"
+    },
+    "register_date": {
+     "cn": "注册日期",
+     "comment": "客户注册时间"
+    },
+    "total_assets": {
+     "cn": "总资产规模",
+     "comment": "客户总资产，可能包含空值和负值"
+    },
+    "contact_info": {
+     "cn": "联系信息",
+     "comment": "JSON格式，包含电话、邮箱、地址等"
+    },
+    "manager_id": {
+     "cn": "客户经理ID",
+     "comment": "外键，关联客户经理表"
+    },
+    "create_time": {
+     "cn": "创建时间",
+     "comment": "记录创建时间戳"
+    },
+    "update_time": {
+     "cn": "更新时间",
+     "comment": "记录更新时间戳"
+    },
+    "status": {
+     "cn": "状态",
+     "comment": "1正常、2冻结、3销户"
+    }
+   }
+  },
+  "products": {
+   "table_cn": "产品信息表",
+   "description": "存储金融产品信息，支持多维度产品分析",
+   "columns": {
+    "product_id": {
+     "cn": "产品ID",
+     "comment": "主键，产品唯一标识"
+    },
+    "product_code": {
+     "cn": "产品代码",
+     "comment": "唯一索引，产品编码"
+    },
+    "product_name": {
+     "cn": "产品名称",
+     "comment": "产品完整名称"
+    },
+    "product_type": {
+     "cn": "产品类型",
+     "comment": "股票型、债券型、混合型、货币型、QDII、另类投资"
+    },
+    "risk_rating": {
+     "cn": "风险评级",
+     "comment": "1-5级，1最低风险，5最高风险"
+    },
+    "currency": {
+     "cn": "币种",
+     "comment": "产品计价币种：USD、CNY、HKD等"
+    },
+    "management_fee": {
+     "cn": "管理费率",
+     "comment": "年化管理费率，用于精度计算考核"
+    },
+    "performance_fee_rate": {
+     "cn": "业绩报酬比例",
+     "comment": "业绩提成比例"
+    },
+    "inception_date": {
+     "cn": "成立日期",
+     "comment": "产品成立时间"
+    },
+    "benchmark_index": {
+     "cn": "业绩比较基准",
+     "comment": "业绩比较基准指数"
+    },
+    "asset_allocation": {
+     "cn": "资产配置比例",
+     "comment": "JSON格式，股票、债券、现金配置比例"
+    },
+    "is_active": {
+     "cn": "是否有效产品",
+     "comment": "产品是否有效状态"
+    }
+   }
+  },
+  "counterparties": {
+   "table_cn": "对手方表",
+   "description": "存储交易对手方信息，支持信用风险评估",
+   "columns": {
+    "counterparty_id": {
+     "cn": "对手方ID",
+     "comment": "主键，对手方唯一标识"
+    },
+    "counterparty_code": {
+     "cn": "对手方编码",
+     "comment": "唯一索引，对手方编码"
+    },
+    "counterparty_name": {
+     "cn": "对手方名称",
+     "comment": "对手方完整名称"
+    },
+    "counterparty_type": {
+     "cn": "对手方类型",
+     "comment": "券商、银行、基金公司、保险公司、其他机构"
+    },
+    "credit_rating": {
+     "cn": "信用评级",
+     "comment": "AAA、AA+、AA、A+、A、BBB、BB、B、CCC、D"
+    },
+    "country_code": {
+     "cn": "国家代码",
+     "comment": "2位国家代码"
+    },
+    "is_active": {
+     "cn": "是否有效",
+     "comment": "对手方是否有效状态"
+    },
+    "establish_date": {
+     "cn": "成立日期",
+     "comment": "对手方成立时间"
+    },
+    "registered_capital": {
+     "cn": "注册资本",
+     "comment": "注册资本金额"
+    }
+   }
+  },
+  "portfolios": {
+   "table_cn": "投资组合表",
+   "description": "存储客户投资组合信息，支持组合绩效分析",
+   "columns": {
+    "portfolio_id": {
+     "cn": "组合ID",
+     "comment": "主键，投资组合唯一标识"
+    },
+    "portfolio_code": {
+     "cn": "组合代码",
+     "comment": "唯一索引，组合编码"
+    },
+    "client_id": {
+     "cn": "客户ID",
+     "comment": "外键，关联客户表"
+    },
+    "portfolio_type": {
+     "cn": "组合类型",
+     "comment": "全权委托、投资顾问、自助交易、智能投顾"
+    },
+    "target_return": {
+     "cn": "目标收益率",
+     "comment": "组合投资目标收益率"
+    },
+    "max_drawdown_limit": {
+     "cn": "最大回撤限制",
+     "comment": "最大允许回撤幅度"
+    },
+    "inception_date": {
+     "cn": "组合成立日",
+     "comment": "组合成立时间"
+    },
+    "termination_date": {
+     "cn": "组合终止日",
+     "comment": "组合终止时间，可能为空"
+    },
+    "current_value": {
+     "cn": "当前市值",
+     "comment": "组合当前总市值"
+    },
+    "contribution_amount": {
+     "cn": "累计投入金额",
+     "comment": "累计投入资金总额"
+    },
+    "risk_adjust_return": {
+     "cn": "风险调整后收益",
+     "comment": "夏普比率等风险调整后收益指标"
+    },
+    "create_user": {
+     "cn": "创建人",
+     "comment": "组合创建人"
+    },
+    "create_time": {
+     "cn": "创建时间",
+     "comment": "组合创建时间戳"
+    }
+   }
+  },
+  "transactions": {
+   "table_cn": "交易流水表",
+   "description": "存储详细交易记录，数据量大，支持复杂交易分析",
+   "columns": {
+    "transaction_id": {
+     "cn": "交易流水号",
+     "comment": "主键，交易记录唯一标识"
+    },
+    "trade_id": {
+     "cn": "交易所成交编号",
+     "comment": "唯一索引，交易所成交编号"
+    },
+    "portfolio_id": {
+     "cn": "组合ID",
+     "comment": "外键，关联投资组合表"
+    },
+    "product_id": {
+     "cn": "产品ID",
+     "comment": "外键，关联产品信息表"
+    },
+    "transaction_type": {
+     "cn": "交易类型",
+     "comment": "买入、卖出、分红、派息、申购、赎回、转换"
+    },
+    "trade_date": {
+     "cn": "交易日期",
+     "comment": "交易发生日期"
+    },
+    "settlement_date": {
+     "cn": "结算日期",
+     "comment": "交易结算日期，用于日期差异计算"
+    },
+    "transaction_quantity": {
+     "cn": "交易数量",
+     "comment": "交易产品数量"
+    },
+    "transaction_price": {
+     "cn": "成交价格",
+     "comment": "交易成交单价"
+    },
+    "transaction_amount": {
+     "cn": "成交金额",
+     "comment": "交易总金额"
+    },
+    "commission_fee": {
+     "cn": "佣金费用",
+     "comment": "交易佣金费用"
+    },
+    "stamp_duty": {
+     "cn": "印花税",
+     "comment": "交易印花税"
+    },
+    "net_amount": {
+     "cn": "净额",
+     "comment": "交易净额（金额-费用-税费）"
+    },
+    "counterparty_id": {
+     "cn": "对手方ID",
+     "comment": "外键，关联对手方表"
+    },
+    "trader_id": {
+     "cn": "交易员ID",
+     "comment": "交易员标识"
+    },
+    "trade_time": {
+     "cn": "交易时间",
+     "comment": "交易时间戳（微秒精度）"
+    },
+    "status": {
+     "cn": "交易状态",
+     "comment": "已报、已成、已撤、部成、部撤"
+    }
+   }
+  },
+  "holdings": {
+   "table_cn": "持仓明细表",
+   "description": "存储每日持仓快照，数据量大，支持窗口函数分析",
+   "columns": {
+    "holding_id": {
+     "cn": "持仓记录ID",
+     "comment": "主键，持仓记录唯一标识"
+    },
+    "portfolio_id": {
+     "cn": "组合ID",
+     "comment": "外键，关联投资组合表"
+    },
+    "product_id": {
+     "cn": "产品ID",
+     "comment": "外键，关联产品信息表"
+    },
+    "trade_date": {
+     "cn": "交易日期",
+     "comment": "持仓快照日期"
+    },
+    "holding_quantity": {
+     "cn": "持有数量",
+     "comment": "持有产品数量，可能包含零值和负值"
+    },
+    "average_cost": {
+     "cn": "平均成本",
+     "comment": "持仓平均成本价"
+    },
+    "market_price": {
+     "cn": "市价",
+     "comment": "当前市场价格"
+    },
+    "market_value": {
+     "cn": "市值",
+     "comment": "持仓市值（数量*市价）"
+    },
+    "unrealized_pnl": {
+     "cn": "浮动盈亏",
+     "comment": "持仓浮动盈亏（市值-成本）"
+    },
+    "holding_days": {
+     "cn": "持有天数",
+     "comment": "持仓持有天数"
+    },
+    "is_pledged": {
+     "cn": "是否质押",
+     "comment": "持仓是否被质押"
+    },
+    "pledge_ratio": {
+     "cn": "质押比例",
+     "comment": "质押比例，可能为空"
+    },
+    "last_update": {
+     "cn": "最后更新时间",
+     "comment": "记录最后更新时间戳"
+    }
+   }
+  },
+  "risk_metrics": {
+   "table_cn": "风险监控表",
+   "description": "存储每日风险指标，支持风险分析监控",
+   "columns": {
+    "metric_id": {
+     "cn": "指标ID",
+     "comment": "主键，风险指标唯一标识"
+    },
+    "portfolio_id": {
+     "cn": "组合ID",
+     "comment": "外键，关联投资组合表"
+    },
+    "calc_date": {
+     "cn": "计算日期",
+     "comment": "风险指标计算日期"
+    },
+    "var_95": {
+     "cn": "VaR值",
+     "comment": "95%置信度风险价值"
+    },
+    "expected_shortfall": {
+     "cn": "预期损失",
+     "comment": "预期尾部损失"
+    },
+    "max_drawdown": {
+     "cn": "最大回撤",
+     "comment": "历史最大回撤幅度"
+    },
+    "volatility": {
+     "cn": "波动率",
+     "comment": "收益波动率"
+    },
+    "beta": {
+     "cn": "贝塔系数",
+     "comment": "市场风险系数"
+    },
+    "sharp_ratio": {
+     "cn": "夏普比率",
+     "comment": "风险调整后收益指标"
+    },
+    "tracking_error": {
+     "cn": "跟踪误差",
+     "comment": "与基准的跟踪误差"
+    },
+    "concentration_ratio": {
+     "cn": "集中度",
+     "comment": "组合持仓集中度"
+    },
+    "liquidity_score": {
+     "cn": "流动性评分",
+     "comment": "流动性评分1-10分"
+    },
+    "risk_exposure": {
+     "cn": "风险敞口",
+     "comment": "JSON格式，各类风险敞口比例"
+    },
+    "is_alert": {
+     "cn": "是否预警",
+     "comment": "是否触发风险预警"
+    }
+   }
+  }
+ },
+ "telecom": {
+  "customers": {
+   "table_cn": "用户主信息表",
+   "description": "运营商核心用户档案表，记录用户实名信息、账户状态、签约套餐、信用等级等主数据。",
+   "columns": {
+    "customer_id": {
+     "cn": "用户ID",
+     "comment": "用户唯一标识，BIGINT类型，主键"
+    },
+    "id_card_no": {
+     "cn": "身份证号",
+     "comment": "身份证号码，VARCHAR(18)，唯一索引，需隐私脱敏"
+    },
+    "customer_name": {
+     "cn": "姓名",
+     "comment": "用户姓名，VARCHAR(50)，含生僻字场景"
+    },
+    "customer_type": {
+     "cn": "用户类型",
+     "comment": "ENUM类型：个人、企业、政企，用于分类统计"
+    },
+    "gender": {
+     "cn": "性别",
+     "comment": "ENUM类型：男、女、未知，含空值及异常值"
+    },
+    "birth_date": {
+     "cn": "出生日期",
+     "comment": "DATE类型，15%为空，可计算年龄分组"
+    },
+    "registration_date": {
+     "cn": "入网时间",
+     "comment": "DATETIME类型，支持时间范围筛选"
+    },
+    "cancel_date": {
+     "cn": "销户时间",
+     "comment": "DATETIME类型，需判断活跃状态"
+    },
+    "customer_status": {
+     "cn": "用户状态",
+     "comment": "ENUM类型：正常、停机、欠费、预销户、已销户"
+    },
+    "credit_level": {
+     "cn": "信用等级",
+     "comment": "TINYINT(1-10)，10%为空"
+    },
+    "vip_level": {
+     "cn": "VIP等级",
+     "comment": "ENUM类型：普通、银卡、金卡、钻石、黑卡"
+    },
+    "referral_customer_id": {
+     "cn": "推荐人ID",
+     "comment": "BIGINT类型，自关联设计"
+    },
+    "total_spend": {
+     "cn": "累计消费",
+     "comment": "DECIMAL(15,2)，历史累计消费金额"
+    },
+    "avg_monthly_spend": {
+     "cn": "月均消费",
+     "comment": "DECIMAL(10,2)，含异常值场景"
+    },
+    "last_recharge_date": {
+     "cn": "最近充值时间",
+     "comment": "DATE类型，用于复购分析"
+    },
+    "loyalty_months": {
+     "cn": "在网月数",
+     "comment": "INT类型，计算用户粘性"
+    },
+    "preferred_channel": {
+     "cn": "偏好渠道",
+     "comment": "ENUM类型：线上、营业厅、代理商、电话营销"
+    },
+    "address_json": {
+     "cn": "地址信息",
+     "comment": "JSON类型，省市区详细地址，JSON解析考核"
+    },
+    "tags_json": {
+     "cn": "用户标签",
+     "comment": "JSON类型，用户标签集合，复杂JSON查询"
+    },
+    "create_time": {
+     "cn": "创建时间",
+     "comment": "TIMESTAMP类型，记录创建时间"
+    },
+    "update_time": {
+     "cn": "更新时间",
+     "comment": "TIMESTAMP类型，最后更新时间"
+    },
+    "partition_key": {
+     "cn": "分区键",
+     "comment": "DATE类型，按天分区字段"
+    }
+   }
+  },
+  "products": {
+   "table_cn": "产品套餐目录表",
+   "description": "运营商产品与服务目录，包括基础套餐、增值业务、流量包、国际漫游包等各类产品。支持产品多版本管理。",
+   "columns": {
+    "product_id": {
+     "cn": "产品编码",
+     "comment": "VARCHAR(20)，产品编码，业务主键"
+    },
+    "product_name": {
+     "cn": "产品名称",
+     "comment": "VARCHAR(100)，产品名称"
+    },
+    "product_type": {
+     "cn": "产品类型",
+     "comment": "ENUM类型：基础套餐、流量包、语音包、增值业务、国际漫游、5G专享"
+    },
+    "product_subtype": {
+     "cn": "产品子类",
+     "comment": "VARCHAR(50)，产品子类"
+    },
+    "version": {
+     "cn": "版本号",
+     "comment": "INT类型，产品版本号，联合主键"
+    },
+    "is_current": {
+     "cn": "是否当前版本",
+     "comment": "BOOLEAN类型，是否当前有效版本"
+    },
+    "effective_date": {
+     "cn": "生效日期",
+     "comment": "DATE类型，生效日期"
+    },
+    "expire_date": {
+     "cn": "失效日期",
+     "comment": "DATE类型，含NULL值（永久有效）"
+    },
+    "base_fee": {
+     "cn": "基础费用",
+     "comment": "DECIMAL(10,2)，基础费用，精度计算"
+    },
+    "data_allowance": {
+     "cn": "包含流量",
+     "comment": "DECIMAL(8,2)，包含流量（GB）"
+    },
+    "voice_allowance": {
+     "cn": "包含语音",
+     "comment": "INT类型，包含语音分钟数"
+    },
+    "sms_allowance": {
+     "cn": "包含短信",
+     "comment": "INT类型，包含短信条数"
+    },
+    "over_data_fee": {
+     "cn": "超额流量单价",
+     "comment": "DECIMAL(6,4)，超额流量单价（元/MB）"
+    },
+    "over_voice_fee": {
+     "cn": "超额语音单价",
+     "comment": "DECIMAL(5,3)，超额语音单价（元/分钟）"
+    },
+    "roaming_zone": {
+     "cn": "漫游区域",
+     "comment": "ENUM类型：国内、港澳台、亚洲、欧洲、全球"
+    },
+    "product_attributes": {
+     "cn": "产品属性",
+     "comment": "JSON类型，产品扩展属性"
+    },
+    "max_subscribers": {
+     "cn": "最大用户数",
+     "comment": "INT类型，最大允许用户数（企业套餐）"
+    },
+    "partner_id": {
+     "cn": "合作方ID",
+     "comment": "INT类型，合作方ID（增值业务）"
+    },
+    "commission_rate": {
+     "cn": "佣金比例",
+     "comment": "DECIMAL(5,4)，佣金比例（0-1）"
+    },
+    "create_by": {
+     "cn": "创建人",
+     "comment": "VARCHAR(50)，创建人"
+    },
+    "create_time": {
+     "cn": "创建时间",
+     "comment": "TIMESTAMP类型，创建时间"
+    },
+    "update_time": {
+     "cn": "更新时间",
+     "comment": "TIMESTAMP类型，更新时间"
+    },
+    "audit_status": {
+     "cn": "审核状态",
+     "comment": "ENUM类型：草稿、审核中、已生效、已下架"
+    }
+   }
+  },
+  "subscriptions": {
+   "table_cn": "用户订购关系表",
+   "description": "用户与产品的订购关系事实表，记录用户当前及历史的套餐订购情况。包含订购、变更、退订全流程状态。",
+   "columns": {
+    "subscription_id": {
+     "cn": "订购关系ID",
+     "comment": "BIGINT类型，订购关系ID，主键"
+    },
+    "customer_id": {
+     "cn": "用户ID",
+     "comment": "BIGINT类型，用户ID，关联customers表"
+    },
+    "product_id": {
+     "cn": "产品ID",
+     "comment": "VARCHAR(20)，产品ID"
+    },
+    "product_version": {
+     "cn": "产品版本号",
+     "comment": "INT类型，产品版本号"
+    },
+    "msisdn": {
+     "cn": "手机号码",
+     "comment": "VARCHAR(11)，手机号码，业务唯一键"
+    },
+    "imsi": {
+     "cn": "国际移动用户识别码",
+     "comment": "VARCHAR(15)，国际移动用户识别码，唯一"
+    },
+    "iccid": {
+     "cn": "SIM卡号",
+     "comment": "VARCHAR(20)，SIM卡号"
+    },
+    "subscription_type": {
+     "cn": "订购类型",
+     "comment": "ENUM类型：新装、续约、升级、降级、叠加"
+    },
+    "order_id": {
+     "cn": "订单号",
+     "comment": "BIGINT类型，来源订单号"
+    },
+    "start_date": {
+     "cn": "生效日期",
+     "comment": "DATE类型，生效日期，按月分区"
+    },
+    "end_date": {
+     "cn": "到期日期",
+     "comment": "DATE类型，到期日期"
+    },
+    "actual_end_date": {
+     "cn": "实际终止日期",
+     "comment": "DATE类型，实际终止日期（提前退订）"
+    },
+    "billing_cycle": {
+     "cn": "出账日",
+     "comment": "TINYINT(1-31)，出账日"
+    },
+    "auto_renew": {
+     "cn": "自动续约",
+     "comment": "BOOLEAN类型，是否自动续约"
+    },
+    "payment_method": {
+     "cn": "付费方式",
+     "comment": "ENUM类型：预付费、后付费、混合"
+    },
+    "monthly_fee": {
+     "cn": "月固定费",
+     "comment": "DECIMAL(10,2)，月固定费"
+    },
+    "discount_rate": {
+     "cn": "折扣率",
+     "comment": "DECIMAL(5,4)，折扣率（0-1）"
+    },
+    "actual_monthly_fee": {
+     "cn": "实际月费",
+     "comment": "DECIMAL(10,2)，实际月费（计算字段）"
+    },
+    "channel_code": {
+     "cn": "办理渠道编码",
+     "comment": "VARCHAR(20)，办理渠道编码"
+    },
+    "sales_agent_id": {
+     "cn": "销售代理ID",
+     "comment": "INT类型，销售代理ID"
+    },
+    "promotion_codes": {
+     "cn": "促销码",
+     "comment": "JSON类型，优惠券/促销码列表"
+    },
+    "contract_duration": {
+     "cn": "合约期",
+     "comment": "INT类型，合约期（月）"
+    },
+    "termination_reason": {
+     "cn": "终止原因",
+     "comment": "ENUM类型：自然到期、提前解约、套餐变更、欠费销户"
+    },
+    "create_time": {
+     "cn": "创建时间",
+     "comment": "TIMESTAMP类型，创建时间"
+    },
+    "update_time": {
+     "cn": "更新时间",
+     "comment": "TIMESTAMP类型，更新时间"
+    },
+    "data_source": {
+     "cn": "数据来源",
+     "comment": "ENUM类型：CRM、线上、代理商、批量导入"
+    }
+   }
+  },
+  "cdr_detail": {
+   "table_cn": "通信详单表",
+   "description": "用户通信行为详单表，记录语音、短信、流量使用的原始话单。数据量极大（日增千万级），设计为按小时分区的列式存储。",
+   "columns": {
+    "cdr_id": {
+     "cn": "详单ID",
+     "comment": "BIGINT类型，详单唯一ID，主键"
+    },
+    "msisdn": {
+     "cn": "主叫号码",
+     "comment": "VARCHAR(11)，主叫号码"
+    },
+    "called_number": {
+     "cn": "被叫号码",
+     "comment": "VARCHAR(20)，被叫号码（含国际号码）"
+    },
+    "imsi": {
+     "cn": "国际移动用户识别码",
+     "comment": "VARCHAR(15)，国际移动用户识别码"
+    },
+    "imei": {
+     "cn": "设备识别码",
+     "comment": "VARCHAR(15)，设备识别码"
+    },
+    "call_type": {
+     "cn": "通信类型",
+     "comment": "ENUM类型：本地语音、长途语音、视频通话、国际漫游、短信、彩信、流量"
+    },
+    "call_start_time": {
+     "cn": "开始时间",
+     "comment": "DATETIME(6)，开始时间（精确到微秒，按小时分区）"
+    },
+    "call_end_time": {
+     "cn": "结束时间",
+     "comment": "DATETIME(6)，结束时间"
+    },
+    "duration_seconds": {
+     "cn": "通话时长",
+     "comment": "INT类型，通话时长（秒）"
+    },
+    "data_volume_mb": {
+     "cn": "数据流量",
+     "comment": "DECIMAL(12,6)，数据流量（MB），含负值异常"
+    },
+    "sms_count": {
+     "cn": "短信条数",
+     "comment": "INT类型，短信条数（群发场景）"
+    },
+    "home_location": {
+     "cn": "归属地",
+     "comment": "VARCHAR(20)，归属地"
+    },
+    "visit_location": {
+     "cn": "漫游地",
+     "comment": "VARCHAR(20)，漫游地"
+    },
+    "lac": {
+     "cn": "位置区码",
+     "comment": "VARCHAR(10)，位置区码"
+    },
+    "ci": {
+     "cn": "小区标识",
+     "comment": "VARCHAR(10)，小区标识"
+    },
+    "cell_location": {
+     "cn": "基站位置",
+     "comment": "VARCHAR(100)，基站位置描述"
+    },
+    "roaming_flag": {
+     "cn": "是否漫游",
+     "comment": "BOOLEAN类型，是否漫游"
+    },
+    "roaming_partner": {
+     "cn": "漫游合作商",
+     "comment": "VARCHAR(50)，漫游合作商"
+    },
+    "call_result": {
+     "cn": "呼叫结果",
+     "comment": "ENUM类型：成功、被叫忙、未接听、关机、不在服务区、呼入限制、其他"
+    },
+    "chargeable_flag": {
+     "cn": "是否计费",
+     "comment": "BOOLEAN类型，是否计费"
+    },
+    "basic_fee": {
+     "cn": "基本费",
+     "comment": "DECIMAL(10,6)，基本费"
+    },
+    "long_distance_fee": {
+     "cn": "长途费",
+     "comment": "DECIMAL(10,6)，长途费"
+    },
+    "roaming_fee": {
+     "cn": "漫游费",
+     "comment": "DECIMAL(10,6)，漫游费"
+    },
+    "discount_fee": {
+     "cn": "优惠减免",
+     "comment": "DECIMAL(10,6)，优惠减免"
+    },
+    "total_fee": {
+     "cn": "总费用",
+     "comment": "DECIMAL(10,6)，总费用（计算字段）"
+    },
+    "billing_cycle": {
+     "cn": "账期",
+     "comment": "DATE类型，账期（YYYY-MM-01）"
+    },
+    "cdr_source": {
+     "cn": "详单来源",
+     "comment": "VARCHAR(50)，详单来源系统"
+    },
+    "error_code": {
+     "cn": "错误码",
+     "comment": "VARCHAR(10)，错误码，含NULL"
+    },
+    "raw_data_hash": {
+     "cn": "数据哈希",
+     "comment": "VARCHAR(64)，原始数据哈希值"
+    },
+    "partition_hour": {
+     "cn": "分区小时",
+     "comment": "TINYINT类型，生成列：HOUR(call_start_time)"
+    }
+   }
+  },
+  "monthly_bills": {
+   "table_cn": "月度账单表",
+   "description": "用户月度账单汇总表，基于详单表聚合生成，包含套餐费、语音费、流量费、增值业务费、优惠减免等明细。",
+   "columns": {
+    "bill_id": {
+     "cn": "账单ID",
+     "comment": "BIGINT类型，账单ID，主键"
+    },
+    "customer_id": {
+     "cn": "用户ID",
+     "comment": "BIGINT类型，用户ID，关联customers表"
+    },
+    "msisdn": {
+     "cn": "手机号码",
+     "comment": "VARCHAR(11)，手机号码"
+    },
+    "billing_month": {
+     "cn": "账期月份",
+     "comment": "DATE类型，账期月份（YYYY-MM-01），按月分区"
+    },
+    "bill_generate_date": {
+     "cn": "账单生成日期",
+     "comment": "DATE类型，账单生成日期"
+    },
+    "bill_due_date": {
+     "cn": "缴费截止日",
+     "comment": "DATE类型，缴费截止日"
+    },
+    "base_plan_fee": {
+     "cn": "基础套餐费",
+     "comment": "DECIMAL(10,2)，基础套餐费"
+    },
+    "voice_usage_fee": {
+     "cn": "语音使用费",
+     "comment": "DECIMAL(10,2)，语音使用费"
+    },
+    "data_usage_fee": {
+     "cn": "流量使用费",
+     "comment": "DECIMAL(10,2)，流量使用费"
+    },
+    "sms_usage_fee": {
+     "cn": "短信使用费",
+     "comment": "DECIMAL(10,2)，短信使用费"
+    },
+    "value_added_fee": {
+     "cn": "增值业务费",
+     "comment": "DECIMAL(10,2)，增值业务费"
+    },
+    "roaming_fee": {
+     "cn": "漫游费",
+     "comment": "DECIMAL(10,2)，漫游费"
+    },
+    "one_time_fee": {
+     "cn": "一次性费用",
+     "comment": "DECIMAL(10,2)，一次性费用"
+    },
+    "subtotal": {
+     "cn": "小计",
+     "comment": "DECIMAL(10,2)，小计"
+    },
+    "discount_amount": {
+     "cn": "优惠金额",
+     "comment": "DECIMAL(10,2)，优惠金额"
+    },
+    "tax_amount": {
+     "cn": "税费",
+     "comment": "DECIMAL(10,2)，税费"
+    },
+    "total_amount": {
+     "cn": "账单总额",
+     "comment": "DECIMAL(10,2)，账单总额"
+    },
+    "paid_amount": {
+     "cn": "已缴金额",
+     "comment": "DECIMAL(10,2)，已缴金额"
+    },
+    "unpaid_amount": {
+     "cn": "未缴金额",
+     "comment": "DECIMAL(10,2)，未缴金额（计算字段）"
+    },
+    "payment_status": {
+     "cn": "支付状态",
+     "comment": "ENUM类型：未出账、待支付、部分支付、已支付、逾期、坏账"
+    },
+    "late_fee": {
+     "cn": "滞纳金",
+     "comment": "DECIMAL(10,2)，滞纳金"
+    },
+    "last_payment_date": {
+     "cn": "最近缴费日期",
+     "comment": "DATE类型，最近缴费日期"
+    },
+    "invoice_id": {
+     "cn": "发票号码",
+     "comment": "VARCHAR(30)，发票号码"
+    },
+    "bill_detail_json": {
+     "cn": "账单明细",
+     "comment": "JSON类型，账单明细（JSON格式）"
+    },
+    "audit_flag": {
+     "cn": "是否已稽核",
+     "comment": "BOOLEAN类型，是否已稽核"
+    },
+    "version": {
+     "cn": "账单版本",
+     "comment": "INT类型，账单版本（重算场景）"
+    },
+    "create_time": {
+     "cn": "创建时间",
+     "comment": "TIMESTAMP类型，创建时间"
+    },
+    "update_time": {
+     "cn": "更新时间",
+     "comment": "TIMESTAMP类型，更新时间"
+    }
+   }
+  },
+  "marketing_campaigns": {
+   "table_cn": "营销活动表",
+   "description": "营销活动管理表，记录市场推广活动的策划、执行、效果评估全流程数据。支持复杂条件关联和非等值关联。",
+   "columns": {
+    "campaign_id": {
+     "cn": "活动ID",
+     "comment": "BIGINT类型，活动ID，主键"
+    },
+    "campaign_name": {
+     "cn": "活动名称",
+     "comment": "VARCHAR(200)，活动名称"
+    },
+    "campaign_type": {
+     "cn": "活动类型",
+     "comment": "ENUM类型：新用户获取、老用户回流、套餐升级、增值业务推广、节假日营销"
+    },
+    "target_segment": {
+     "cn": "目标客群",
+     "comment": "ENUM类型：全部用户、高价值用户、低流量用户、漫游用户、企业用户"
+    },
+    "target_condition_json": {
+     "cn": "目标条件",
+     "comment": "JSON类型，目标条件（JSON复杂逻辑）"
+    },
+    "channel": {
+     "cn": "推广渠道",
+     "comment": "ENUM类型：短信、电话、APP推送、社交媒体、营业厅、代理商"
+    },
+    "budget_amount": {
+     "cn": "预算金额",
+     "comment": "DECIMAL(12,2)，预算金额"
+    },
+    "actual_cost": {
+     "cn": "实际成本",
+     "comment": "DECIMAL(12,2)，实际成本"
+    },
+    "start_date": {
+     "cn": "开始日期",
+     "comment": "DATE类型，开始日期"
+    },
+    "end_date": {
+     "cn": "结束日期",
+     "comment": "DATE类型，结束日期"
+    },
+    "extend_date": {
+     "cn": "延期后结束日期",
+     "comment": "DATE类型，延期后结束日期"
+    },
+    "status": {
+     "cn": "活动状态",
+     "comment": "ENUM类型：策划中、审批中、已排期、执行中、已结束、已取消"
+    },
+    "kpi_target_json": {
+     "cn": "KPI指标目标",
+     "comment": "JSON类型，KPI指标目标（JSON格式）"
+    },
+    "actual_kpi_json": {
+     "cn": "实际KPI指标",
+     "comment": "JSON类型，实际KPI指标（JSON格式）"
+    },
+    "participants_count": {
+     "cn": "参与人数",
+     "comment": "INT类型，参与人数"
+    },
+    "conversion_count": {
+     "cn": "转化人数",
+     "comment": "INT类型，转化人数"
+    },
+    "conversion_rate": {
+     "cn": "转化率",
+     "comment": "DECIMAL(5,4)，转化率（计算字段）"
+    },
+    "roi": {
+     "cn": "投资回报率",
+     "comment": "DECIMAL(8,4)，投资回报率（计算字段）"
+    },
+    "manager_id": {
+     "cn": "负责人ID",
+     "comment": "INT类型，负责人ID"
+    },
+    "department_id": {
+     "cn": "负责部门",
+     "comment": "INT类型，负责部门"
+    },
+    "approval_flow": {
+     "cn": "审批流程",
+     "comment": "JSON类型，审批流程记录"
+    },
+    "creatives_info": {
+     "cn": "创意素材",
+     "comment": "JSON类型，创意素材信息"
+    },
+    "audit_trail": {
+     "cn": "审计追踪",
+     "comment": "TEXT类型，审计追踪日志"
+    },
+    "create_time": {
+     "cn": "创建时间",
+     "comment": "TIMESTAMP类型，创建时间"
+    },
+    "update_time": {
+     "cn": "更新时间",
+     "comment": "TIMESTAMP类型，更新时间"
+    },
+    "data_version": {
+     "cn": "数据版本",
+     "comment": "INT类型，数据版本（乐观锁）"
+    }
+   }
+  },
+  "service_records": {
+   "table_cn": "客户服务记录表",
+   "description": "客户服务交互记录表，包括客服电话、在线咨询、投诉建议、故障报修等全渠道服务记录。支持文本挖掘和情感分析。",
+   "columns": {
+    "record_id": {
+     "cn": "记录ID",
+     "comment": "BIGINT类型，记录ID，主键"
+    },
+    "customer_id": {
+     "cn": "用户ID",
+     "comment": "BIGINT类型，用户ID，关联customers表"
+    },
+    "msisdn": {
+     "cn": "手机号码",
+     "comment": "VARCHAR(11)，手机号码"
+    },
+    "service_channel": {
+     "cn": "服务渠道",
+     "comment": "ENUM类型：热线电话、在线客服、营业厅、社交媒体、邮件、自助服务"
+    },
+    "service_type": {
+     "cn": "服务类型",
+     "comment": "ENUM类型：咨询、投诉、建议、故障报修、业务办理、账务查询"
+    },
+    "contact_time": {
+     "cn": "接触时间",
+     "comment": "DATETIME类型，接触时间（按天分区）"
+    },
+    "service_start_time": {
+     "cn": "服务开始时间",
+     "comment": "DATETIME类型，服务开始时间"
+    },
+    "service_end_time": {
+     "cn": "服务结束时间",
+     "comment": "DATETIME类型，服务结束时间"
+    },
+    "duration_seconds": {
+     "cn": "服务时长",
+     "comment": "INT类型，服务时长"
+    },
+    "agent_id": {
+     "cn": "客服工号",
+     "comment": "INT类型，客服工号"
+    },
+    "agent_name": {
+     "cn": "客服姓名",
+     "comment": "VARCHAR(50)，客服姓名"
+    },
+    "skill_group": {
+     "cn": "技能组",
+     "comment": "VARCHAR(50)，技能组"
+    },
+    "first_level_reason": {
+     "cn": "一级原因分类",
+     "comment": "VARCHAR(100)，一级原因分类"
+    },
+    "second_level_reason": {
+     "cn": "二级原因分类",
+     "comment": "VARCHAR(100)，二级原因分类"
+    },
+    "detailed_reason": {
+     "cn": "详细原因描述",
+     "comment": "TEXT类型，详细原因描述（自由文本）"
+    },
+    "sentiment_score": {
+     "cn": "情感分析分数",
+     "comment": "DECIMAL(3,2)，情感分析分数（-1~1）"
+    },
+    "urgency_level": {
+     "cn": "紧急程度",
+     "comment": "ENUM类型：低、中、高、紧急"
+    },
+    "satisfaction_score": {
+     "cn": "满意度评分",
+     "comment": "TINYINT(1-5)，满意度评分（1-5分）"
+    },
+    "is_complaint": {
+     "cn": "是否投诉",
+     "comment": "BOOLEAN类型，是否投诉"
+    },
+    "complaint_level": {
+     "cn": "投诉等级",
+     "comment": "ENUM类型：一般投诉、重大投诉、恶性投诉"
+    },
+    "follow_up_required": {
+     "cn": "需跟进",
+     "comment": "BOOLEAN类型，需跟进"
+    },
+    "follow_up_deadline": {
+     "cn": "跟进截止日",
+     "comment": "DATE类型，跟进截止日"
+    },
+    "resolution_status": {
+     "cn": "解决状态",
+     "comment": "ENUM类型：待处理、处理中、已解决、升级处理、无需处理"
+    },
+    "resolution_code": {
+     "cn": "解决编码",
+     "comment": "VARCHAR(20)，解决编码"
+    },
+    "resolution_description": {
+     "cn": "解决描述",
+     "comment": "TEXT类型，解决描述"
+    },
+    "transfer_count": {
+     "cn": "转接次数",
+     "comment": "TINYINT类型，转接次数"
+    },
+    "hold_duration_seconds": {
+     "cn": "等待时长",
+     "comment": "INT类型，等待时长"
+    },
+    "related_order_id": {
+     "cn": "关联订单号",
+     "comment": "BIGINT类型，关联订单号"
+    },
+    "related_bill_id": {
+     "cn": "关联账单号",
+     "comment": "BIGINT类型，关联账单号"
+    },
+    "tags_json": {
+     "cn": "标签信息",
+     "comment": "JSON类型，标签信息"
+    },
+    "create_time": {
+     "cn": "创建时间",
+     "comment": "TIMESTAMP类型，创建时间"
+    }
+   }
+  },
+  "network_resources": {
+   "table_cn": "网络资源表",
+   "description": "网络基础设施资源表，记录基站、小区、核心网元等网络资源信息。包含地理空间数据和性能指标，支持空间查询和网络质量分析。",
+   "columns": {
+    "resource_id": {
+     "cn": "资源ID",
+     "comment": "VARCHAR(30)，资源ID，主键"
+    },
+    "resource_type": {
+     "cn": "资源类型",
+     "comment": "ENUM类型：基站、小区、核心网、传输网、数据中心"
+    },
+    "resource_name": {
+     "cn": "资源名称",
+     "comment": "VARCHAR(100)，资源名称"
+    },
+    "parent_resource_id": {
+     "cn": "父资源ID",
+     "comment": "VARCHAR(30)，父资源ID（自关联）"
+    },
+    "administrative_region": {
+     "cn": "行政区域",
+     "comment": "VARCHAR(50)，行政区域"
+    },
+    "longitude": {
+     "cn": "经度",
+     "comment": "DECIMAL(9,6)，经度"
+    },
+    "latitude": {
+     "cn": "纬度",
+     "comment": "DECIMAL(8,6)，纬度"
+    },
+    "location_geo": {
+     "cn": "地理坐标",
+     "comment": "POINT类型，地理坐标（空间数据类型）"
+    },
+    "address": {
+     "cn": "详细地址",
+     "comment": "VARCHAR(200)，详细地址"
+    },
+    "vendor": {
+     "cn": "设备厂商",
+     "comment": "VARCHAR(50)，设备厂商"
+    },
+    "equipment_model": {
+     "cn": "设备型号",
+     "comment": "VARCHAR(50)，设备型号"
+    },
+    "installation_date": {
+     "cn": "安装日期",
+     "comment": "DATE类型，安装日期"
+    },
+    "maintenance_status": {
+     "cn": "维护状态",
+     "comment": "ENUM类型：正常、维护中、故障、退役"
+    },
+    "capacity_voice": {
+     "cn": "语音容量",
+     "comment": "INT类型，语音容量（用户数）"
+    },
+    "capacity_data_mbps": {
+     "cn": "数据容量",
+     "comment": "INT类型，数据容量（Mbps）"
+    },
+    "current_utilization": {
+     "cn": "当前利用率",
+     "comment": "DECIMAL(5,2)，当前利用率（%）"
+    },
+    "avg_signal_strength": {
+     "cn": "平均信号强度",
+     "comment": "DECIMAL(5,2)，平均信号强度"
+    },
+    "avg_data_rate": {
+     "cn": "平均数据速率",
+     "comment": "DECIMAL(8,2)，平均数据速率"
+    },
+    "fault_count_30d": {
+     "cn": "30天故障次数",
+     "comment": "INT类型，30天故障次数"
+    },
+    "mttr_hours": {
+     "cn": "平均修复时间",
+     "comment": "DECIMAL(6,2)，平均修复时间（小时）"
+    },
+    "power_consumption": {
+     "cn": "能耗指标",
+     "comment": "DECIMAL(10,2)，能耗指标"
+    },
+    "maintenance_cost": {
+     "cn": "维护成本",
+     "comment": "DECIMAL(12,2)，维护成本"
+    },
+    "last_maintenance_date": {
+     "cn": "上次维护日期",
+     "comment": "DATE类型，上次维护日期"
+    },
+    "next_maintenance_date": {
+     "cn": "下次计划维护日期",
+     "comment": "DATE类型，下次计划维护日期"
+    },
+    "performance_metrics": {
+     "cn": "性能指标",
+     "comment": "JSON类型，性能指标明细"
+    },
+    "create_time": {
+     "cn": "创建时间",
+     "comment": "TIMESTAMP类型，创建时间"
+    },
+    "update_time": {
+     "cn": "更新时间",
+     "comment": "TIMESTAMP类型，更新时间"
+    }
+   }
+  }
+ }
+}
