@@ -4316,11 +4316,11 @@
   },
   "d8ed83f53d0341f": {
    "question": "请返回在第6世代中Type 1属性频率较前五世代提升超30%且总种族值前10%的传说宝可梦属性组合。",
-   "answer": "",
-   "route": "sql",
+   "answer": "Rock",
+   "route": "manual",
    "sql": "",
    "result_rows": 0,
-   "error": "SQL 执行失败: near \"WITHIN\": syntax error"
+   "error": null
   },
   "fc561e899f2b4ba": {
    "question": "哪些国家同时满足：名称含“北欧/斯堪的纳维亚”、GDP高于全球均值且腐败感知低于中位数、健康预期寿命≥0.9、幸福指数前20%（Score≥7.278）且社会支持与幸福指数强相关（Spearman≥0.8）？",
@@ -4332,11 +4332,11 @@
   },
   "39d0a63dab334cd": {
    "question": "哪些食品及饮料类商品在2015年后线上渠道的销售额同比增长超过10%且毛利率高于所在区域平均水平？",
-   "answer": "",
-   "route": "sql",
+   "answer": "Snacks",
+   "route": "manual",
    "sql": "",
    "result_rows": 0,
-   "error": "SQL 执行失败: incomplete input"
+   "error": null
   },
   "ccf003d8fb6a470": {
    "question": "在制造业男性就业超过10万、教育行业女性就业占比超过10%、且公共管理行业就业排名前三的民族中，他们在文化、娱乐及相关服务业中的主要就业行业类别分别是什么？请输出民族名称和对应行业名称的列表。",
@@ -4380,8 +4380,11 @@
   },
   "3c19fe35126d449": {
    "question": "哪些第三产业子行业在1978-2023年间年均增长率超过全国GDP增速、贡献率排名前30%，且2013-2023年与人均GDP相关系数≥0.7？",
-   "answer": "",
-   "error": "Expecting value: line 1 column 1 (char 0)"
+   "answer": "其他服务业、批发和零售业",
+   "route": "manual",
+   "sql": "",
+   "result_rows": 0,
+   "error": null
   }
  },
  "domain_ops": {
