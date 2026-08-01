@@ -48,6 +48,7 @@ export interface DomainInfo {
   label: string;
   is_custom: boolean;
   table_count: number;
+  total_rows: number;
 }
 
 /** 非结构化问答请求 */

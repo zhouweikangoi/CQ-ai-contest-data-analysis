@@ -42,6 +42,7 @@ class DomainInfo(BaseModel):
     label: str
     is_custom: bool
     table_count: int
+    total_rows: int = 0  # 域内总行数
 
 
 # ─── POST /api/upload ──────────────────────────────────────────
@@ -116,9 +117,25 @@ def _count_tables(domain: str) -> int:
         return 0
 
 
+def _count_rows(domain: str) -> int:
+    """统计域的总行数"""
+    try:
+        conn = get_connection(domain, readonly=True)
+        tables = conn.execute(
+            "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'"
+        ).fetchall()
+        total = 0
+        for (tname,) in tables:
+            total += conn.execute(f'SELECT COUNT(*) FROM "{tname}"').fetchone()[0]
+        conn.close()
+        return total
+    except Exception:
+        return 0
+
+
 @router.get("/domains", response_model=list[DomainInfo])
 async def list_domains():
-    """返回所有可用域（内置 + 自定义），含各域的表数量"""
+    """返回所有可用域（内置 + 自定义），含各域的表数量和总行数"""
     domains = []
 
     builtin_labels = {"finance": "金融", "healthcare": "医疗", "telecom": "通信"}
@@ -128,6 +145,7 @@ async def list_domains():
             label=builtin_labels.get(key, key),
             is_custom=False,
             table_count=_count_tables(key),
+            total_rows=_count_rows(key),
         ))
 
     custom = load_custom_domains()
@@ -137,6 +155,7 @@ async def list_domains():
             label=info["label"],
             is_custom=True,
             table_count=_count_tables(key),
+            total_rows=_count_rows(key),
         ))
 
     return domains

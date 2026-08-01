@@ -49,9 +49,9 @@ function newSessionId(): string {
 function App() {
   const [mode, setMode] = useState<"sql" | "table">("sql");
   const [domains, setDomains] = useState<DomainInfo[]>([
-    { key: "finance", label: "金融", is_custom: false, table_count: 0 },
-    { key: "healthcare", label: "医疗", is_custom: false, table_count: 0 },
-    { key: "telecom", label: "通信", is_custom: false, table_count: 0 },
+    { key: "finance", label: "金融", is_custom: false, table_count: 0, total_rows: 0 },
+    { key: "healthcare", label: "医疗", is_custom: false, table_count: 0, total_rows: 0 },
+    { key: "telecom", label: "通信", is_custom: false, table_count: 0, total_rows: 0 },
   ]);
   const [domain, setDomain] = useState("finance");
   const [messages, setMessages] = useState<Message[]>([]);
@@ -175,6 +175,16 @@ function App() {
   const examples = EXAMPLES[domain] || [];
   const domainLabel = (d: DomainInfo) =>
     `${DOMAIN_ICONS[d.key] || "📂"} ${d.label}`;
+  const currentDomain = domains.find((d) => d.key === domain) || {
+    key: domain, label: domain, is_custom: true, table_count: 0, total_rows: 0,
+  };
+
+  /** 格式化大数字（1.34M） */
+  const formatRows = (n: number): string => {
+    if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(2)}M`;
+    if (n >= 1_000) return `${(n / 1_000).toFixed(1)}K`;
+    return String(n);
+  };
 
   return (
     <div className="app">
@@ -263,6 +273,60 @@ function App() {
             <div className="result-section">
               {reportError && <div className="upload-error">❌ {reportError}</div>}
               {modelError && <div className="upload-error">❌ {modelError}</div>}
+
+              {/* 数据域概览卡片 */}
+              <div className="overview-cards">
+                <div className="overview-card overview-main">
+                  <span className="overview-label">当前数据域</span>
+                  <span className="overview-value">{currentDomain.label}</span>
+                </div>
+                <div className="overview-card">
+                  <span className="overview-label">数据表</span>
+                  <span className="overview-value">{currentDomain.table_count} 张</span>
+                </div>
+                <div className="overview-card">
+                  <span className="overview-label">数据总量</span>
+                  <span className="overview-value">{formatRows(currentDomain.total_rows)} 行</span>
+                </div>
+                <div className="overview-card">
+                  <span className="overview-label">分析能力</span>
+                  <span className="overview-value">SQL + 报告 + 建模</span>
+                </div>
+              </div>
+
+              {/* 查询结果统计卡片 */}
+              {latestResult && (
+                <div className="result-stat-cards">
+                  <div className="stat-card">
+                    <span className="stat-icon">📊</span>
+                    <div className="stat-body">
+                      <span className="stat-label">结果行数</span>
+                      <span className="stat-value">{latestResult.rows.length.toLocaleString()}</span>
+                    </div>
+                  </div>
+                  <div className="stat-card">
+                    <span className="stat-icon">📋</span>
+                    <div className="stat-body">
+                      <span className="stat-label">字段数</span>
+                      <span className="stat-value">{latestResult.columns.length}</span>
+                    </div>
+                  </div>
+                  <div className="stat-card">
+                    <span className="stat-icon">📈</span>
+                    <div className="stat-body">
+                      <span className="stat-label">图表</span>
+                      <span className="stat-value">{latestResult.chart ? "已生成" : "无"}</span>
+                    </div>
+                  </div>
+                  <div className="stat-card">
+                    <span className="stat-icon">✅</span>
+                    <div className="stat-body">
+                      <span className="stat-label">状态</span>
+                      <span className="stat-value">查询成功</span>
+                    </div>
+                  </div>
+                </div>
+              )}
               {askResult && askResult.report && (
                 <div className="report-content smart-report">
                   <div className="report-header">

@@ -10,14 +10,15 @@ body {
 /* ── Layout ── */
 .app { display: flex; flex-direction: column; height: 100vh; }
 
+/* ── Header ── */
 .app-header {
-  background: #1a56db;
+  background: linear-gradient(135deg, #1a56db 0%, #2563eb 55%, #3b82f6 100%);
   color: #fff;
-  padding: 10px 24px;
+  padding: 12px 24px;
   display: flex;
   align-items: center;
   gap: 14px;
-  box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+  box-shadow: 0 2px 12px rgba(26, 86, 219, 0.25);
 }
 .app-header h1 { font-size: 19px; font-weight: 600; }
 .app-subtitle { font-size: 12px; opacity: 0.65; }
@@ -471,6 +472,42 @@ body {
   display: block; font-size: 14px; font-weight: 600; color: #334155;
 }
 .model-trend { margin-top: 8px; }
+
+/* ── Overview Cards ── */
+.overview-cards {
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px;
+  margin-bottom: 14px;
+}
+.overview-card {
+  background: #fff; border: 1px solid #e2e8f0; border-radius: 10px;
+  padding: 12px 14px; box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+}
+.overview-main {
+  background: linear-gradient(135deg, #eff6ff, #dbeafe);
+  border-color: #bfdbfe;
+}
+.overview-label {
+  display: block; font-size: 11px; color: #94a3b8; margin-bottom: 4px;
+}
+.overview-value {
+  display: block; font-size: 16px; font-weight: 700; color: #1e293b;
+}
+.overview-main .overview-value { color: #1d4ed8; }
+
+/* ── Result Stat Cards ── */
+.result-stat-cards {
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px;
+  margin-bottom: 14px;
+}
+.stat-card {
+  display: flex; align-items: center; gap: 10px;
+  background: #fff; border: 1px solid #e2e8f0; border-radius: 10px;
+  padding: 10px 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+}
+.stat-icon { font-size: 20px; }
+.stat-body { display: flex; flex-direction: column; }
+.stat-label { font-size: 11px; color: #94a3b8; }
+.stat-value { font-size: 15px; font-weight: 700; color: #1e293b; }
 
 /* ── Smart Toggle ── */
 .smart-toggle-bar {
