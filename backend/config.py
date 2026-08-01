@@ -17,11 +17,34 @@ class Config:
         "DEEPSEEK_BASE_URL", "https://api.deepseek.com"
     )
 
-    # 数据库 — 路径相对于项目根目录（backend/../）
-    DB_PATH: str = os.getenv(
-        "DB_PATH",
-        str(Path(__file__).parent.parent / "backend" / "data" / "sample.db"),
+    # 数据库 — 每个域一个独立 SQLite 文件
+    DB_DIR: str = os.getenv(
+        "DB_DIR",
+        str(Path(__file__).parent / "data"),
     )
+    # 默认域数据库（兼容旧代码）
+    DEFAULT_DB: str = "finance.db"
+
+    @classmethod
+    def get_db_path(cls, domain: str = "") -> str:
+        """获取域的数据库文件路径"""
+        if not domain:
+            domain = cls.DEFAULT_DOMAIN
+        db_dir = Path(cls.DB_DIR)
+        db_dir.mkdir(parents=True, exist_ok=True)
+        # 内置域映射
+        builtin = {
+            "finance": "finance.db",
+            "healthcare": "healthcare.db",
+            "telecom": "telecom.db",
+        }
+        filename = builtin.get(domain, f"{domain}.db")
+        return str(db_dir / filename)
+
+    # 兼容旧代码的 DB_PATH 属性
+    @property
+    def DB_PATH(self) -> str:
+        return self.get_db_path()
 
     # 安全
     SQL_TIMEOUT_SECONDS: int = 30

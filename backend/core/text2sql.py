@@ -19,11 +19,13 @@ SYSTEM_PROMPT = """你是一个 SQL 专家。根据用户问题和提供的表�
 规则：
 1. 只输出 SQL 语句，不要解释，不要 Markdown 代码块标记
 2. 只生成 SELECT 语句，且必须包含完整的 FROM 子句
-3. 必须使用下方提供的完整表名（含前缀，如 finance_clients），禁止省略前缀或自行编造表名
+3. 必须使用下方提供的表名，禁止自行编造表名
 4. 字段名必须与提供的完全一致，禁止使用同义词替换（如不能用 customer_type 代替 client_type）
 5. 如果用户问题中提到的字段不存在，选择最相近的字段
 6. 如果用户没有指定时间范围，不要自行添加
-7. 使用聚合函数（COUNT/SUM/AVG 等）且 SELECT 中有非聚合列时，必须加 GROUP BY"""
+7. 使用聚合函数（COUNT/SUM/AVG 等）且 SELECT 中有非聚合列时，必须加 GROUP BY
+8. 只 SELECT 问题中明确提到的字段，不要 SELECT * 或返回多余列
+9. WHERE 条件要精准匹配用户意图，不要添加多余的过滤条件"""
 
 
 def build_table_context(domain: str = "finance") -> str:

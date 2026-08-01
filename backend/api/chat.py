@@ -61,7 +61,7 @@ async def chat(req: ChatRequest):
     sql = result["sql"]
 
     # Step 2: 安全校验 S1→S2→S3（失败时反馈给 LLM 修正，最多重试 MAX_FIX_RETRIES 次）
-    ok, err_msg = validate_sql(sql)
+    ok, err_msg = validate_sql(sql, domain=req.domain)
     fix_history: list[dict] = []  # 修正历史：让 LLM 知道之前试过什么
     fix_attempts = 0
     while not ok and fix_attempts < MAX_FIX_RETRIES:
@@ -76,7 +76,7 @@ async def chat(req: ChatRequest):
         # 记录本次尝试到历史中
         fix_history.append({"sql": sql, "error": err_msg})
         sql = fix_result["sql"]
-        ok, err_msg = validate_sql(sql)
+        ok, err_msg = validate_sql(sql, domain=req.domain)
 
     if not ok:
         return ChatResponse(
@@ -88,7 +88,7 @@ async def chat(req: ChatRequest):
 
     # Step 3: 执行查询
     try:
-        query_result = execute_query(sql)
+        query_result = execute_query(sql, domain=req.domain)
         chart = infer_chart_type(query_result["columns"], query_result["rows"])
         return ChatResponse(
             sql=sql,

@@ -70,7 +70,7 @@ def s2_sqlparse_check(sql: str) -> Tuple[bool, str]:
         return False, f"SQL 语法解析失败: {str(e)}"
 
 
-def s3_dry_run(sql: str) -> Tuple[bool, str]:
+def s3_dry_run(sql: str, domain: str = "") -> Tuple[bool, str]:
     """
     S3: dry-run — 用 EXPLAIN 验证 SQL 执行可行性
 
@@ -80,10 +80,11 @@ def s3_dry_run(sql: str) -> Tuple[bool, str]:
     from pathlib import Path
     import sys
     sys.path.insert(0, str(Path(__file__).parent.parent))
-    from config import config
+    from config import Config
 
     try:
-        conn = sqlite3.connect(f"file:{config.DB_PATH}?mode=ro", uri=True)
+        db_path = Config.get_db_path(domain)
+        conn = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True)
         # 避免重复嵌套 EXPLAIN
         dry_sql = sql if sql.strip().upper().startswith("EXPLAIN") else f"EXPLAIN {sql}"
         conn.execute(dry_sql)
@@ -93,7 +94,7 @@ def s3_dry_run(sql: str) -> Tuple[bool, str]:
         return False, f"SQL 执行校验失败: {str(e)}"
 
 
-def validate_sql(sql: str) -> Tuple[bool, str]:
+def validate_sql(sql: str, domain: str = "") -> Tuple[bool, str]:
     """
     完整的安全校验链 S1 → S2 → S3
 
@@ -110,7 +111,7 @@ def validate_sql(sql: str) -> Tuple[bool, str]:
         return False, f"[S2] {err}"
 
     # S3
-    ok, err = s3_dry_run(sql)
+    ok, err = s3_dry_run(sql, domain)
     if not ok:
         return False, f"[S3] {err}"
 
