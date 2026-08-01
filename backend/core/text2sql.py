@@ -32,6 +32,10 @@ SYSTEM_PROMPT = """你是一个 SQL 专家。根据用户问题和提供的表�
 # 中文表结构元数据缓存
 _schema_cn_cache: dict | None = None
 
+# 表数量超过该阈值时启用关键词表检索（只选 Top-K 表进 Prompt）
+TABLE_SELECT_THRESHOLD = 10
+TABLE_SELECT_TOP_K = 5
+
 
 def _load_schema_cn() -> dict:
     """加载中文表结构元数据（表名/列名/注释）"""
@@ -47,9 +51,85 @@ def _load_schema_cn() -> dict:
     return _schema_cn_cache
 
 
-def build_table_context(domain: str = "finance") -> str:
-    """构建表结构上下文文本（含中文表名/列名/注释）"""
+def _build_table_description(table_name: str, schema: dict, cn_meta: dict) -> str:
+    """构建表的检索描述文本（英文名 + 中文名 + 描述 + 列中文名/注释）"""
+    parts = [table_name]
+    if cn_meta.get("table_cn"):
+        parts.append(cn_meta["table_cn"])
+    if cn_meta.get("description"):
+        parts.append(cn_meta["description"])
+    for c in schema["columns"]:
+        col_meta = cn_meta.get("columns", {}).get(c["name"], {})
+        parts.append(c["name"])
+        if col_meta.get("cn"):
+            parts.append(col_meta["cn"])
+        if col_meta.get("comment"):
+            parts.append(col_meta["comment"])
+    return " ".join(parts)
+
+
+def _char_bigrams(text: str) -> set[str]:
+    """中文 2-gram 提取（无需分词库）"""
+    cn_chars = re.findall(r"[\u4e00-\u9fff]+", text)
+    grams = set()
+    for chunk in cn_chars:
+        for i in range(len(chunk) - 1):
+            grams.add(chunk[i:i + 2])
+    return grams
+
+
+def select_relevant_tables(question: str, schemas: list[dict], top_k: int = TABLE_SELECT_TOP_K) -> list[dict]:
+    """
+    关键词表检索：从候选表中选择与问题最相关的表
+
+    策略：
+    - 表少（≤ TABLE_SELECT_THRESHOLD）→ 全部返回（当前场景）
+    - 表多 → 按 中文2gram + 英文token 相似度打分，返回 Top-K
+    """
+    if len(schemas) <= TABLE_SELECT_THRESHOLD:
+        return schemas
+
+    cn_meta = _load_schema_cn()
+    q_bigrams = _char_bigrams(question)
+    # 问题中的英文 token（如 client、sales）
+    q_tokens = set(re.findall(r"[a-zA-Z_]+", question.lower()))
+
+    scored = []
+    for schema in schemas:
+        table_name = schema["table_name"]
+        domain = ""
+        # 从表名反推域（用于查元数据）— 简化：遍历所有域元数据找匹配
+        meta = {}
+        for _domain, tables in cn_meta.items():
+            if table_name in tables:
+                meta = tables[table_name]
+                break
+
+        desc = _build_table_description(table_name, schema, meta)
+        desc_bigrams = _char_bigrams(desc)
+        desc_tokens = set(re.findall(r"[a-zA-Z_]+", desc.lower()))
+
+        score = 0
+        score += len(q_bigrams & desc_bigrams)  # 中文 2gram 命中数
+        score += len(q_tokens & desc_tokens) * 2  # 英文 token 命中（权重更高）
+        scored.append((score, schema))
+
+    scored.sort(key=lambda x: -x[0])
+    return [s for _, s in scored[:top_k]]
+
+
+def build_table_context(domain: str = "finance", question: str = "") -> str:
+    """构建表结构上下文文本（含中文表名/列名/注释）
+
+    Args:
+        domain: 数据域
+        question: 用户问题（表多时用于关键词检索选表）
+    """
     schemas = get_table_schemas(domain)
+    # 表多时只保留最相关的 Top-K 张表
+    if question.strip():
+        schemas = select_relevant_tables(question, schemas)
+
     cn_meta = _load_schema_cn().get(domain, {})
 
     parts = []
@@ -175,7 +255,7 @@ async def generate_sql(question: str, domain: str = "finance", max_retries: int 
 
     Returns: {"sql": str, "error": str | None}
     """
-    table_context = build_table_context(domain)
+    table_context = build_table_context(domain, question)
 
     user_prompt = f"""{table_context}
 
@@ -239,7 +319,7 @@ async def fix_sql(
 
     Returns: {"sql": str, "error": str | None}
     """
-    table_context = build_table_context(domain)
+    table_context = build_table_context(domain, question)
 
     # 构建修正历史上下文
     history_text = ""

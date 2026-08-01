@@ -3,14 +3,14 @@
     "total": 4,
     "passed_exec": 4,
     "failed_exec": 0,
-    "sample_match": 2,
+    "sample_match": 3,
     "sample_total": 4
   },
   "results": [
     {
       "id": 1,
       "problem": "查下咱医院有多少个科室？，请输出对应SQL语句",
-      "sql": "SELECT COUNT(*) FROM departments_wards WHERE type = '临床科室'",
+      "sql": "SELECT COUNT(*) FROM departments_wards",
       "executable": true,
       "exec_error": null,
       "sample_match": false
