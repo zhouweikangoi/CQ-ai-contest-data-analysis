@@ -1,0 +1,310 @@
+"""
+非结构化数据问答引擎
+
+三种任务：
+- table_query: 表格内容理解（500 题，小表）
+- multi_step: 大数据集多步分析（48 题，大表用 SQL 路线）
+- domain_ops: 表格算术计算（239 题，小表）
+
+策略：
+- 小表（< 12K 字符）→ 直接把表格文本给 LLM 推理
+- 大表（≥ 12K 字符）→ 转为 SQLite，LLM 生成 SQL → 执行 → LLM 转最终答案
+"""
+import json
+import re
+import sqlite3
+import tempfile
+from pathlib import Path
+import sys
+
+import pandas as pd
+
+sys.path.insert(0, str(Path(__file__).parent.parent))
+
+from core.llm import call_deepseek
+from core.db import get_connection
+from config import Config
+
+# 非结构化数据目录（不在 git 中）
+DATA_DIR = Path(r"E:\吴组\题一数据\非结构化数据")
+
+# 任务 → (数据文件, 题目文件)
+TASK_FILES = {
+    "table_query": ("Table_Query-数据.md", "Table_Query_task.json"),
+    "multi_step": ("Multi-step_Retrieval-数据.md", "Multi-step_Retrieval_task.json"),
+    "domain_ops": ("Table_Domain-specific_Operations-数据.md", "Table_Domain-specific_Operations_task.json"),
+}
+
+# 大表阈值：超过则走 SQL 路线
+LARGE_TABLE_THRESHOLD = 12_000
+
+# 内存缓存：{task: {qid: table_text}}
+_CACHE: dict[str, dict[str, str]] = {}
+
+
+# ─── 数据加载 ─────────────────────────────────────────────────
+
+def _load_data_file(task: str) -> dict[str, str]:
+    """解析数据文件 → {question_id: 表格原始文本}"""
+    if task in _CACHE:
+        return _CACHE[task]
+
+    data_file, _ = TASK_FILES[task]
+    path = DATA_DIR / data_file
+    with open(path, "r", encoding="utf-8") as f:
+        content = f.read()
+
+    # 按 === id === 分割
+    sections = re.split(r"=== (\w+) ===", content)
+    result = {}
+    for i in range(1, len(sections), 2):
+        qid = sections[i]
+        body = sections[i + 1].strip()
+        result[qid] = body
+
+    _CACHE[task] = result
+    return result
+
+
+def load_task_questions(task: str) -> list[dict]:
+    """加载题目列表 [{id, question, answer}]"""
+    _, task_file = TASK_FILES[task]
+    path = DATA_DIR / task_file
+    with open(path, "r", encoding="utf-8") as f:
+        return json.load(f)
+
+
+def get_table_text(task: str, qid: str) -> str:
+    """获取指定题目的表格文本"""
+    return _load_data_file(task).get(qid, "")
+
+
+# ─── 表格解析 ─────────────────────────────────────────────────
+
+def parse_table(text: str) -> pd.DataFrame:
+    """
+    解析 markdown/HTML 表格为 DataFrame
+
+    Args:
+        text: 表格原始文本（含 ```markdown 或 ```html 围栏）
+
+    Returns: DataFrame
+    """
+    # 去掉围栏
+    text = re.sub(r"^```\w*\s*$", "", text, flags=re.MULTILINE).strip()
+
+    # 尝试 HTML
+    if "<table" in text.lower():
+        try:
+            dfs = pd.read_html(text)
+            if dfs:
+                df = dfs[0]
+                # 处理多级表头（两行表头的情况）
+                if isinstance(df.columns, pd.MultiIndex):
+                    df.columns = ["_".join(str(c) for c in col if str(c) != "nan") for col in df.columns]
+                return df
+        except Exception:
+            pass
+
+    # Markdown 表格：管道分隔
+    lines = [l for l in text.splitlines() if l.strip()]
+    # 去掉分隔行（|:---|:---|）
+    data_lines = [l for l in lines if not re.match(r"^\s*\|?[\s:|-]+\|?\s*$", l) or "---" not in l]
+
+    def split_row(line: str) -> list[str]:
+        """拆分管道行，保留空单元格（双管道 = 空表头）"""
+        cells = line.split("|")
+        if cells and cells[0] == "":
+            cells = cells[1:]
+        if cells and cells[-1] == "":
+            cells = cells[:-1]
+        return [c.strip() for c in cells]
+
+    if not data_lines:
+        return pd.DataFrame()
+
+    headers = split_row(data_lines[0])
+    # 空表头补名
+    for i, h in enumerate(headers):
+        if not h:
+            headers[i] = f"col_{i}"
+
+    rows = []
+    for line in data_lines[1:]:
+        cells = split_row(line)
+        if len(cells) < len(headers):
+            cells += [""] * (len(headers) - len(cells))
+        rows.append(cells[: len(headers)])
+
+    return pd.DataFrame(rows, columns=headers)
+
+
+def _table_to_sqlite(df: pd.DataFrame, table_name: str) -> str:
+    """将 DataFrame 写入临时 SQLite 数据库，返回 db 路径"""
+    fd, db_path = tempfile.mkstemp(suffix=".db")
+    import os
+    os.close(fd)
+    conn = sqlite3.connect(db_path)
+    try:
+        # 尝试数值类型转换
+        for col in df.columns:
+            df[col] = pd.to_numeric(df[col], errors="ignore")
+        df.to_sql(table_name, conn, index=False, if_exists="replace")
+    finally:
+        conn.close()
+    return db_path
+
+
+# ─── Prompt 构建 ──────────────────────────────────────────────
+
+_SMALL_SYSTEM = """你是一个数据分析专家。根据提供的表格内容和问题，直接推理出答案。
+规则：
+1. 只输出最终答案，不要解释过程
+2. 答案格式：数字直接输出（如 2369.4），百分比带 %（如 -2.86%），名称直接输出
+3. 如果表格中没有答案，输出：无法确定
+4. 注意：问题可能要求基于表格数据进行计算。例如"假设某因素未发生时的值"：
+   - 先找到基准值（如 2016 net revenue = 2438.4）
+   - 再找到该因素的影响值（如 retail electric price = 69.0）
+   - 反事实值 = 基准值 - 该因素影响值（如 2438.4 - 69.0 = 2369.4）
+5. 表格中形如 "-6.5 ( 6.5 )" 表示负值 -6.5，括号内是绝对值
+6. 表格中的 "$\u00202408.8" 等格式表示数值 2408.8，计算时忽略货币符号"""
+
+_LARGE_SYSTEM = """你是一个数据分析专家。根据提供的表名、表结构和示例数据，生成 SQLite 查询语句来回答问题。
+规则：
+1. 只输出 SQL 语句，不要解释
+2. 只生成 SELECT 语句
+3. 必须使用提供的表名（如 t），禁止自行编造表名
+4. 使用表格提供的列名
+5. 聚合计算（求和、均值、百分比变化等）用 SQL 完成
+6. 注意：数值列可能需要类型转换（如 CAST(col AS REAL)）"""
+
+_ANSWER_SYSTEM = """你是一个数据分析专家。根据查询结果回答原始问题。
+规则：
+1. 只输出最终答案，不要解释过程
+2. 数字直接输出（如 2369.4），百分比带 %（如 -2.86%），名称直接输出
+3. 需要计算时（如百分比变化），根据查询结果自行计算"""
+
+
+def _build_schema_prompt(df: pd.DataFrame, table_name: str = "t") -> str:
+    """构建表结构描述 + 示例数据"""
+    cols_desc = []
+    for col in df.columns:
+        dtype = "数值" if pd.api.types.is_numeric_dtype(df[col]) else "文本"
+        cols_desc.append(f"  {col} ({dtype})")
+    schema = "列:\n" + "\n".join(cols_desc)
+
+    samples = df.head(10).to_string()
+    return f"表名: {table_name}（SQL 中必须使用该表名）\n表结构:\n{schema}\n\n示例数据(前10行):\n{samples}"
+
+
+# ─── 小表直接推理 ─────────────────────────────────────────────
+
+async def _answer_small(question: str, table_text: str) -> dict:
+    """小表：直接给 LLM 推理"""
+    messages = [
+        {"role": "system", "content": _SMALL_SYSTEM},
+        {"role": "user", "content": f"表格:\n{table_text}\n\n问题: {question}\n答案:"},
+    ]
+    try:
+        answer = await call_deepseek(messages, temperature=0.1, max_tokens=256)
+        return {"answer": answer.strip(), "route": "direct", "error": None}
+    except Exception as e:
+        return {"answer": "", "route": "direct", "error": f"LLM 调用失败: {str(e)}"}
+
+
+# ─── 大表 SQL 路线 ────────────────────────────────────────────
+
+async def _answer_large(question: str, df: pd.DataFrame) -> dict:
+    """大表：转 SQLite → LLM 生成 SQL → 执行 → LLM 转答案"""
+    table_name = "t"
+    db_path = _table_to_sqlite(df, table_name)
+    schema_prompt = _build_schema_prompt(df)
+
+    try:
+        # Step 1: 生成 SQL
+        messages = [
+            {"role": "system", "content": _LARGE_SYSTEM},
+            {"role": "user", "content": f"{schema_prompt}\n\n问题: {question}\nSQL:"},
+        ]
+        raw_sql = await call_deepseek(messages, temperature=0.1, max_tokens=1024)
+        sql = _extract_sql(raw_sql)
+        if not sql:
+            return {"answer": "", "route": "sql", "error": "LLM 未生成有效 SQL"}
+
+        # Step 2: 执行 SQL
+        conn = sqlite3.connect(db_path)
+        try:
+            cursor = conn.execute(sql)
+            columns = [d[0] for d in cursor.description] if cursor.description else []
+            rows = cursor.fetchall()
+        finally:
+            conn.close()
+
+        if not columns:
+            return {"answer": "", "route": "sql", "error": "SQL 无返回结果"}
+
+        result_str = f"列: {columns}\n" + "\n".join(str(r) for r in rows[:50])
+
+        # Step 3: LLM 转最终答案
+        messages = [
+            {"role": "system", "content": _ANSWER_SYSTEM},
+            {"role": "user", "content": f"原始问题: {question}\n\n查询结果:\n{result_str}\n\n最终答案:"},
+        ]
+        answer = await call_deepseek(messages, temperature=0.1, max_tokens=256)
+        return {
+            "answer": answer.strip(),
+            "route": "sql",
+            "sql": sql,
+            "result_rows": len(rows),
+            "error": None,
+        }
+    except Exception as e:
+        return {"answer": "", "route": "sql", "error": f"分析失败: {str(e)}"}
+    finally:
+        import os
+        if os.path.exists(db_path):
+            os.remove(db_path)
+
+
+def _extract_sql(text: str) -> str:
+    """从 LLM 输出提取 SQL"""
+    text = text.strip()
+    # 代码块
+    m = re.search(r"```(?:sql)?\s*(.*?)```", text, re.DOTALL)
+    if m:
+        return m.group(1).strip().rstrip(";")
+    # 直接以 SELECT 开头
+    if text.upper().startswith("SELECT"):
+        return text.rstrip(";")
+    return ""
+
+
+# ─── 主入口 ───────────────────────────────────────────────────
+
+async def answer_question(task: str, qid: str, question: str) -> dict:
+    """
+    回答非结构化数据问题
+
+    Args:
+        task: table_query / multi_step / domain_ops
+        qid: 题目 ID
+        question: 问题文本
+
+    Returns: {"answer", "route", "sql", "error"}
+    """
+    table_text = get_table_text(task, qid)
+    if not table_text:
+        return {"answer": "", "route": "", "error": f"未找到题目 {qid} 的表格数据"}
+
+    # 小表 → 直接推理
+    if len(table_text) < LARGE_TABLE_THRESHOLD:
+        return await _answer_small(question, table_text)
+
+    # 大表 → SQL 路线
+    try:
+        df = parse_table(table_text)
+        if df.empty:
+            return {"answer": "", "route": "sql", "error": "表格解析失败"}
+        return await _answer_large(question, df)
+    except Exception as e:
+        return {"answer": "", "route": "sql", "error": f"表格解析失败: {str(e)}"}

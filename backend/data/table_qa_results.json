@@ -1,0 +1,632 @@
+{
+ "table_query": {
+  "2646e8725e97437": {
+   "question": "第一行和第一列标记数据编码的起点。表格中哪一列被称为“谓词”？",
+   "answer": "谓词",
+   "route": "direct",
+   "sql": "",
+   "result_rows": 0,
+   "error": null
+  },
+  "03b8923724cf4b9": {
+   "question": "表格中第1列的列名是什么？",
+   "answer": "date",
+   "route": "direct",
+   "sql": "",
+   "result_rows": 0,
+   "error": null
+  },
+  "568c42da699d482": {
+   "question": "数据从第一行和第一列开始编码。表中第2列的列名是什么？",
+   "answer": "Men's",
+   "route": "direct",
+   "sql": "",
+   "result_rows": 0,
+   "error": null
+  },
+  "ca815c183b554ce": {
+   "question": "表格中第1列的名称是什么？",
+   "answer": "Year",
+   "route": "direct",
+   "sql": "",
+   "result_rows": 0,
+   "error": null
+  },
+  "5b8609f2df8a438": {
+   "question": "默认情况下，数据不包含行名称，而数据的第一列指的是完整表格的第一列。表中第1列的列名是什么？",
+   "answer": "无法确定",
+   "route": "direct",
+   "sql": "",
+   "result_rows": 0,
+   "error": null
+  },
+  "d7f4b0cf255f4bb": {
+   "question": "在表格中，哪一列被称为“subject”？",
+   "answer": "subject",
+   "route": "direct",
+   "sql": "",
+   "result_rows": 0,
+   "error": null
+  },
+  "7faf76678d01414": {
+   "question": "在表格中，第2列的列名是什么？",
+   "answer": "Number of cases",
+   "route": "direct",
+   "sql": "",
+   "result_rows": 0,
+   "error": null
+  },
+  "ea840cfff3334e7": {
+   "question": "数据默认没有行名称，而第一列是完整表格的第一列。在该表中，哪一列的名称为“subject”？",
+   "answer": "subject",
+   "route": "direct",
+   "sql": "",
+   "result_rows": 0,
+   "error": null
+  },
+  "826b037b074c425": {
+   "question": "数据默认没有行名称，而第一列是完整表格的第一列。在表格中哪一列的名称为“0”？",
+   "answer": "无法确定",
+   "route": "direct",
+   "sql": "",
+   "result_rows": 0,
+   "error": null
+  },
+  "74f732381e26484": {
+   "question": "表中第1列的列名是什么？",
+   "answer": "subject",
+   "route": "direct",
+   "sql": "",
+   "result_rows": 0,
+   "error": null
+  },
+  "55413886946d45a": {
+   "question": "表格中哪一列被称为“主题”？",
+   "answer": "subject",
+   "route": "direct",
+   "sql": "",
+   "result_rows": 0,
+   "error": null
+  },
+  "ed28397c2f024cb": {
+   "question": "数据默认没有行名称，而第一列是完整表格的第一列。在该表中，哪一列的名称为“谓词”？",
+   "answer": "无法确定",
+   "route": "direct",
+   "sql": "",
+   "result_rows": 0,
+   "error": null
+  },
+  "773e155de688480": {
+   "question": "表中的第1列的列名是什么？",
+   "answer": "subject",
+   "route": "direct",
+   "sql": "",
+   "result_rows": 0,
+   "error": null
+  },
+  "40b669417ee34ca": {
+   "question": "表格中哪一列被称为“心理健康问题占比”？",
+   "answer": "Share of mental health issues",
+   "route": "direct",
+   "sql": "",
+   "result_rows": 0,
+   "error": null
+  },
+  "6bae529a8c79401": {
+   "question": "在表格中，第1列的列名是什么？",
+   "answer": "subject",
+   "route": "direct",
+   "sql": "",
+   "result_rows": 0,
+   "error": null
+  },
+  "c1a7b7b231f94eb": {
+   "question": "表格中哪一列被称为“行业”？",
+   "answer": "无法确定",
+   "route": "direct",
+   "sql": "",
+   "result_rows": 0,
+   "error": null
+  },
+  "609061cabd61494": {
+   "question": "表格中哪一列被称为“美国”？",
+   "answer": "U.S.",
+   "route": "direct",
+   "sql": "",
+   "result_rows": 0,
+   "error": null
+  },
+  "87df6f2c484346c": {
+   "question": "表格中第2列的列名是什么？",
+   "answer": "无法确定",
+   "route": "direct",
+   "sql": "",
+   "result_rows": 0,
+   "error": null
+  },
+  "d0eea8a35e56481": {
+   "question": "第一行和第一列标记了数据编码的起点。表格中哪一列被称为“1”？",
+   "answer": "1",
+   "route": "direct",
+   "sql": "",
+   "result_rows": 0,
+   "error": null
+  },
+  "b55b5b48856f41e": {
+   "question": "该表中名为“subject”的列是什么？",
+   "answer": "无法确定",
+   "route": "direct",
+   "sql": "",
+   "result_rows": 0,
+   "error": null
+  },
+  "ee50ebf18f8348c": {
+   "question": "表格中哪一列被称为“0”？",
+   "answer": "0",
+   "route": "direct",
+   "sql": "",
+   "result_rows": 0,
+   "error": null
+  },
+  "de8912bf7a62469": {
+   "question": "默认情况下，数据不包括行名称，而数据的第一列指的是完整表格的第一列。表格中名为“subject”的列是什么？",
+   "answer": "无法确定",
+   "route": "direct",
+   "sql": "",
+   "result_rows": 0,
+   "error": null
+  },
+  "01ec107ef9a3489": {
+   "question": "在表格中，第2列的列名是什么？",
+   "answer": "predicate",
+   "route": "direct",
+   "sql": "",
+   "result_rows": 0,
+   "error": null
+  },
+  "35002a3d463f499": {
+   "question": "表中第2列的列名是什么？",
+   "answer": "无法确定",
+   "route": "direct",
+   "sql": "",
+   "result_rows": 0,
+   "error": null
+  },
+  "8a02cc6416494a6": {
+   "question": "表格中第2列的列名是什么？",
+   "answer": "predicate",
+   "route": "direct",
+   "sql": "",
+   "result_rows": 0,
+   "error": null
+  },
+  "9e260e19ddae4e6": {
+   "question": "数据从第一行和第一列开始编码。表中的第2列叫什么名字？",
+   "answer": "Date",
+   "route": "direct",
+   "sql": "",
+   "result_rows": 0,
+   "error": null
+  },
+  "64ef62c1bf3a472": {
+   "question": "表格中第6列的列名是什么？",
+   "answer": "1910",
+   "route": "direct",
+   "sql": "",
+   "result_rows": 0,
+   "error": null
+  },
+  "121184236af6490": {
+   "question": "表格中的哪一列被称为“峰值下游流量的百分比”？",
+   "answer": "Percentage of peak downstream traffic",
+   "route": "direct",
+   "sql": "",
+   "result_rows": 0,
+   "error": null
+  },
+  "7d25fa2db3b24f3": {
+   "question": "数据默认没有行名称，而第一列是完整表格的第一列。表格中哪一列被称为“电子商务平台”？",
+   "answer": "电子商务平台",
+   "route": "direct",
+   "sql": "",
+   "result_rows": 0,
+   "error": null
+  },
+  "90daf81374d9469": {
+   "question": "数据从第一行和第一列开始编码。在表格中，哪一列的名称是“1”？",
+   "answer": "无法确定",
+   "route": "direct",
+   "sql": "",
+   "result_rows": 0,
+   "error": null
+  },
+  "de1d12197b104d6": {
+   "question": "在表格中，哪一列的名称是“1”？",
+   "answer": "无法确定",
+   "route": "direct",
+   "sql": "",
+   "result_rows": 0,
+   "error": null
+  },
+  "83c73d428f03455": {
+   "question": "默认情况下，数据不包含行名称，而数据的第一列指的是完整表格的第一列。表格中哪一列被称为“日期”？ ",
+   "answer": "日期",
+   "route": "direct",
+   "sql": "",
+   "result_rows": 0,
+   "error": null
+  },
+  "e109823b6591433": {
+   "question": "在表格中哪一列名为“对象”？",
+   "answer": "无法确定",
+   "route": "direct",
+   "sql": "",
+   "result_rows": 0,
+   "error": null
+  },
+  "f57a4935e81e474": {
+   "question": "数据默认没有行名称，而第一列是完整表格的第一列。表中的第1列的列名是什么？",
+   "answer": "无法确定",
+   "route": "direct",
+   "sql": "",
+   "result_rows": 0,
+   "error": null
+  },
+  "3997cba2d65540d": {
+   "question": "表格中第1列的名称是什么？",
+   "answer": "无法确定",
+   "route": "direct",
+   "sql": "",
+   "result_rows": 0,
+   "error": null
+  },
+  "22a539c8e6b149c": {
+   "question": "表格中第2列的列名是什么？",
+   "answer": "OT",
+   "route": "direct",
+   "sql": "",
+   "result_rows": 0,
+   "error": null
+  },
+  "16ae73404beb4ce": {
+   "question": "数据从第一行和第一列开始编码。表格中第3列的名称是什么？",
+   "answer": "Past three months",
+   "route": "direct",
+   "sql": "",
+   "result_rows": 0,
+   "error": null
+  },
+  "609c13f59203402": {
+   "question": "默认情况下，数据不包含行名称，而数据的第一列指的是完整表格的第一列。在表中哪一列被称为“Result”？ ",
+   "answer": "Won",
+   "route": "direct",
+   "sql": "",
+   "result_rows": 0,
+   "error": null
+  },
+  "06eec21a42054dc": {
+   "question": "表格中第五列的名称是什么？",
+   "answer": "Women 's competition",
+   "route": "direct",
+   "sql": "",
+   "result_rows": 0,
+   "error": null
+  },
+  "94aa46f0a9c9422": {
+   "question": "数据从第一行和第一列开始编码，表格中哪一列被称为“响应”？",
+   "answer": "无法确定",
+   "route": "direct",
+   "sql": "",
+   "result_rows": 0,
+   "error": null
+  },
+  "d8108ad9b4a043f": {
+   "question": "第一行和第一列标志着数据编码的起点。表格中第一列的名称是什么？",
+   "answer": "无法确定",
+   "route": "direct",
+   "sql": "",
+   "result_rows": 0,
+   "error": null
+  },
+  "e6bcbe94b5bb488": {
+   "question": "数据默认没有行名称，而第一列是完整表格的第一列。在表格中，哪一列的名称为“日期”？",
+   "answer": "无法确定",
+   "route": "direct",
+   "sql": "",
+   "result_rows": 0,
+   "error": null
+  },
+  "358f30e7fbd743b": {
+   "question": "数据从第一行和第一列开始编码。表格中第2列的列名是什么？",
+   "answer": "无法确定",
+   "route": "direct",
+   "sql": "",
+   "result_rows": 0,
+   "error": null
+  },
+  "018340a0f09a466": {
+   "question": "表格中第1列的名称是什么？",
+   "answer": "无法确定",
+   "route": "direct",
+   "sql": "",
+   "result_rows": 0,
+   "error": null
+  },
+  "30e7c2e0745442f": {
+   "question": "表格中第四列的列名是什么？",
+   "answer": "Cured",
+   "route": "direct",
+   "sql": "",
+   "result_rows": 0,
+   "error": null
+  },
+  "f4acf584b5eb407": {
+   "question": "在表格中，哪一列被称为“主题”？",
+   "answer": "subject",
+   "route": "direct",
+   "sql": "",
+   "result_rows": 0,
+   "error": null
+  },
+  "71b4d675ea0c47c": {
+   "question": "表格中名为“Role”的列是什么？",
+   "answer": "无法确定",
+   "route": "direct",
+   "sql": "",
+   "result_rows": 0,
+   "error": null
+  },
+  "2bb8be3e8a3248c": {
+   "question": "数据从第一行和第一列开始编码。表格中名为“1”的列是什么？",
+   "answer": "无法确定",
+   "route": "direct",
+   "sql": "",
+   "result_rows": 0,
+   "error": null
+  },
+  "13cd787de90d414": {
+   "question": "默认情况下，数据不包括行名称，而数据的第一列指的是完整表格的第一列。表格中第2列的名称是什么？",
+   "answer": "Winner",
+   "route": "direct",
+   "sql": "",
+   "result_rows": 0,
+   "error": null
+  },
+  "5317897c80b041b": {
+   "question": "数据从第一行和第一列开始编码。表格中哪一列被称为“1”？",
+   "answer": "无法确定",
+   "route": "direct",
+   "sql": "",
+   "result_rows": 0,
+   "error": null
+  },
+  "0e92a63bd47f48a": {
+   "question": "数据从第一行和第一列开始编码，表格中哪一列的名称是“OT”？",
+   "answer": "OT",
+   "route": "direct",
+   "sql": "",
+   "result_rows": 0,
+   "error": null
+  },
+  "ea25de425190415": {
+   "question": "在表格中，第三列的列名是什么？",
+   "answer": "Season",
+   "route": "direct",
+   "sql": "",
+   "result_rows": 0,
+   "error": null
+  },
+  "01864b3d0c844b6": {
+   "question": "数据从第一行和第一列开始进行编码。表格中哪一列被称为“对象”？",
+   "answer": "对象",
+   "route": "direct",
+   "sql": "",
+   "result_rows": 0,
+   "error": null
+  },
+  "78dbe02120c5457": {
+   "question": "在表格中，第2列的列名是什么？",
+   "answer": "无法确定",
+   "route": "direct",
+   "sql": "",
+   "result_rows": 0,
+   "error": null
+  },
+  "8dc28b1880c24e4": {
+   "question": "在表格中，哪一列被称为“object”？",
+   "answer": "object",
+   "route": "direct",
+   "sql": "",
+   "result_rows": 0,
+   "error": null
+  },
+  "40c193e3cd42401": {
+   "question": "数据从第一行和第一列开始编码。表格中第1列的列名是什么？",
+   "answer": "无法确定",
+   "route": "direct",
+   "sql": "",
+   "result_rows": 0,
+   "error": null
+  },
+  "fc35a8776f54479": {
+   "question": "表中的第1列的列名是什么？",
+   "answer": "Year",
+   "route": "direct",
+   "sql": "",
+   "result_rows": 0,
+   "error": null
+  },
+  "25fde59ad26349c": {
+   "question": "数据默认没有行名称，而第一列是完整表格的第一列。表中第1列的列名是什么？",
+   "answer": "无法确定",
+   "route": "direct",
+   "sql": "",
+   "result_rows": 0,
+   "error": null
+  },
+  "b1220b9b10b745f": {
+   "question": "表格中名为“1”的列是第几列？",
+   "answer": "无法确定",
+   "route": "direct",
+   "sql": "",
+   "result_rows": 0,
+   "error": null
+  },
+  "3d24a6f870014d0": {
+   "question": "在表格中，哪一列被称为“响应”？",
+   "answer": "无法确定",
+   "route": "direct",
+   "sql": "",
+   "result_rows": 0,
+   "error": null
+  },
+  "1d6170c5c74c468": {
+   "question": "默认情况下，数据不包括行名称，而数据的第一列指的是完整表格的第一列。表格中名为“1”的列是第几列？ ",
+   "answer": "2",
+   "route": "direct",
+   "sql": "",
+   "result_rows": 0,
+   "error": null
+  },
+  "61be7a2cb4b4401": {
+   "question": "数据从第一行和第一列开始编码。表格中第2列的列名是什么？",
+   "answer": "Income (in million euros)",
+   "route": "direct",
+   "sql": "",
+   "result_rows": 0,
+   "error": null
+  },
+  "8cd78f547cf1412": {
+   "question": "第一行和第一列标记数据编码的起点。表格中第2列的列名是什么？",
+   "answer": "OT",
+   "route": "direct",
+   "sql": "",
+   "result_rows": 0,
+   "error": null
+  },
+  "d14955e677bd490": {
+   "question": "表中的“subject”列是第几列？",
+   "answer": "第1列",
+   "route": "direct",
+   "sql": "",
+   "result_rows": 0,
+   "error": null
+  },
+  "b197ed781489485": {
+   "question": "数据默认没有行名称，而第一列是完整表格的第一列。表格中第1列的列名是什么？",
+   "answer": "无法确定",
+   "route": "direct",
+   "sql": "",
+   "result_rows": 0,
+   "error": null
+  },
+  "30648b76e646478": {
+   "question": "在表格中，哪一列被称为“百万英镑净利润”？",
+   "answer": "Net profit in million GBP",
+   "route": "direct",
+   "sql": "",
+   "result_rows": 0,
+   "error": null
+  },
+  "c272ea06169e497": {
+   "question": "数据默认没有行名称，而第一列是完整表格的第一列。表中第3列的列名是什么？",
+   "answer": "无法确定",
+   "route": "direct",
+   "sql": "",
+   "result_rows": 0,
+   "error": null
+  },
+  "b12776690bd1497": {
+   "question": "表中第2列的列名是什么？",
+   "answer": "Penetration in percent",
+   "route": "direct",
+   "sql": "",
+   "result_rows": 0,
+   "error": null
+  }
+ },
+ "multi_step": {
+  "05ab28a47b924ae": {
+   "question": "在2024年5-6月期间，哪些咖啡品类同时满足现金支付月度销量环比增长最快且客单价高于全品类平均？",
+   "answer": "Cocoa",
+   "route": "sql",
+   "sql": "SELECT coffee_name\nFROM (\n    SELECT \n        coffee_name,\n        CAST(SUM(CASE WHEN strftime('%Y-%m', date) = '2024-06' THEN money ELSE 0 END) AS REAL) / \n        NULLIF(SUM(CASE WHEN strftime('%Y-%m', date) = '2024-06' THEN 1 ELSE 0 END), 0) AS avg_price_june,\n        SUM(CASE WHEN strftime('%Y-%m', date) = '2024-06' THEN 1 ELSE 0 END) AS sales_june,\n        SUM(CASE WHEN strftime('%Y-%m', date) = '2024-05' THEN 1 ELSE 0 END) AS sales_may,\n        (SUM(CASE WHEN strftime('%Y-%m', date) = '2024-06' THEN 1 ELSE 0 END) - \n         SUM(CASE WHEN strftime('%Y-%m', date) = '2024-05' THEN 1 ELSE 0 END)) * 1.0 / \n        NULLIF(SUM(CASE WHEN strftime('%Y-%m', date) = '2024-05' THEN 1 ELSE 0 END), 0) AS growth_rate\n    FROM t\n    WHERE cash_type = 'cash' \n      AND date BETWEEN '2024-05-01' AND '2024-06-30'\n    GROUP BY coffee_name\n) AS monthly_stats\nWHERE growth_rate = (\n    SELECT MAX(growth_rate) FROM (\n        SELECT \n            (SUM(CASE WHEN strftime('%Y-%m', date) = '2024-06' THEN 1 ELSE 0 END) - \n             SUM(CASE WHEN strftime('%Y-%m', date) = '2024-05' THEN 1 ELSE 0 END)) * 1.0 / \n            NULLIF(SUM(CASE WHEN strftime('%Y-%m', date) = '2024-05' THEN 1 ELSE 0 END), 0) AS growth_rate\n        FROM t\n        WHERE cash_type = 'cash' \n          AND date BETWEEN '2024-05-01' AND '2024-06-30'\n        GROUP BY coffee_name\n    )\n)\nAND avg_price_june > (\n    SELECT AVG(money) FROM t \n    WHERE date BETWEEN '2024-05-01' AND '2024-06-30'\n)",
+   "result_rows": 1,
+   "error": null
+  },
+  "365e37e0ce2c42c": {
+   "question": "哪些咖啡品类同时满足现金支付销售额增长率高于平均、属于高销量品类且名称中包含\"Latte\"关键词？",
+   "answer": "Latte",
+   "route": "sql",
+   "sql": "SELECT coffee_name\nFROM t\nWHERE coffee_name LIKE '%Latte%'\n  AND cash_type = 'cash'\nGROUP BY coffee_name\nHAVING SUM(money) > (SELECT AVG(total_sales) FROM (SELECT SUM(money) AS total_sales FROM t WHERE cash_type = 'cash' GROUP BY coffee_name))\n   AND COUNT(*) > (SELECT AVG(sales_count) FROM (SELECT COUNT(*) AS sales_count FROM t WHERE cash_type = 'cash' GROUP BY coffee_name))",
+   "result_rows": 1,
+   "error": null
+  },
+  "af715ca17de1457": {
+   "question": "在银行卡支付交易中，哪些咖啡品类同时满足平均交易金额与销量正相关、销售占比高于平均且近三个月销售额环比持续增长？ -> 预期答案应为 **一个或多个咖啡品类名称**（如 ['Americano with Milk', 'Latte']）。",
+   "answer": "['Americano with Milk', 'Latte']",
+   "route": "sql",
+   "sql": "SELECT coffee_name\nFROM t\nWHERE cash_type = 'card'\nGROUP BY coffee_name\nHAVING AVG(money) > 0\nAND AVG(money) * COUNT(*) > (SELECT AVG(money) * COUNT(*) FROM t WHERE cash_type = 'card')\nAND COUNT(*) > (SELECT AVG(cnt) FROM (SELECT COUNT(*) AS cnt FROM t WHERE cash_type = 'card' GROUP BY coffee_name))\nAND coffee_name IN (\n    SELECT coffee_name\n    FROM (\n        SELECT coffee_name,\n               date,\n               SUM(money) AS monthly_sales,\n               LAG(SUM(money)) OVER (PARTITION BY coffee_name ORDER BY strftime('%Y-%m', date)) AS prev1,\n               LAG(SUM(money), 2) OVER (PARTITION BY coffee_name ORDER BY strftime('%Y-%m', date)) AS prev2\n        FROM t\n        WHERE cash_type = 'card'\n        AND date >= date('now', '-3 months')\n        GROUP BY coffee_name, strftime('%Y-%m', date)\n    )\n    WHERE monthly_sales > prev1 AND prev1 > prev2\n)",
+   "result_rows": 0,
+   "error": null
+  },
+  "5054d79994aa463": {
+   "question": "在2024年5月银行卡支付且金额高于平均客单价的订单中，剔除含\"with Milk\"的品类后，交易量前三的咖啡品类是哪些？",
+   "answer": "Cappuccino, Latte, Hot Chocolate",
+   "route": "sql",
+   "sql": "SELECT coffee_name, COUNT(*) AS transaction_count\nFROM t\nWHERE date LIKE '2024-05%'\n  AND cash_type = 'card'\n  AND money > (SELECT AVG(money) FROM t WHERE date LIKE '2024-05%' AND cash_type = 'card')\n  AND coffee_name NOT LIKE '%with Milk%'\nGROUP BY coffee_name\nORDER BY transaction_count DESC\nLIMIT 3",
+   "result_rows": 3,
+   "error": null
+  },
+  "53888a40ef5c47d": {
+   "question": "在Anti-Black和Anti-Asian动机案件中，哪些犯罪类型-地点组合同时满足以下条件：发生在公共场所（如Restaurant/Bar等）、涉及严重犯罪（如Aggravated Battery）、受害者为单人且嫌疑人≥2？请返回案件数量最多的前三组合。",
+   "answer": "无法确定",
+   "route": "direct",
+   "sql": "",
+   "result_rows": 0,
+   "error": null
+  }
+ },
+ "domain_ops": {
+  "b40962fe65f24d9": {
+   "question": "从2011年到2012年，摩根大通2019年的信用利差增加一个基点的百分比变化是多少。",
+   "answer": "-2.86%",
+   "route": "direct",
+   "sql": "",
+   "result_rows": 0,
+   "error": null
+  },
+  "98a478f23b754a7": {
+   "question": "假设零售电价上涨并未发生，那么2016年的净收入会是多少，以百万美元计算？",
+   "answer": "2369.4",
+   "route": "direct",
+   "sql": "",
+   "result_rows": 0,
+   "error": null
+  },
+  "190b00cd7328432": {
+   "question": "根据每股收益计算的在外流通股数是多少？（以百万计）",
+   "answer": "无法确定",
+   "route": "direct",
+   "sql": "",
+   "result_rows": 0,
+   "error": null
+  },
+  "d062df2ca86a4ad": {
+   "question": "截至2015年12月31日的五年期间，联合包裹服务公司（United Parcel Service Inc.）的投资总累计回报率是多少百分比？",
+   "answer": "60.61%",
+   "route": "direct",
+   "sql": "",
+   "result_rows": 0,
+   "error": null
+  },
+  "9fecb2ff46444a3": {
+   "question": "截至2014年9月30日，假设稀释情况下，基于股份的计划所产生的稀释性股份等值在2014年的总平均普通股和普通股等值中所占的百分比是多少。",
+   "answer": "无法确定",
+   "route": "direct",
+   "sql": "",
+   "result_rows": 0,
+   "error": null
+  }
+ }
+}

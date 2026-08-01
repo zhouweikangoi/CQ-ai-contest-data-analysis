@@ -243,22 +243,6 @@ async def fix_sql(
 
 
 async def _call_deepseek(messages: list[dict]) -> str:
-    """调用 DeepSeek API（通过代理）"""
-    proxy = config.HTTP_PROXY if config.HTTP_PROXY else None
-    async with httpx.AsyncClient(timeout=30.0, proxy=proxy) as client:
-        resp = await client.post(
-            f"{config.DEEPSEEK_BASE_URL}/v1/chat/completions",
-            headers={
-                "Authorization": f"Bearer {config.DEEPSEEK_API_KEY}",
-                "Content-Type": "application/json",
-            },
-            json={
-                "model": "deepseek-chat",
-                "messages": messages,
-                "temperature": 0.1,  # 低温度 → 更确定性的 SQL
-                "max_tokens": 1024,
-            },
-        )
-        resp.raise_for_status()
-        data = resp.json()
-        return data["choices"][0]["message"]["content"]
+    """调用 DeepSeek API（复用共享模块）"""
+    from core.llm import call_deepseek
+    return await call_deepseek(messages)

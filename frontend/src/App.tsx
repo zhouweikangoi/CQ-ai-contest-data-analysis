@@ -7,6 +7,7 @@ import SqlDisplay from "./components/SqlDisplay";
 import ResultTable from "./components/ResultTable";
 import ChartDisplay from "./components/ChartDisplay";
 import UploadPanel from "./components/UploadPanel";
+import TableQaPanel from "./components/TableQaPanel";
 import "./App.css";
 
 const EXAMPLES: Record<string, string[]> = {
@@ -39,6 +40,7 @@ const DOMAIN_ICONS: Record<string, string> = {
 let msgId = 0;
 
 function App() {
+  const [mode, setMode] = useState<"sql" | "table">("sql");
   const [domains, setDomains] = useState<DomainInfo[]>([
     { key: "finance", label: "金融", is_custom: false, table_count: 0 },
     { key: "healthcare", label: "医疗", is_custom: false, table_count: 0 },
@@ -48,6 +50,7 @@ function App() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [loading, setLoading] = useState(false);
   const [showUpload, setShowUpload] = useState(false);
+  const [qaError, setQaError] = useState("");
   const [latestResult, setLatestResult] = useState<{
     sql: string;
     columns: string[];
@@ -135,58 +138,85 @@ function App() {
         <h1>📊 智能数据分析系统</h1>
         <span className="app-subtitle">自然语言 → SQL → 结果</span>
         <div className="header-spacer" />
-        <select
-          className="domain-select"
-          value={domain}
-          onChange={(e) => {
-            setDomain(e.target.value);
-            setMessages([]);
-            setLatestResult(null);
-          }}
-        >
-          {domains.map((d) => (
-            <option key={d.key} value={d.key}>{domainLabel(d)}</option>
-          ))}
-        </select>
-        <button className="upload-btn-header" onClick={() => setShowUpload(true)}>
-          📁 上传数据
-        </button>
+        <div className="mode-toggle">
+          <button
+            className={`mode-btn ${mode === "sql" ? "active" : ""}`}
+            onClick={() => setMode("sql")}
+          >
+            🗄️ 结构化问答
+          </button>
+          <button
+            className={`mode-btn ${mode === "table" ? "active" : ""}`}
+            onClick={() => setMode("table")}
+          >
+            📋 非结构化表格
+          </button>
+        </div>
+        {mode === "sql" && (
+          <>
+            <select
+              className="domain-select"
+              value={domain}
+              onChange={(e) => {
+                setDomain(e.target.value);
+                setMessages([]);
+                setLatestResult(null);
+              }}
+            >
+              {domains.map((d) => (
+                <option key={d.key} value={d.key}>{domainLabel(d)}</option>
+              ))}
+            </select>
+            <button className="upload-btn-header" onClick={() => setShowUpload(true)}>
+              📁 上传数据
+            </button>
+          </>
+        )}
       </header>
 
       <main className="app-main">
-        <div className="chat-section">
-          <ChatHistory messages={messages} />
-          {examples.length > 0 && (
-            <div className="examples-bar">
-              {examples.map((q, i) => (
-                <button key={i} className="example-btn" onClick={() => handleSend(q)} disabled={loading}>
-                  {q}
-                </button>
-              ))}
+        {mode === "sql" ? (
+          <>
+            <div className="chat-section">
+              <ChatHistory messages={messages} />
+              {examples.length > 0 && (
+                <div className="examples-bar">
+                  {examples.map((q, i) => (
+                    <button key={i} className="example-btn" onClick={() => handleSend(q)} disabled={loading}>
+                      {q}
+                    </button>
+                  ))}
+                </div>
+              )}
+              {examples.length === 0 && (
+                <div className="examples-bar">
+                  <span className="custom-domain-hint">
+                    💡 自定义域 — 直接输入问题即可分析已上传的数据
+                  </span>
+                </div>
+              )}
+              <ChatInput onSend={handleSend} loading={loading} />
             </div>
-          )}
-          {examples.length === 0 && (
-            <div className="examples-bar">
-              <span className="custom-domain-hint">
-                💡 自定义域 — 直接输入问题即可分析已上传的数据
-              </span>
-            </div>
-          )}
-          <ChatInput onSend={handleSend} loading={loading} />
-        </div>
 
-        <div className="result-section">
-          {latestResult && (
-            <>
-              <SqlDisplay sql={latestResult.sql} />
-              <ChartDisplay chart={latestResult.chart} columns={latestResult.columns} rows={latestResult.rows} />
-              <ResultTable columns={latestResult.columns} rows={latestResult.rows} />
-            </>
-          )}
-          {!latestResult && !loading && (
-            <div className="empty-result">👆 选择行业，输入问题开始分析</div>
-          )}
-        </div>
+            <div className="result-section">
+              {latestResult && (
+                <>
+                  <SqlDisplay sql={latestResult.sql} />
+                  <ChartDisplay chart={latestResult.chart} columns={latestResult.columns} rows={latestResult.rows} />
+                  <ResultTable columns={latestResult.columns} rows={latestResult.rows} />
+                </>
+              )}
+              {!latestResult && !loading && (
+                <div className="empty-result">👆 选择行业，输入问题开始分析</div>
+              )}
+            </div>
+          </>
+        ) : (
+          <div className="tableqa-section">
+            {qaError && <div className="upload-error">❌ {qaError}</div>}
+            <TableQaPanel onError={setQaError} />
+          </div>
+        )}
       </main>
 
       {showUpload && (

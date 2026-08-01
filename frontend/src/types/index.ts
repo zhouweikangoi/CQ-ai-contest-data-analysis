@@ -49,3 +49,28 @@ export interface DomainInfo {
   is_custom: boolean;
   table_count: number;
 }
+
+/** 非结构化问答请求 */
+export interface TableQaRequest {
+  task: string;
+  question_id?: string;
+  question?: string;
+}
+
+/** 非结构化问答响应 */
+export interface TableQaResponse {
+  answer: string;
+  route: string; // direct / sql
+  sql: string;
+  result_rows: number;
+  question_id: string;
+  question: string;
+  error: string | null;
+}
+
+/** 非结构化任务信息 */
+export interface TableQaTaskInfo {
+  task: string;
+  label: string;
+  count: number;
+}

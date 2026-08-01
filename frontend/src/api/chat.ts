@@ -1,4 +1,12 @@
-import type { ChatRequest, ChatResponse, DomainInfo, UploadResponse } from "../types";
+import type {
+  ChatRequest,
+  ChatResponse,
+  DomainInfo,
+  TableQaRequest,
+  TableQaResponse,
+  TableQaTaskInfo,
+  UploadResponse,
+} from "../types";
 
 const API_BASE = "/api";
 
@@ -76,5 +84,28 @@ export async function importFromDatabase(params: DbImportRequest): Promise<Uploa
     throw new Error(`导入失败 (${resp.status}): ${text}`);
   }
 
+  return resp.json();
+}
+
+export async function askTableQa(req: TableQaRequest): Promise<TableQaResponse> {
+  const resp = await fetch(`${API_BASE}/table-qa`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(req),
+  });
+
+  if (!resp.ok) {
+    const text = await resp.text();
+    throw new Error(`问答失败 (${resp.status}): ${text}`);
+  }
+
+  return resp.json();
+}
+
+export async function fetchTableQaTasks(): Promise<TableQaTaskInfo[]> {
+  const resp = await fetch(`${API_BASE}/table-qa/tasks`);
+  if (!resp.ok) {
+    throw new Error(`获取任务失败 (${resp.status})`);
+  }
   return resp.json();
 }
