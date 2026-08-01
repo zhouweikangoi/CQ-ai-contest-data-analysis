@@ -5,9 +5,9 @@
   "difficulty": "simple",
   "question": "列出所有姓王的客户信息",
   "expected_sql": "SELECT * FROM clients WHERE client_name LIKE '王%'",
-  "generated_sql": "SELECT client_id, client_code, client_name, client_type, risk_level, register_date, total_assets, contact_info, manager_id, create_time, update_time, status\nFROM clients\nWHERE client_name LIKE '王%'",
-  "verdict": "result",
-  "reason": "结果一致"
+  "generated_sql": "SELECT * FROM clients WHERE client_name LIKE '王%'",
+  "verdict": "exact",
+  "reason": "SQL 完全匹配"
  },
  {
   "id": "f02",
@@ -15,7 +15,7 @@
   "difficulty": "simple",
   "question": "统计不同类型的客户数量",
   "expected_sql": "SELECT client_type, COUNT(*) AS cnt FROM clients GROUP BY client_type",
-  "generated_sql": "SELECT client_type, COUNT(*) AS client_count FROM clients GROUP BY client_type",
+  "generated_sql": "SELECT client_type, COUNT(*) AS client_count\nFROM clients\nGROUP BY client_type",
   "verdict": "result",
   "reason": "结果一致"
  },
@@ -35,9 +35,9 @@
   "difficulty": "simple",
   "question": "显示所有活跃的产品",
   "expected_sql": "SELECT * FROM products WHERE is_active = 1",
-  "generated_sql": "SELECT product_id, product_code, product_name, product_type, risk_rating, currency, management_fee, performance_fee_rate, inception_date, benchmark_index, asset_allocation, is_active\nFROM products\nWHERE is_active = 1",
-  "verdict": "result",
-  "reason": "结果一致"
+  "generated_sql": "SELECT * FROM products WHERE is_active = 1",
+  "verdict": "exact",
+  "reason": "SQL 完全匹配"
  },
  {
   "id": "f05",
@@ -65,7 +65,7 @@
   "difficulty": "medium",
   "question": "找出夏普比率大于1的投资组合",
   "expected_sql": "SELECT * FROM risk_metrics WHERE sharp_ratio > 1",
-  "generated_sql": "SELECT portfolio_id\nFROM risk_metrics\nWHERE sharp_ratio > 1",
+  "generated_sql": "SELECT portfolio_id, sharp_ratio\nFROM risk_metrics\nWHERE sharp_ratio > 1",
   "verdict": "rowcount",
   "reason": "行数一致(列选择差异)"
  },
@@ -75,7 +75,7 @@
   "difficulty": "medium",
   "question": "按币种统计产品数量",
   "expected_sql": "SELECT currency, COUNT(*) AS cnt FROM products GROUP BY currency",
-  "generated_sql": "SELECT currency, COUNT(*) AS product_count\nFROM products\nGROUP BY currency",
+  "generated_sql": "SELECT currency, COUNT(*) AS product_count FROM products GROUP BY currency",
   "verdict": "result",
   "reason": "结果一致"
  },
@@ -85,7 +85,7 @@
   "difficulty": "medium",
   "question": "统计各风险等级的客户数量",
   "expected_sql": "SELECT risk_level, COUNT(*) AS cnt FROM clients GROUP BY risk_level",
-  "generated_sql": "SELECT risk_level, COUNT(*) AS client_count\nFROM clients\nGROUP BY risk_level",
+  "generated_sql": "SELECT c.risk_level, COUNT(*) AS client_count\nFROM clients c\nGROUP BY c.risk_level",
   "verdict": "result",
   "reason": "结果一致"
  },
@@ -95,7 +95,7 @@
   "difficulty": "hard",
   "question": "查询每个客户的总持仓市值",
   "expected_sql": "SELECT c.client_id, c.client_name, SUM(h.market_value) AS total_mv FROM clients c JOIN portfolios p ON c.client_id = p.client_id JOIN holdings h ON p.portfolio_id = h.portfolio_id GROUP BY c.client_id, c.client_name",
-  "generated_sql": "SELECT c.client_id, c.client_name, SUM(h.market_value) AS total_market_value\nFROM clients c\nJOIN portfolios p ON c.client_id = p.client_id\nJOIN holdings h ON p.portfolio_id = h.portfolio_id\nGROUP BY c.client_id, c.client_name",
+  "generated_sql": "SELECT c.client_id, c.client_name, SUM(h.market_value) AS total_market_value\nFROM clients c\nINNER JOIN portfolios p ON c.client_id = p.client_id\nINNER JOIN holdings h ON p.portfolio_id = h.portfolio_id\nGROUP BY c.client_id, c.client_name",
   "verdict": "result",
   "reason": "结果一致"
  },
@@ -105,7 +105,7 @@
   "difficulty": "hard",
   "question": "统计各产品类型的交易总金额",
   "expected_sql": "SELECT pr.product_type, SUM(t.transaction_amount) AS total_amount FROM transactions t JOIN products pr ON t.product_id = pr.product_id GROUP BY pr.product_type",
-  "generated_sql": "SELECT p.product_type, SUM(t.transaction_amount) AS total_transaction_amount\nFROM transactions t\nJOIN products p ON t.product_id = p.product_id\nGROUP BY p.product_type",
+  "generated_sql": "SELECT p.product_type, SUM(t.transaction_amount) AS total_transaction_amount\nFROM transactions t\nINNER JOIN products p ON t.product_id = p.product_id\nGROUP BY p.product_type",
   "verdict": "result",
   "reason": "结果一致"
  },
@@ -115,7 +115,7 @@
   "difficulty": "hard",
   "question": "找出交易金额最大的前10笔交易",
   "expected_sql": "SELECT * FROM transactions ORDER BY transaction_amount DESC LIMIT 10",
-  "generated_sql": "SELECT transaction_id, trade_id, portfolio_id, product_id, transaction_type, trade_date, transaction_amount\nFROM transactions\nORDER BY transaction_amount DESC\nLIMIT 10",
+  "generated_sql": "SELECT transaction_id, portfolio_id, product_id, transaction_type, trade_date, transaction_amount\nFROM transactions\nORDER BY transaction_amount DESC\nLIMIT 10",
   "verdict": "rowcount",
   "reason": "行数一致(列选择差异)"
  },
@@ -125,7 +125,7 @@
   "difficulty": "hard",
   "question": "统计每个客户经理名下客户的总资产",
   "expected_sql": "SELECT m.manager_name, SUM(c.total_assets) AS total_assets FROM managers m JOIN clients c ON m.manager_id = c.manager_id GROUP BY m.manager_name ORDER BY total_assets DESC",
-  "generated_sql": "SELECT m.manager_id, m.manager_name, SUM(c.total_assets) AS total_assets\nFROM managers m\nLEFT JOIN clients c ON m.manager_id = c.manager_id\nGROUP BY m.manager_id, m.manager_name",
+  "generated_sql": "SELECT m.manager_id, m.manager_name, SUM(c.total_assets) AS total_assets\nFROM managers m\nINNER JOIN clients c ON m.manager_id = c.manager_id\nGROUP BY m.manager_id, m.manager_name",
   "verdict": "fail",
   "reason": "行数不同(生成500 vs 预期482)"
  },
@@ -135,9 +135,9 @@
   "difficulty": "hard",
   "question": "找出风险警报的投资组合及其所属客户",
   "expected_sql": "SELECT r.portfolio_id, p.client_id FROM risk_metrics r JOIN portfolios p ON r.portfolio_id = p.portfolio_id WHERE r.is_alert = 1",
-  "generated_sql": "SELECT DISTINCT p.portfolio_id, p.client_id\nFROM portfolios p\nINNER JOIN risk_metrics rm ON p.portfolio_id = rm.portfolio_id\nWHERE rm.is_alert = 1",
-  "verdict": "fail",
-  "reason": "行数不同(生成355 vs 预期5043)"
+  "generated_sql": "SELECT p.portfolio_id, p.portfolio_code, c.client_id, c.client_name\nFROM risk_metrics rm\nINNER JOIN portfolios p ON rm.portfolio_id = p.portfolio_id\nINNER JOIN clients c ON p.client_id = c.client_id\nWHERE rm.is_alert = 1",
+  "verdict": "rowcount",
+  "reason": "行数一致(列选择差异)"
  },
  {
   "id": "f15",
@@ -145,9 +145,9 @@
   "difficulty": "hard",
   "question": "列出未实现盈亏为正的持仓记录",
   "expected_sql": "SELECT * FROM holdings WHERE unrealized_pnl > 0",
-  "generated_sql": "SELECT holding_id, portfolio_id, product_id, trade_date, holding_quantity, average_cost, market_price, market_value, unrealized_pnl, holding_days, is_pledged, pledge_ratio, last_update\nFROM holdings\nWHERE unrealized_pnl > 0",
-  "verdict": "result",
-  "reason": "结果一致"
+  "generated_sql": "SELECT * FROM holdings WHERE unrealized_pnl > 0",
+  "verdict": "exact",
+  "reason": "SQL 完全匹配"
  },
  {
   "id": "h01",
@@ -155,7 +155,7 @@
   "difficulty": "simple",
   "question": "查下咱医院有多少个科室",
   "expected_sql": "SELECT COUNT(*) AS cnt FROM departments_wards",
-  "generated_sql": "SELECT COUNT(*) FROM departments_wards WHERE type = '临床科室' OR type = '医技科室' OR type = '病区'",
+  "generated_sql": "SELECT COUNT(*) AS department_count FROM departments_wards",
   "verdict": "result",
   "reason": "结果一致"
  },
@@ -175,9 +175,9 @@
   "difficulty": "simple",
   "question": "统计各科室的就诊人数",
   "expected_sql": "SELECT department_id, COUNT(*) AS cnt FROM medical_encounters GROUP BY department_id",
-  "generated_sql": "SELECT d.name AS department_name, COUNT(DISTINCT e.patient_id) AS patient_count\nFROM medical_encounters e\nJOIN departments_wards d ON e.department_id = d.dept_ward_id\nGROUP BY d.name",
-  "verdict": "rowcount",
-  "reason": "行数一致(列选择差异)"
+  "generated_sql": "SELECT d.name AS department_name, COUNT(DISTINCT e.patient_id) AS patient_count\nFROM departments_wards d\nLEFT JOIN medical_encounters e ON d.dept_ward_id = e.department_id\nWHERE d.type = '临床科室'\nGROUP BY d.dept_ward_id, d.name",
+  "verdict": "fail",
+  "reason": "行数不同(生成14 vs 预期20)"
  },
  {
   "id": "h04",
@@ -185,7 +185,7 @@
   "difficulty": "simple",
   "question": "查出库存不足的药品",
   "expected_sql": "SELECT * FROM pharmacy_inventory WHERE current_quantity < reorder_level",
-  "generated_sql": "SELECT drug_id, current_quantity, reorder_level\nFROM pharmacy_inventory\nWHERE current_quantity < reorder_level",
+  "generated_sql": "SELECT drug_id, SUM(current_quantity) AS total_quantity, SUM(reorder_level) AS total_reorder_level\nFROM pharmacy_inventory\nGROUP BY drug_id\nHAVING SUM(current_quantity) < SUM(reorder_level)",
   "verdict": "result",
   "reason": "结果一致"
  },
@@ -215,9 +215,9 @@
   "difficulty": "medium",
   "question": "统计各科室的医生人数",
   "expected_sql": "SELECT department_id, COUNT(*) AS cnt FROM medical_staff GROUP BY department_id",
-  "generated_sql": "SELECT d.name AS department_name, COUNT(DISTINCT s.staff_id) AS doctor_count\nFROM departments_wards d\nLEFT JOIN medical_staff s ON s.department_id = d.dept_ward_id\nWHERE s.job_title LIKE '%医生%'\nGROUP BY d.dept_ward_id, d.name",
-  "verdict": "fail",
-  "reason": "行数不同(生成0 vs 预期20)"
+  "generated_sql": "SELECT d.name AS department_name, COUNT(DISTINCT s.staff_id) AS doctor_count\nFROM departments_wards d\nLEFT JOIN medical_staff s ON d.dept_ward_id = s.department_id\nWHERE s.job_title LIKE '%医师%' OR s.job_title LIKE '%医生%'\nGROUP BY d.dept_ward_id, d.name",
+  "verdict": "rowcount",
+  "reason": "行数一致(列选择差异)"
  },
  {
   "id": "h08",
@@ -225,7 +225,7 @@
   "difficulty": "medium",
   "question": "查出患者自付金额最高的前10笔账单",
   "expected_sql": "SELECT * FROM billing_transactions ORDER BY patient_paid DESC LIMIT 10",
-  "generated_sql": "SELECT patient_id, encounter_id, patient_paid \nFROM billing_transactions \nORDER BY patient_paid DESC \nLIMIT 10",
+  "generated_sql": "SELECT patient_id, encounter_id, billing_no, patient_paid, transaction_date\nFROM billing_transactions\nWHERE payment_status = '已支付'\nORDER BY patient_paid DESC\nLIMIT 10",
   "verdict": "rowcount",
   "reason": "行数一致(列选择差异)"
  },
@@ -245,7 +245,7 @@
   "difficulty": "hard",
   "question": "统计每个科室的平均就诊费用",
   "expected_sql": "SELECT department_id, AVG(total_cost) AS avg_cost FROM medical_encounters GROUP BY department_id",
-  "generated_sql": "SELECT d.name AS department_name, AVG(e.total_cost) AS avg_visit_cost\nFROM medical_encounters e\nJOIN departments_wards d ON e.department_id = d.dept_ward_id\nGROUP BY d.name",
+  "generated_sql": "SELECT d.name AS department_name, AVG(e.total_cost) AS avg_visit_cost\nFROM medical_encounters e\nINNER JOIN departments_wards d ON e.department_id = d.dept_ward_id\nGROUP BY e.department_id, d.name",
   "verdict": "rowcount",
   "reason": "行数一致(列选择差异)"
  },
@@ -275,7 +275,7 @@
   "difficulty": "hard",
   "question": "统计各科室可用床位占比",
   "expected_sql": "SELECT name, available_beds, total_beds, CAST(available_beds AS REAL) / total_beds AS avail_ratio FROM departments_wards WHERE total_beds > 0",
-  "generated_sql": "SELECT \n    d.name AS department_name,\n    d.total_beds,\n    d.available_beds,\n    ROUND(CAST(d.available_beds AS REAL) / NULLIF(d.total_beds, 0) * 100, 2) AS available_bed_ratio\nFROM departments_wards d\nWHERE d.type = '病区'\nORDER BY available_bed_ratio DESC",
+  "generated_sql": "SELECT \n    d.name AS 科室名称,\n    d.total_beds AS 总床位数,\n    d.available_beds AS 可用床位数,\n    ROUND(CAST(d.available_beds AS REAL) / NULLIF(d.total_beds, 0) * 100, 2) AS 可用床位占比\nFROM departments_wards d\nWHERE d.type = '病区'\nORDER BY 可用床位占比 DESC",
   "verdict": "fail",
   "reason": "行数不同(生成2 vs 预期16)"
  },
@@ -285,7 +285,7 @@
   "difficulty": "hard",
   "question": "找出库存将在3个月内过期的药品",
   "expected_sql": "SELECT * FROM pharmacy_inventory WHERE expiration_date >= date('now') AND expiration_date <= date('now', '+3 months')",
-  "generated_sql": "SELECT drug_id, batch_number, expiration_date, current_quantity\nFROM pharmacy_inventory\nWHERE expiration_date >= date('now')\n  AND expiration_date <= date('now', '+3 months')\n  AND inventory_status = '在库'",
+  "generated_sql": "SELECT drug_id, batch_number, expiration_date, current_quantity, unit_of_measure\nFROM pharmacy_inventory\nWHERE expiration_date <= date('now', '+3 months')\n  AND expiration_date >= date('now')\n  AND inventory_status = '在库'",
   "verdict": "fail",
   "reason": "行数不同(生成229 vs 预期1134)"
  },
@@ -295,7 +295,7 @@
   "difficulty": "hard",
   "question": "统计各科室的设备使用总时长",
   "expected_sql": "SELECT department_id, SUM(duration_minutes) AS total_minutes FROM medical_equipment_usage GROUP BY department_id",
-  "generated_sql": "SELECT d.name AS department_name, SUM(e.duration_minutes) AS total_duration_minutes\nFROM medical_equipment_usage e\nJOIN departments_wards d ON e.department_id = d.dept_ward_id\nGROUP BY d.name",
+  "generated_sql": "SELECT d.name AS department_name, SUM(e.duration_minutes) AS total_duration_minutes\nFROM medical_equipment_usage e\nINNER JOIN departments_wards d ON e.department_id = d.dept_ward_id\nGROUP BY e.department_id, d.name",
   "verdict": "rowcount",
   "reason": "行数一致(列选择差异)"
  },
@@ -305,9 +305,9 @@
   "difficulty": "simple",
   "question": "找出所有在北京的用户",
   "expected_sql": "SELECT customer_id, customer_name FROM customers WHERE address_json LIKE '%北京%'",
-  "generated_sql": "SELECT customer_id, customer_name \nFROM customers \nWHERE address_json LIKE '%北京%'",
-  "verdict": "exact",
-  "reason": "SQL 完全匹配"
+  "generated_sql": "SELECT c.* \nFROM customers c \nWHERE c.address_json LIKE '%北京%'",
+  "verdict": "rowcount",
+  "reason": "行数一致(列选择差异)"
  },
  {
   "id": "t02",
@@ -315,9 +315,9 @@
   "difficulty": "simple",
   "question": "列出所有欠费的用户",
   "expected_sql": "SELECT customer_id, customer_name, customer_status FROM customers WHERE customer_status = '欠费'",
-  "generated_sql": "SELECT customer_id, customer_name, customer_status\nFROM customers\nWHERE customer_status = '欠费'",
-  "verdict": "exact",
-  "reason": "SQL 完全匹配"
+  "generated_sql": "SELECT customers.customer_id, customers.customer_name, customers.customer_status, monthly_bills.unpaid_amount\nFROM customers\nJOIN monthly_bills ON customers.customer_id = monthly_bills.customer_id\nWHERE customers.customer_status = '欠费'\n  AND monthly_bills.payment_status = '逾期'\n  AND monthly_bills.unpaid_amount > 0",
+  "verdict": "fail",
+  "reason": "行数不同(生成319 vs 预期1506)"
  },
  {
   "id": "t03",
@@ -335,7 +335,7 @@
   "difficulty": "simple",
   "question": "显示所有5G套餐",
   "expected_sql": "SELECT * FROM products WHERE product_name LIKE '%5G%'",
-  "generated_sql": "SELECT product_name \nFROM products \nWHERE product_type = '5G专享'",
+  "generated_sql": "SELECT * FROM products WHERE product_type = '5G专享'",
   "verdict": "fail",
   "reason": "行数不同(生成3 vs 预期5)"
  },
@@ -345,7 +345,7 @@
   "difficulty": "medium",
   "question": "统计各客户类型的数量",
   "expected_sql": "SELECT customer_type, COUNT(*) AS cnt FROM customers GROUP BY customer_type",
-  "generated_sql": "SELECT customer_type, COUNT(*) AS count\nFROM customers\nGROUP BY customer_type",
+  "generated_sql": "SELECT customer_type, COUNT(*) AS customer_count\nFROM customers\nGROUP BY customer_type",
   "verdict": "result",
   "reason": "结果一致"
  },
@@ -355,7 +355,7 @@
   "difficulty": "medium",
   "question": "找出本月通话时长前10的用户",
   "expected_sql": "SELECT msisdn, SUM(duration_seconds) AS total_duration FROM cdr_detail GROUP BY msisdn ORDER BY total_duration DESC LIMIT 10",
-  "generated_sql": "SELECT c.customer_id, SUM(d.duration_seconds) AS total_duration\nFROM cdr_detail d\nJOIN subscriptions s ON d.msisdn = s.msisdn\nJOIN customers c ON s.customer_id = c.customer_id\nWHERE d.call_type = '本地语音' \n  AND strftime('%Y-%m', d.call_start_time) = strftime('%Y-%m', 'now')\nGROUP BY c.customer_id\nORDER BY total_duration DESC\nLIMIT 10",
+  "generated_sql": "SELECT c.customer_id, c.customer_name, SUM(d.duration_seconds) AS total_duration\nFROM cdr_detail d\nJOIN customers c ON d.msisdn = c.customer_id\nWHERE d.call_type IN ('本地语音', '长途语音', '视频通话', '国际漫游')\n  AND strftime('%Y-%m', d.call_start_time) = strftime('%Y-%m', 'now')\nGROUP BY c.customer_id, c.customer_name\nORDER BY total_duration DESC\nLIMIT 10",
   "verdict": "fail",
   "reason": "行数不同(生成0 vs 预期10)"
  },
@@ -385,7 +385,7 @@
   "difficulty": "medium",
   "question": "统计各渠道的服务记录数量",
   "expected_sql": "SELECT service_channel, COUNT(*) AS cnt FROM service_records GROUP BY service_channel",
-  "generated_sql": "SELECT service_channel, COUNT(*) AS record_count\nFROM service_records\nGROUP BY service_channel",
+  "generated_sql": "SELECT service_channel, COUNT(*) AS service_count\nFROM service_records\nGROUP BY service_channel",
   "verdict": "result",
   "reason": "结果一致"
  },
@@ -405,7 +405,7 @@
   "difficulty": "hard",
   "question": "找出用户及其订购的套餐名称",
   "expected_sql": "SELECT c.customer_name, p.product_name FROM customers c JOIN subscriptions s ON c.customer_id = s.customer_id JOIN products p ON s.product_id = p.product_id LIMIT 100",
-  "generated_sql": "SELECT c.customer_id, c.customer_name, p.product_name\nFROM customers c\nJOIN subscriptions s ON c.customer_id = s.customer_id\nJOIN products p ON s.product_id = p.product_id AND s.product_version = p.version\nWHERE p.is_current = 1",
+  "generated_sql": "SELECT c.customer_id, c.customer_name, p.product_name\nFROM customers c\nINNER JOIN subscriptions s ON c.customer_id = s.customer_id\nINNER JOIN products p ON s.product_id = p.product_id AND s.product_version = p.version\nWHERE p.is_current = 1",
   "verdict": "fail",
   "reason": "行数不同(生成37700 vs 预期100)"
  },
@@ -425,7 +425,7 @@
   "difficulty": "hard",
   "question": "找出高价值客户（忠诚度超过12个月且消费总额前100）",
   "expected_sql": "SELECT customer_id, customer_name, total_spend FROM customers WHERE loyalty_months > 12 ORDER BY total_spend DESC LIMIT 100",
-  "generated_sql": "SELECT customer_id, customer_name, total_spend, loyalty_months\nFROM customers\nWHERE loyalty_months > 12\nORDER BY total_spend DESC\nLIMIT 100",
+  "generated_sql": "SELECT c.customer_id, c.customer_name, c.total_spend, c.loyalty_months\nFROM customers c\nWHERE c.loyalty_months > 12\nORDER BY c.total_spend DESC\nLIMIT 100",
   "verdict": "rowcount",
   "reason": "行数一致(列选择差异)"
  },
@@ -445,8 +445,8 @@
   "difficulty": "hard",
   "question": "统计各客户类型的平均消费金额",
   "expected_sql": "SELECT customer_type, AVG(total_spend) AS avg_spend FROM customers GROUP BY customer_type",
-  "generated_sql": "SELECT customer_type, AVG(total_spend) AS avg_spend\nFROM customers\nGROUP BY customer_type",
-  "verdict": "exact",
-  "reason": "SQL 完全匹配"
+  "generated_sql": "SELECT c.customer_type, AVG(c.total_spend) AS avg_spend\nFROM customers c\nGROUP BY c.customer_type",
+  "verdict": "result",
+  "reason": "结果一致"
  }
 ]
