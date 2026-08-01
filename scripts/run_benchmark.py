@@ -58,6 +58,33 @@ def check_expected(questions: list[dict]) -> bool:
     return ok
 
 
+def ask(question: str, domain: str) -> dict:
+    """调用系统生成 SQL（直接调用核心函数，不依赖 HTTP 服务）"""
+    import asyncio
+    from core.text2sql import generate_sql, fix_sql
+    from core.safety import validate_sql
+
+    async def _ask():
+        result = await generate_sql(question, domain=domain)
+        if result["error"] or not result["sql"]:
+            return result
+        sql = result["sql"]
+        ok, err_msg = validate_sql(sql, domain=domain)
+        fix_attempts = 0
+        while not ok and fix_attempts < 2:
+            fix_attempts += 1
+            fix_result = await fix_sql(question, sql, err_msg, domain=domain)
+            if fix_result["error"] or not fix_result["sql"]:
+                break
+            sql = fix_result["sql"]
+            ok, err_msg = validate_sql(sql, domain=domain)
+        if not ok:
+            return {"sql": sql, "error": f"SQL 安全校验未通过: {err_msg}"}
+        return {"sql": sql, "error": None}
+
+    return asyncio.run(_ask())
+
+
 def main():
     import argparse
     parser = argparse.ArgumentParser()
@@ -85,10 +112,9 @@ def main():
         db = Config.get_db_path(q["domain"])
         print(f"  [{i+1}/{len(questions)}] ({q['difficulty']}) {q['question'][:35]}...", end="", flush=True)
 
-        # 调用系统
+        # 调用系统（直接调用核心函数，不依赖 HTTP 服务）
         try:
-            resp = httpx.post(API_URL, json={"question": q["question"], "domain": q["domain"]}, timeout=120)
-            data = resp.json()
+            data = ask(q["question"], q["domain"])
             gen_sql = data.get("sql", "")
             gen_error = data.get("error")
         except Exception as e:
