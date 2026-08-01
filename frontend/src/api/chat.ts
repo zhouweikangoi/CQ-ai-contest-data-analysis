@@ -13,8 +13,12 @@ import type {
 
 const API_BASE = "/api";
 
-export async function sendQuestion(question: string, domain = "finance"): Promise<ChatResponse> {
-  const body: ChatRequest = { question, domain };
+export async function sendQuestion(
+  question: string,
+  domain = "finance",
+  sessionId?: string
+): Promise<ChatResponse> {
+  const body: ChatRequest = { question, domain, session_id: sessionId };
 
   const resp = await fetch(`${API_BASE}/chat`, {
     method: "POST",

@@ -249,18 +249,40 @@ def extract_sql(text: str) -> str:
     return text
 
 
-async def generate_sql(question: str, domain: str = "finance", max_retries: int = 2) -> dict:
+async def generate_sql(
+    question: str,
+    domain: str = "finance",
+    max_retries: int = 2,
+    history: list[dict] | None = None,
+) -> dict:
     """
     核心链路：用户问题 → LLM → SQL
+
+    Args:
+        question: 用户问题
+        domain: 数据域
+        max_retries: LLM 重试次数
+        history: 多轮对话历史（LLM 消息格式），追问时提供上下文
 
     Returns: {"sql": str, "error": str | None}
     """
     table_context = build_table_context(domain, question)
 
+    # 多轮对话上下文：历史在前，当前问题在后
+    history_text = ""
+    if history:
+        parts = []
+        for msg in history:
+            role_cn = "用户" if msg["role"] == "user" else "助手"
+            parts.append(f"{role_cn}: {msg['content']}")
+        history_text = "# 历史对话\n" + "\n".join(parts) + "\n\n"
+
     user_prompt = f"""{table_context}
 
-# 用户问题
-{question}"""
+{history_text}# 当前问题
+{question}
+
+注意：如果当前问题是历史对话的追问（如"那北京的呢？""再统计一下"），请结合历史对话理解意图；如果是全新问题，忽略历史。"""
 
     messages = [
         {"role": "system", "content": SYSTEM_PROMPT},
@@ -305,6 +327,7 @@ async def fix_sql(
     error_msg: str,
     domain: str = "finance",
     history: list[dict] | None = None,
+    conv_history: list[dict] | None = None,
 ) -> dict:
     """
     修正链路：将校验失败的 SQL 及错误信息反馈给 LLM，要求修正
@@ -316,6 +339,7 @@ async def fix_sql(
         domain: 数据域
         history: 之前的修正历史 [{"sql": ..., "error": ...}, ...]，
                  让 LLM 知道哪些方法已经试过，避免重复犯错
+        conv_history: 多轮对话历史，追问场景提供上下文
 
     Returns: {"sql": str, "error": str | None}
     """
@@ -329,7 +353,16 @@ async def fix_sql(
             parts.append(f"第 {i} 次尝试的 SQL:\n{h['sql']}\n报错: {h['error']}")
         history_text = "\n\n# 之前已尝试过的修正（请勿重复）\n" + "\n".join(parts)
 
-    user_prompt = f"""{table_context}
+    # 多轮对话上下文
+    conv_text = ""
+    if conv_history:
+        parts = []
+        for msg in conv_history:
+            role_cn = "用户" if msg["role"] == "user" else "助手"
+            parts.append(f"{role_cn}: {msg['content']}")
+        conv_text = "\n\n# 历史对话\n" + "\n".join(parts)
+
+    user_prompt = f"""{table_context}{conv_text}
 
 # 用户问题
 {question}

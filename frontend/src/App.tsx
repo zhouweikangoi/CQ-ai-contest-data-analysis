@@ -41,6 +41,11 @@ const DOMAIN_ICONS: Record<string, string> = {
 
 let msgId = 0;
 
+/** 生成会话 ID（多轮对话用） */
+function newSessionId(): string {
+  return `sess-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+}
+
 function App() {
   const [mode, setMode] = useState<"sql" | "table">("sql");
   const [domains, setDomains] = useState<DomainInfo[]>([
@@ -58,6 +63,7 @@ function App() {
   const [lastQuestion, setLastQuestion] = useState("");
   const [smartMode, setSmartMode] = useState(false);
   const [askResult, setAskResult] = useState<import("./types").AskResponse | null>(null);
+  const [sessionId, setSessionId] = useState(newSessionId());
   const [latestResult, setLatestResult] = useState<{
     sql: string;
     columns: string[];
@@ -119,7 +125,7 @@ function App() {
         }
       } else {
         // 普通 SQL 模式
-        const resp = await sendQuestion(question, domain);
+        const resp = await sendQuestion(question, domain, sessionId);
         const assistantMsg: Message = {
           id: `msg-${++msgId}`,
           role: "assistant",
@@ -151,7 +157,7 @@ function App() {
     } finally {
       setLoading(false);
     }
-  }, [domain, smartMode]);
+  }, [domain, smartMode, sessionId]);
 
   const handleUploadSuccess = useCallback(async (uploadedDomain: string) => {
     await refreshDomains();
@@ -160,6 +166,8 @@ function App() {
       setDomain(uploadedDomain);
       setMessages([]);
       setLatestResult(null);
+      setAskResult(null);
+      setSessionId(newSessionId());
     }
   }, [domain, refreshDomains]);
 
@@ -197,6 +205,8 @@ function App() {
                 setDomain(e.target.value);
                 setMessages([]);
                 setLatestResult(null);
+                setAskResult(null);
+                setSessionId(newSessionId()); // 切换域 = 新会话
               }}
             >
               {domains.map((d) => (

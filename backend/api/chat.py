@@ -14,6 +14,7 @@ from core.text2sql import generate_sql, fix_sql
 from core.safety import validate_sql
 from core.db import execute_query
 from core.chart_infer import infer_chart_type
+from core.session import add_turn, get_history
 
 router = APIRouter()
 
@@ -48,8 +49,11 @@ async def chat(req: ChatRequest):
     if not req.question.strip():
         raise HTTPException(status_code=400, detail="问题不能为空")
 
+    # 多轮对话：获取历史上下文
+    conv_history = get_history(req.session_id) if req.session_id else []
+
     # Step 1: NL → SQL
-    result = await generate_sql(req.question, domain=req.domain)
+    result = await generate_sql(req.question, domain=req.domain, history=conv_history)
     if result["error"] or not result["sql"]:
         return ChatResponse(
             sql="",
@@ -70,6 +74,7 @@ async def chat(req: ChatRequest):
             req.question, sql, err_msg,
             domain=req.domain,
             history=fix_history if fix_history else None,
+            conv_history=conv_history if conv_history else None,
         )
         if fix_result["error"] or not fix_result["sql"]:
             break  # LLM 修正失败，跳出循环
@@ -90,6 +95,11 @@ async def chat(req: ChatRequest):
     try:
         query_result = execute_query(sql, domain=req.domain)
         chart = infer_chart_type(query_result["columns"], query_result["rows"])
+
+        # 记录对话轮次（供追问使用）
+        if req.session_id:
+            add_turn(req.session_id, req.question, sql)
+
         return ChatResponse(
             sql=sql,
             columns=query_result["columns"],
