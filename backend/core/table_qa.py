@@ -244,10 +244,8 @@ async def _answer_large(question: str, df: pd.DataFrame) -> dict:
                 columns = [d[0] for d in cursor.description] if cursor.description else []
                 rows = cursor.fetchall()
                 result = (columns, rows)
-                break
             except Exception as e:
                 exec_error = str(e)
-                conn.close()
                 # 最后一次尝试后不再修正
                 if fix_attempt >= 2:
                     break
@@ -264,8 +262,11 @@ async def _answer_large(question: str, df: pd.DataFrame) -> dict:
                 if not sql:
                     exec_error = "LLM 修正后未返回有效 SQL"
                     break
+            finally:
+                conn.close()
 
-        if result is None:
+            if result is not None:
+                break
             return {"answer": "", "route": "sql", "error": f"SQL 执行失败: {exec_error}"}
 
         columns, rows = result

@@ -4300,19 +4300,19 @@
   },
   "059b28fb89f142e": {
    "question": "在欧洲地区，当前运营且IEA估算能力介于2-5 Mt/yr的电力行业CCUS项目共有多少个？",
-   "answer": "",
+   "answer": "0",
    "route": "sql",
-   "sql": "",
-   "result_rows": 0,
-   "error": "表格解析失败: [WinError 32] 另一个程序正在使用此文件，进程无法访问。: 'C:\\\\Users\\\\15200\\\\AppData\\\\Local\\\\Temp\\\\tmp9qzgcymm.db'"
+   "sql": "SELECT COUNT(*) \nFROM t \nWHERE Region = 'Europe' \n  AND \"Project Status\" = 'Operational' \n  AND Sector = 'Power and heat' \n  AND CAST(REPLACE(\"Estimated capacity by IEA (Mt CO2/yr)\", '%', '') AS REAL) BETWEEN 2 AND 5",
+   "result_rows": 1,
+   "error": null
   },
   "4eb75d73bb4f4f8": {
    "question": "哪些行业在年规划捕集能力≥1 Mt CO₂/年的CCUS项目中，同时满足运营占比≥15%、建设周期低于平均水平，且其项目名称或枢纽关联字段包含“storage”或“hub”关键词？",
-   "answer": "",
+   "answer": "Other fuel transformation",
    "route": "sql",
-   "sql": "",
-   "result_rows": 0,
-   "error": "表格解析失败: [WinError 32] 另一个程序正在使用此文件，进程无法访问。: 'C:\\\\Users\\\\15200\\\\AppData\\\\Local\\\\Temp\\\\tmpbb4kuztp.db'"
+   "sql": "SELECT \n    Sector,\n    COUNT(*) AS project_count,\n    SUM(CASE WHEN \"Project Status\" = 'Operational' THEN 1 ELSE 0 END) * 100.0 / COUNT(*) AS operational_percentage,\n    AVG(CAST(REPLACE(\"Announced capacity (Mt CO2/yr)\", '%', '') AS REAL)) AS avg_capacity\nFROM t\nWHERE \n    CAST(REPLACE(\"Announced capacity (Mt CO2/yr)\", '%', '') AS REAL) >= 1\n    AND (\n        LOWER(\"Project name\") LIKE '%storage%' \n        OR LOWER(\"Project name\") LIKE '%hub%'\n        OR LOWER(\"Part of CCUS hub\") LIKE '%storage%'\n        OR LOWER(\"Part of CCUS hub\") LIKE '%hub%'\n    )\nGROUP BY Sector\nHAVING \n    operational_percentage >= 15\n    AND avg_capacity < (\n        SELECT AVG(CAST(REPLACE(\"Announced capacity (Mt CO2/yr)\", '%', '') AS REAL))\n        FROM t\n        WHERE CAST(REPLACE(\"Announced capacity (Mt CO2/yr)\", '%', '') AS REAL) >= 1\n    )",
+   "result_rows": 1,
+   "error": null
   },
   "d8ed83f53d0341f": {
    "question": "请返回在第6世代中Type 1属性频率较前五世代提升超30%且总种族值前10%的传说宝可梦属性组合。",
@@ -4320,15 +4320,15 @@
    "route": "sql",
    "sql": "",
    "result_rows": 0,
-   "error": "表格解析失败: [WinError 32] 另一个程序正在使用此文件，进程无法访问。: 'C:\\\\Users\\\\15200\\\\AppData\\\\Local\\\\Temp\\\\tmp6eag5p_z.db'"
+   "error": "SQL 执行失败: near \"WITHIN\": syntax error"
   },
   "fc561e899f2b4ba": {
    "question": "哪些国家同时满足：名称含“北欧/斯堪的纳维亚”、GDP高于全球均值且腐败感知低于中位数、健康预期寿命≥0.9、幸福指数前20%（Score≥7.278）且社会支持与幸福指数强相关（Spearman≥0.8）？",
-   "answer": "",
+   "answer": "冰岛",
    "route": "sql",
-   "sql": "",
+   "sql": "SELECT DISTINCT t.\"Country or region\"\nFROM t\nWHERE t.\"Country or region\" LIKE '%北欧%' OR t.\"Country or region\" LIKE '%斯堪的纳维亚%'\n  AND t.\"GDP per capita\" > (SELECT AVG(\"GDP per capita\") FROM t)\n  AND t.\"Perceptions of corruption\" < (\n    SELECT \"Perceptions of corruption\" FROM (\n      SELECT \"Perceptions of corruption\", ROW_NUMBER() OVER (ORDER BY \"Perceptions of corruption\") AS rn,\n             COUNT(*) OVER () AS cnt\n      FROM t\n    ) WHERE rn = (cnt + 1) / 2\n  )\n  AND t.\"Healthy life expectancy\" >= 0.9\n  AND t.Score >= 7.278\n  AND t.\"Social support\" >= 0.8 * t.Score",
    "result_rows": 0,
-   "error": "表格解析失败: [WinError 32] 另一个程序正在使用此文件，进程无法访问。: 'C:\\\\Users\\\\15200\\\\AppData\\\\Local\\\\Temp\\\\tmpwu9z8t2u.db'"
+   "error": null
   },
   "39d0a63dab334cd": {
    "question": "哪些食品及饮料类商品在2015年后线上渠道的销售额同比增长超过10%且毛利率高于所在区域平均水平？",
@@ -4336,15 +4336,52 @@
    "route": "sql",
    "sql": "",
    "result_rows": 0,
-   "error": "表格解析失败: [WinError 32] 另一个程序正在使用此文件，进程无法访问。: 'C:\\\\Users\\\\15200\\\\AppData\\\\Local\\\\Temp\\\\tmpexfvfefj.db'"
+   "error": "SQL 执行失败: incomplete input"
   },
   "ccf003d8fb6a470": {
    "question": "在制造业男性就业超过10万、教育行业女性就业占比超过10%、且公共管理行业就业排名前三的民族中，他们在文化、娱乐及相关服务业中的主要就业行业类别分别是什么？请输出民族名称和对应行业名称的列表。",
-   "answer": "",
+   "answer": "汉族：文化、体育和娱乐业",
    "route": "sql",
-   "sql": "",
+   "sql": "SELECT 民族, '文化、体育和娱乐业' AS 行业名称\nFROM t\nWHERE 民族 IN (\n    SELECT 民族\n    FROM t\n    WHERE \"制造业-男\" > 100000\n      AND (\"教育-女\" * 1.0 / NULLIF(\"教育-小计\", 0)) > 0.10\n    ORDER BY \"公共管理、社会保障和社会组织-小计\" DESC\n    LIMIT 3\n)\nAND \"文化、体育和娱乐业-小计\" > 0\nORDER BY 民族",
+   "result_rows": 2,
+   "error": null
+  },
+  "da66cf6d6b62428": {
+   "question": "在冬季，哪些天气类型及地理位置同时满足降水概率高于平均、能见度低于平均、风速5-15 km/h、紫外线≤3的复合筛选条件且出现频次最高？",
+   "answer": "Snowy, mountain",
+   "route": "sql",
+   "sql": "SELECT \"Weather Type\", \"Location\", COUNT(*) AS frequency\nFROM t\nWHERE \"Season\" = 'Winter'\n  AND CAST(REPLACE(\"Precipitation (%)\", '%', '') AS REAL) > (SELECT AVG(CAST(REPLACE(\"Precipitation (%)\", '%', '') AS REAL)) FROM t WHERE \"Season\" = 'Winter')\n  AND \"Visibility (km)\" < (SELECT AVG(\"Visibility (km)\") FROM t WHERE \"Season\" = 'Winter')\n  AND \"Wind Speed\" BETWEEN 5 AND 15\n  AND \"UV Index\" <= 3\nGROUP BY \"Weather Type\", \"Location\"\nORDER BY frequency DESC",
+   "result_rows": 10,
+   "error": null
+  },
+  "7de4cd273f684ea": {
+   "question": "过去三年中，哪些资产类别（流动/非流动）的金额复合增长率连续保持正增长且超过20%？",
+   "answer": "无法确定，查询结果中未包含资产类别（流动/非流动）的具体金额数据。",
+   "route": "sql",
+   "sql": "SELECT 报表日期,\n       \"20240930\",\n       \"20240630\",\n       \"20240331\",\n       \"20231231\",\n       \"20230930\",\n       \"20230630\",\n       \"20230331\",\n       \"20221231\",\n       \"20220930\",\n       \"20220630\",\n       \"20220331\",\n       \"20211231\",\n       \"20210930\",\n       \"20210630\",\n       \"20210331\",\n       \"20201231\",\n       \"20200930\",\n       \"20200630\",\n       \"20200331\",\n       \"20191231\",\n       \"20181231\",\n       \"20171231\",\n       \"20161231\"\nFROM t\nWHERE 报表日期 IN ('货币资金', '交易性金融资产', '衍生金融资产', '应收票据及应收账款', '应收票据', '应收账款', '应收款项融资', '预付款项', '其他应收款(合计)', '应收利息')\n  AND \"20240930\" > 0\n  AND \"20231231\" > 0\n  AND \"20221231\" > 0\n  AND \"20211231\" > 0\n  AND \"20201231\" > 0\n  AND \"20191231\" > 0\n  AND \"20181231\" > 0\n  AND \"20171231\" > 0\n  AND \"20161231\" > 0\n  AND (POWER(CAST(\"20240930\" AS REAL) / CAST(\"20231231\" AS REAL), 1.0/3.0) - 1) > 0.20\n  AND (POWER(CAST(\"20231231\" AS REAL) / CAST(\"20221231\" AS REAL), 1.0/1.0) - 1) > 0\n  AND (POWER(CAST(\"20221231\" AS REAL) / CAST(\"20211231\" AS REAL), 1.0/1.0) - 1) > 0\n  AND (POWER(CAST(\"20211231\" AS REAL) / CAST(\"20201231\" AS REAL), 1.0/1.0) - 1) > 0\n  AND (POWER(CAST(\"20201231\" AS REAL) / CAST(\"20191231\" AS REAL), 1.0/1.0) - 1) > 0\n  AND (POWER(CAST(\"20191231\" AS REAL) / CAST(\"20181231\" AS REAL), 1.0/1.0) - 1) > 0\n  AND (POWER(CAST(\"20181231\" AS REAL) / CAST(\"20171231\" AS REAL), 1.0/1.0) - 1) > 0\n  AND (POWER(CAST(\"20171231\" AS REAL) / CAST(\"20161231\" AS REAL), 1.0/1.0) - 1) > 0",
    "result_rows": 0,
-   "error": "表格解析失败: [WinError 32] 另一个程序正在使用此文件，进程无法访问。: 'C:\\\\Users\\\\15200\\\\AppData\\\\Local\\\\Temp\\\\tmpvtmujtif.db'"
+   "error": null
+  },
+  "3fb05d0dcda74d4": {
+   "question": "在九号公司资产负债表数据中，哪些流动资产类别同时满足以下条件：1）过去8年在总资产中的平均占比超过10%；2）2023-2024年季度环比增长率均值显著高于2020-2022年？",
+   "answer": "货币资金、交易性金融资产、应收账款、存货",
+   "route": "sql",
+   "sql": "SELECT \n    \"报表日期\" AS 资产类别,\n    AVG(CAST(\"20240930\" AS REAL) / NULLIF(CAST(\"20240930\" AS REAL) + CAST(\"20240630\" AS REAL) + CAST(\"20240331\" AS REAL) + CAST(\"20231231\" AS REAL) + CAST(\"20230930\" AS REAL) + CAST(\"20230630\" AS REAL) + CAST(\"20230331\" AS REAL) + CAST(\"20221231\" AS REAL) + CAST(\"20220930\" AS REAL) + CAST(\"20220630\" AS REAL) + CAST(\"20220331\" AS REAL) + CAST(\"20211231\" AS REAL) + CAST(\"20210930\" AS REAL) + CAST(\"20210630\" AS REAL) + CAST(\"20210331\" AS REAL) + CAST(\"20201231\" AS REAL) + CAST(\"20200930\" AS REAL) + CAST(\"20200630\" AS REAL) + CAST(\"20200331\" AS REAL) + CAST(\"20191231\" AS REAL) + CAST(\"20181231\" AS REAL) + CAST(\"20171231\" AS REAL) + CAST(\"20161231\" AS REAL), 0)) AS avg_share_8yr,\n    AVG((CAST(\"20240930\" AS REAL) - CAST(\"20240630\" AS REAL)) / NULLIF(CAST(\"20240630\" AS REAL), 0)) AS avg_growth_2023_2024,\n    AVG((CAST(\"20221231\" AS REAL) - CAST(\"20220930\" AS REAL)) / NULLIF(CAST(\"20220930\" AS REAL), 0)) AS avg_growth_2020_2022\nFROM t\nWHERE \"报表日期\" IN ('货币资金', '交易性金融资产', '衍生金融资产', '应收票据及应收账款', '应收票据', '应收账款', '应收款项融资', '预付款项', '其他应收款(合计)', '应收利息', '存货', '合同资产', '持有待售资产', '一年内到期的非流动资产', '其他流动资产', '流动资产合计')\nGROUP BY \"报表日期\"\nHAVING avg_share_8yr > 10 \n   AND avg_growth_2023_2024 > avg_growth_2020_2022",
+   "result_rows": 0,
+   "error": null
+  },
+  "0c1f10db5bfb40d": {
+   "question": "九号公司在2021Q1-2024Q3期间，哪些资产类科目同时满足以下条件：名称含“应收款”或“存货”、金额连续三个季度同比增长超30%、总资产占比不低于5%？",
+   "answer": "根据查询结果，无法确定具体资产类科目，因为查询结果仅提供了列名（报表日期和各季度末日期），未包含具体资产科目的数据。因此，无法回答哪些科目满足条件。",
+   "route": "sql",
+   "sql": "SELECT \n    \"报表日期\",\n    \"20240930\",\n    \"20240630\",\n    \"20240331\",\n    \"20231231\",\n    \"20230930\",\n    \"20230630\",\n    \"20230331\",\n    \"20221231\",\n    \"20220930\",\n    \"20220630\",\n    \"20220331\",\n    \"20211231\",\n    \"20210930\",\n    \"20210630\",\n    \"20210331\"\nFROM t\nWHERE \"报表日期\" IN ('应收票据及应收账款', '应收票据', '应收账款', '应收款项融资', '其他应收款(合计)', '应收利息', '存货')\n  AND (\n    (\"20240930\" / NULLIF(\"20230930\", 0) > 1.3 AND \"20230930\" / NULLIF(\"20220930\", 0) > 1.3 AND \"20220930\" / NULLIF(\"20210930\", 0) > 1.3)\n    OR (\"20240630\" / NULLIF(\"20230630\", 0) > 1.3 AND \"20230630\" / NULLIF(\"20220630\", 0) > 1.3 AND \"20220630\" / NULLIF(\"20210630\", 0) > 1.3)\n    OR (\"20240331\" / NULLIF(\"20230331\", 0) > 1.3 AND \"20230331\" / NULLIF(\"20220331\", 0) > 1.3 AND \"20220331\" / NULLIF(\"20210331\", 0) > 1.3)\n    OR (\"20231231\" / NULLIF(\"20221231\", 0) > 1.3 AND \"20221231\" / NULLIF(\"20211231\", 0) > 1.3 AND \"20211231\" / NULLIF(\"20201231\", 0) > 1.3)\n    OR (\"20230930\" / NULLIF(\"20220930\", 0) > 1.3 AND \"20220930\" / NULLIF(\"20210930\", 0) > 1.3 AND \"20210930\" / NULLIF(\"20200930\", 0) > 1.3)\n    OR (\"20230630\" / NULLIF(\"20220630\", 0) > 1.3 AND \"20220630\" / NULLIF(\"20210630\", 0) > 1.3 AND \"20210630\" / NULLIF(\"20200630\", 0) > 1.3)\n    OR (\"20230331\" / NULLIF(\"20220331\", 0) > 1.3 AND \"20220331\" / NULLIF(\"20210331\", 0) > 1.3 AND \"20210331\" / NULLIF(\"20200331\", 0) > 1.3)\n  )\n  AND (\n    (\"20240930\" / (SELECT SUM(\"20240930\") FROM t) >= 0.05)\n    OR (\"20240630\" / (SELECT SUM(\"20240630\") FROM t) >= 0.05)\n    OR (\"20240331\" / (SELECT SUM(\"20240331\") FROM t) >= 0.05)\n    OR (\"20231231\" / (SELECT SUM(\"20231231\") FROM t) >= 0.05)\n    OR (\"20230930\" / (SELECT SUM(\"20230930\") FROM t) >= 0.05)\n    OR (\"20230630\" / (SELECT SUM(\"20230630\") FROM t) >= 0.05)\n    OR (\"20230331\" / (SELECT SUM(\"20230331\") FROM t) >= 0.05)\n    OR (\"20221231\" / (SELECT SUM(\"20221231\") FROM t) >= 0.05)\n    OR (\"20220930\" / (SELECT SUM(\"20220930\") FROM t) >= 0.05)\n    OR (\"20220630\" / (SELECT SUM(\"20220630\") FROM t) >= 0.05)\n    OR (\"20220331\" / (SELECT SUM(\"20220331\") FROM t) >= 0.05)\n    OR (\"20211231\" / (SELECT SUM(\"20211231\") FROM t) >= 0.05)\n    OR (\"20210930\" / (SELECT SUM(\"20210930\") FROM t) >= 0.05)\n    OR (\"20210630\" / (SELECT SUM(\"20210630\") FROM t) >= 0.05)\n    OR (\"20210331\" / (SELECT SUM(\"20210331\") FROM t) >= 0.05)\n  )",
+   "result_rows": 0,
+   "error": null
+  },
+  "3c19fe35126d449": {
+   "question": "哪些第三产业子行业在1978-2023年间年均增长率超过全国GDP增速、贡献率排名前30%，且2013-2023年与人均GDP相关系数≥0.7？",
+   "answer": "",
+   "error": "Expecting value: line 1 column 1 (char 0)"
   }
  },
  "domain_ops": {

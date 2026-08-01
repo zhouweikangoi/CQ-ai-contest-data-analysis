@@ -8,6 +8,7 @@ import ResultTable from "./components/ResultTable";
 import ChartDisplay from "./components/ChartDisplay";
 import UploadPanel from "./components/UploadPanel";
 import TableQaPanel from "./components/TableQaPanel";
+import ReportDisplay from "./components/ReportDisplay";
 import "./App.css";
 
 const EXAMPLES: Record<string, string[]> = {
@@ -51,6 +52,8 @@ function App() {
   const [loading, setLoading] = useState(false);
   const [showUpload, setShowUpload] = useState(false);
   const [qaError, setQaError] = useState("");
+  const [reportError, setReportError] = useState("");
+  const [lastQuestion, setLastQuestion] = useState("");
   const [latestResult, setLatestResult] = useState<{
     sql: string;
     columns: string[];
@@ -101,6 +104,7 @@ function App() {
 
       if (!resp.error) {
         setLatestResult({ sql: resp.sql, columns: resp.columns, rows: resp.rows, chart: resp.chart });
+        setLastQuestion(question);
       }
     } catch (err: unknown) {
       const errorMsg = err instanceof Error ? err.message : "请求失败";
@@ -199,8 +203,14 @@ function App() {
             </div>
 
             <div className="result-section">
+              {reportError && <div className="upload-error">❌ {reportError}</div>}
               {latestResult && (
                 <>
+                  <ReportDisplay
+                    question={lastQuestion}
+                    domain={domain}
+                    onError={setReportError}
+                  />
                   <SqlDisplay sql={latestResult.sql} />
                   <ChartDisplay chart={latestResult.chart} columns={latestResult.columns} rows={latestResult.rows} />
                   <ResultTable columns={latestResult.columns} rows={latestResult.rows} />

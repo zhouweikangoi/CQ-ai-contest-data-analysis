@@ -1,0 +1,118 @@
+import { useState } from "react";
+import type { ReportResponse } from "../types";
+import { generateReport } from "../api/chat";
+
+interface Props {
+  question: string;
+  domain: string;
+  onError: (msg: string) => void;
+}
+
+export default function ReportDisplay({ question, domain, onError }: Props) {
+  const [loading, setLoading] = useState(false);
+  const [report, setReport] = useState<ReportResponse | null>(null);
+
+  const handleGenerate = async () => {
+    setLoading(true);
+    setReport(null);
+    try {
+      const resp = await generateReport(question, domain);
+      if (resp.error) {
+        onError(resp.error);
+      } else {
+        setReport(resp);
+      }
+    } catch (err: unknown) {
+      onError(err instanceof Error ? err.message : "报告生成失败");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // 简单的 markdown 渲染（处理标题/列表/表格）
+  const renderMarkdown = (md: string) => {
+    const lines = md.split("\n");
+    const blocks: React.ReactNode[] = [];
+    let inList = false;
+    let listItems: string[] = [];
+
+    const flushList = () => {
+      if (inList) {
+        blocks.push(
+          <ul key={`list-${blocks.length}`} className="report-list">
+            {listItems.map((item, i) => (
+              <li key={i} dangerouslySetInnerHTML={{ __html: item }} />
+            ))}
+          </ul>
+        );
+        listItems = [];
+        inList = false;
+      }
+    };
+
+    lines.forEach((line, idx) => {
+      const trimmed = line.trim();
+      if (trimmed.startsWith("## ")) {
+        flushList();
+        blocks.push(<h3 key={idx} className="report-h3">{trimmed.slice(3)}</h3>);
+      } else if (trimmed.startsWith("# ")) {
+        flushList();
+        blocks.push(<h2 key={idx} className="report-h2">{trimmed.slice(2)}</h2>);
+      } else if (trimmed.startsWith("- ") || trimmed.startsWith("* ")) {
+        inList = true;
+        listItems.push(trimmed.slice(2));
+      } else if (trimmed.startsWith("|")) {
+        flushList();
+        // 表格行
+        const cells = trimmed.split("|").filter((c) => c.trim() !== "").map((c) => c.trim());
+        if (!cells.every((c) => /^:?-{2,}:?$/.test(c))) {
+          blocks.push(
+            <div key={idx} className="report-table-row">
+              {cells.map((c, i) => (
+                <span key={i} className="report-table-cell">{c}</span>
+              ))}
+            </div>
+          );
+        }
+      } else if (trimmed === "") {
+        flushList();
+      } else if (trimmed.startsWith("**") && trimmed.endsWith("**")) {
+        flushList();
+        blocks.push(<p key={idx} className="report-bold">{trimmed.replace(/\*\*/g, "")}</p>);
+      } else {
+        flushList();
+        // 行内加粗
+        const html = trimmed.replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>");
+        blocks.push(<p key={idx} className="report-p" dangerouslySetInnerHTML={{ __html: html }} />);
+      }
+    });
+    flushList();
+    return blocks;
+  };
+
+  return (
+    <div className="report-display">
+      {!report && !loading && (
+        <button className="report-btn" onClick={handleGenerate}>
+          📄 生成决策报告
+        </button>
+      )}
+      {loading && <div className="report-loading">⏳ AI 正在分析数据并撰写报告...</div>}
+      {report && report.report && (
+        <div className="report-content">
+          <div className="report-header">
+            <span className="report-title">📄 决策分析报告</span>
+            <button className="report-regenerate" onClick={handleGenerate}>🔄 重新生成</button>
+          </div>
+          {renderMarkdown(report.report)}
+          {report.sql && (
+            <details className="report-sql-details">
+              <summary>查看分析 SQL</summary>
+              <pre className="report-sql-code">{report.sql}</pre>
+            </details>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}

@@ -74,3 +74,12 @@ export interface TableQaTaskInfo {
   label: string;
   count: number;
 }
+
+/** 决策报告响应 */
+export interface ReportResponse {
+  report: string;
+  sql: string;
+  columns: string[];
+  rows: (string | number)[][];
+  error: string | null;
+}
