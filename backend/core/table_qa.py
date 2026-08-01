@@ -174,9 +174,11 @@ _LARGE_SYSTEM = """你是一个数据分析专家。根据提供的表名、表�
 1. 只输出 SQL 语句，不要解释
 2. 只生成 SELECT 语句
 3. 必须使用提供的表名（如 t），禁止自行编造表名
-4. 使用表格提供的列名
+4. 使用表格提供的列名，列名含特殊字符（空格、%、日期数字等）时用双引号引用，如 "Status"、\"20240930\"
 5. 聚合计算（求和、均值、百分比变化等）用 SQL 完成
-6. 注意：数值列可能需要类型转换（如 CAST(col AS REAL)）"""
+6. 注意：数值列可能需要类型转换（如 CAST(col AS REAL)）
+7. SQLite 没有 MEDIAN 函数，计算中位数用：ORDER BY + LIMIT 1 OFFSET 或子查询
+8. 百分比值若存储为文本（如 \"12.5%\"），用 CAST(REPLACE(col, '%', '') AS REAL) 转换"""
 
 _ANSWER_SYSTEM = """你是一个数据分析专家。根据查询结果回答原始问题。
 规则：
@@ -221,7 +223,8 @@ async def _answer_large(question: str, df: pd.DataFrame) -> dict:
     schema_prompt = _build_schema_prompt(df)
 
     try:
-        # Step 1: 生成 SQL
+        # Step 1: 生成 SQL（失败时修正重试）
+        schema_prompt = _build_schema_prompt(df, table_name)
         messages = [
             {"role": "system", "content": _LARGE_SYSTEM},
             {"role": "user", "content": f"{schema_prompt}\n\n问题: {question}\nSQL:"},
@@ -231,15 +234,41 @@ async def _answer_large(question: str, df: pd.DataFrame) -> dict:
         if not sql:
             return {"answer": "", "route": "sql", "error": "LLM 未生成有效 SQL"}
 
-        # Step 2: 执行 SQL
-        conn = sqlite3.connect(db_path)
-        try:
-            cursor = conn.execute(sql)
-            columns = [d[0] for d in cursor.description] if cursor.description else []
-            rows = cursor.fetchall()
-        finally:
-            conn.close()
+        # Step 2: 执行 SQL（失败时回传错误给 LLM 修正，最多 2 次）
+        result = None
+        exec_error = None
+        for fix_attempt in range(3):
+            conn = sqlite3.connect(db_path)
+            try:
+                cursor = conn.execute(sql)
+                columns = [d[0] for d in cursor.description] if cursor.description else []
+                rows = cursor.fetchall()
+                result = (columns, rows)
+                break
+            except Exception as e:
+                exec_error = str(e)
+                conn.close()
+                # 最后一次尝试后不再修正
+                if fix_attempt >= 2:
+                    break
+                fix_messages = [
+                    {"role": "system", "content": _LARGE_SYSTEM},
+                    {"role": "user", "content": (
+                        f"{schema_prompt}\n\n问题: {question}\n"
+                        f"你之前生成的 SQL 执行报错:\n{sql}\n\n错误信息: {exec_error}\n"
+                        f"请修正 SQL（注意列名加双引号、SQLite 函数限制），只输出修正后的 SQL。"
+                    )},
+                ]
+                raw_fix = await call_deepseek(fix_messages, temperature=0.1, max_tokens=1024)
+                sql = _extract_sql(raw_fix)
+                if not sql:
+                    exec_error = "LLM 修正后未返回有效 SQL"
+                    break
 
+        if result is None:
+            return {"answer": "", "route": "sql", "error": f"SQL 执行失败: {exec_error}"}
+
+        columns, rows = result
         if not columns:
             return {"answer": "", "route": "sql", "error": "SQL 无返回结果"}
 

@@ -1,0 +1,12 @@
+[
+ {
+  "id": 1,
+  "problem": "列出所有姓王的客户信息，请输出对应SQL语句",
+  "sql": "SELECT client_id, client_code, client_name, client_type, risk_level, register_date, total_assets, contact_info, manager_id, create_time, update_time, status FROM clients WHERE client_name LIKE '王%'"
+ },
+ {
+  "id": 2,
+  "problem": "统计不同类型的客户数量，请输出对应SQL语句",
+  "sql": "SELECT client_type, COUNT(*) AS client_count FROM clients GROUP BY client_type"
+ }
+]
