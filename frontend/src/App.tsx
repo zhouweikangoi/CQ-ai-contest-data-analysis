@@ -1,6 +1,6 @@
 import { useState, useCallback, useEffect } from "react";
 import type { Message, DomainInfo } from "./types";
-import { sendQuestion, fetchDomains } from "./api/chat";
+import { sendQuestion, fetchDomains, smartAsk } from "./api/chat";
 import ChatInput from "./components/ChatInput";
 import ChatHistory from "./components/ChatHistory";
 import SqlDisplay from "./components/SqlDisplay";
@@ -56,6 +56,8 @@ function App() {
   const [reportError, setReportError] = useState("");
   const [modelError, setModelError] = useState("");
   const [lastQuestion, setLastQuestion] = useState("");
+  const [smartMode, setSmartMode] = useState(false);
+  const [askResult, setAskResult] = useState<import("./types").AskResponse | null>(null);
   const [latestResult, setLatestResult] = useState<{
     sql: string;
     columns: string[];
@@ -88,25 +90,53 @@ function App() {
     };
     setMessages((prev) => [...prev, userMsg]);
     setLoading(true);
+    setAskResult(null);
 
     try {
-      const resp = await sendQuestion(question, domain);
-      const assistantMsg: Message = {
-        id: `msg-${++msgId}`,
-        role: "assistant",
-        question: resp.error ? `❌ ${resp.error}` : `✅ 查询完成 (${resp.rows.length} 条)`,
-        sql: resp.sql,
-        columns: resp.columns,
-        rows: resp.rows,
-        chart: resp.chart,
-        error: resp.error || undefined,
-        timestamp: Date.now(),
-      };
-      setMessages((prev) => [...prev, assistantMsg]);
+      if (smartMode) {
+        // 智能路由模式
+        const resp = await smartAsk(question, domain);
+        const intentLabel = resp.intent === "model" ? "建模分析" : resp.intent === "report" ? "决策报告" : "SQL 查询";
+        const assistantMsg: Message = {
+          id: `msg-${++msgId}`,
+          role: "assistant",
+          question: resp.error ? `❌ ${resp.error}` : `✅ ${intentLabel}完成`,
+          sql: resp.sql,
+          columns: resp.columns,
+          rows: resp.rows,
+          chart: resp.chart,
+          error: resp.error || undefined,
+          timestamp: Date.now(),
+        };
+        setMessages((prev) => [...prev, assistantMsg]);
 
-      if (!resp.error) {
-        setLatestResult({ sql: resp.sql, columns: resp.columns, rows: resp.rows, chart: resp.chart });
-        setLastQuestion(question);
+        if (!resp.error) {
+          setAskResult(resp);
+          setLastQuestion(question);
+          setLatestResult(resp.intent === "chat" && resp.rows.length > 0
+            ? { sql: resp.sql, columns: resp.columns, rows: resp.rows, chart: resp.chart }
+            : null);
+        }
+      } else {
+        // 普通 SQL 模式
+        const resp = await sendQuestion(question, domain);
+        const assistantMsg: Message = {
+          id: `msg-${++msgId}`,
+          role: "assistant",
+          question: resp.error ? `❌ ${resp.error}` : `✅ 查询完成 (${resp.rows.length} 条)`,
+          sql: resp.sql,
+          columns: resp.columns,
+          rows: resp.rows,
+          chart: resp.chart,
+          error: resp.error || undefined,
+          timestamp: Date.now(),
+        };
+        setMessages((prev) => [...prev, assistantMsg]);
+
+        if (!resp.error) {
+          setLatestResult({ sql: resp.sql, columns: resp.columns, rows: resp.rows, chart: resp.chart });
+          setLastQuestion(question);
+        }
       }
     } catch (err: unknown) {
       const errorMsg = err instanceof Error ? err.message : "请求失败";
@@ -121,7 +151,7 @@ function App() {
     } finally {
       setLoading(false);
     }
-  }, [domain]);
+  }, [domain, smartMode]);
 
   const handleUploadSuccess = useCallback(async (uploadedDomain: string) => {
     await refreshDomains();
@@ -201,12 +231,73 @@ function App() {
                   </span>
                 </div>
               )}
+              <div className="smart-toggle-bar">
+                <label className={`smart-toggle ${smartMode ? "on" : ""}`}>
+                  <input
+                    type="checkbox"
+                    checked={smartMode}
+                    onChange={(e) => {
+                      setSmartMode(e.target.checked);
+                      setAskResult(null);
+                    }}
+                  />
+                  <span className="smart-toggle-label">🧠 智能路由</span>
+                  <span className="smart-toggle-hint">
+                    {smartMode ? "已开启：自动识别 查询/报告/建模" : "开启后自动判断问题类型"}
+                  </span>
+                </label>
+              </div>
               <ChatInput onSend={handleSend} loading={loading} />
             </div>
 
             <div className="result-section">
               {reportError && <div className="upload-error">❌ {reportError}</div>}
               {modelError && <div className="upload-error">❌ {modelError}</div>}
+              {askResult && askResult.report && (
+                <div className="report-content smart-report">
+                  <div className="report-header">
+                    <span className="report-title">📄 决策分析报告（智能路由）</span>
+                  </div>
+                  <pre className="smart-report-text">{askResult.report}</pre>
+                </div>
+              )}
+              {askResult && askResult.modeling && (
+                <div className="report-content smart-model">
+                  <div className="report-header">
+                    <span className="report-title">🔬 数据建模分析（智能路由）</span>
+                  </div>
+                  {askResult.summary && <p className="report-p">📝 {askResult.summary}</p>}
+                  <div className="model-grid">
+                    <div className="model-card">
+                      <span className="model-label">数据列</span>
+                      <span className="model-value">{askResult.modeling.column || "-"}</span>
+                    </div>
+                    <div className="model-card">
+                      <span className="model-label">数据点</span>
+                      <span className="model-value">{askResult.modeling.data_points ?? "-"}</span>
+                    </div>
+                    <div className="model-card">
+                      <span className="model-label">异常点</span>
+                      <span className="model-value">
+                        {Array.isArray(askResult.modeling.anomalies) ? askResult.modeling.anomalies.length : "-"}
+                      </span>
+                    </div>
+                    <div className="model-card">
+                      <span className="model-label">趋势</span>
+                      <span className="model-value">
+                        {askResult.modeling.trend ? (askResult.modeling.trend.slope > 0 ? "上升 ↗" : "下降 ↘") : "-"}
+                      </span>
+                    </div>
+                  </div>
+                  {askResult.modeling.trend && askResult.modeling.trend.forecast.length > 0 && (
+                    <p className="report-p">
+                      🔮 未来预测：{askResult.modeling.trend.forecast.map((v) =>
+                        Number(v).toLocaleString(undefined, { maximumFractionDigits: 0 })
+                      ).join(" → ")}
+                    </p>
+                  )}
+                </div>
+              )}
               {latestResult && (
                 <>
                   <ReportDisplay
@@ -224,7 +315,7 @@ function App() {
                   <ResultTable columns={latestResult.columns} rows={latestResult.rows} />
                 </>
               )}
-              {!latestResult && !loading && (
+              {!latestResult && !askResult && !loading && (
                 <div className="empty-result">👆 选择行业，输入问题开始分析</div>
               )}
             </div>

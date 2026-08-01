@@ -455,3 +455,33 @@ body {
   display: block; font-size: 14px; font-weight: 600; color: #334155;
 }
 .model-trend { margin-top: 8px; }
+
+/* ── Smart Toggle ── */
+.smart-toggle-bar {
+  padding: 4px 14px; border-top: 1px solid #f1f5f9;
+  background: #f8fafc;
+}
+.smart-toggle {
+  display: flex; align-items: center; gap: 8px; cursor: pointer;
+  padding: 6px 0;
+}
+.smart-toggle input { display: none; }
+.smart-toggle-label {
+  font-size: 13px; font-weight: 500; color: #94a3b8;
+  padding: 4px 12px; border-radius: 14px; border: 1px solid #e2e8f0;
+  background: #fff; transition: all 0.15s;
+}
+.smart-toggle.on .smart-toggle-label {
+  background: #1a56db; border-color: #1a56db; color: #fff;
+}
+.smart-toggle-hint { font-size: 11px; color: #94a3b8; }
+.smart-toggle.on .smart-toggle-hint { color: #3b82f6; }
+
+/* ── Smart Result ── */
+.smart-report { margin-bottom: 14px; }
+.smart-report-text {
+  white-space: pre-wrap; word-break: break-all;
+  font-size: 13px; line-height: 1.7; color: #475569;
+  font-family: inherit; max-height: 400px; overflow-y: auto;
+}
+.smart-model { margin-bottom: 14px; }

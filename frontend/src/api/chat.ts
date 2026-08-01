@@ -1,4 +1,5 @@
 import type {
+  AskResponse,
   ChatRequest,
   ChatResponse,
   DomainInfo,
@@ -137,6 +138,21 @@ export async function runModel(question: string, domain: string): Promise<ModelR
   if (!resp.ok) {
     const text = await resp.text();
     throw new Error(`建模分析失败 (${resp.status}): ${text}`);
+  }
+
+  return resp.json();
+}
+
+export async function smartAsk(question: string, domain: string): Promise<AskResponse> {
+  const resp = await fetch(`${API_BASE}/ask`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ question, domain }),
+  });
+
+  if (!resp.ok) {
+    const text = await resp.text();
+    throw new Error(`智能分析失败 (${resp.status}): ${text}`);
   }
 
   return resp.json();

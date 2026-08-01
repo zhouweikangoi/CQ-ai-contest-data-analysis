@@ -107,3 +107,16 @@ export interface ModelResponse {
   rows: (string | number)[][];
   error: string | null;
 }
+
+/** 智能路由响应 */
+export interface AskResponse {
+  intent: "chat" | "report" | "model";
+  report: string;
+  summary: string;
+  modeling: ModelResponse["modeling"] | null;
+  sql: string;
+  columns: string[];
+  rows: (string | number)[][];
+  chart: ChartConfig | null;
+  error: string | null;
+}
