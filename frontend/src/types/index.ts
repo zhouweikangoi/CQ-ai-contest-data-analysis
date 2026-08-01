@@ -78,6 +78,7 @@ export interface TableQaTaskInfo {
 /** 决策报告响应 */
 export interface ReportResponse {
   report: string;
+  sub_queries: string[];
   sql: string;
   columns: string[];
   rows: (string | number)[][];

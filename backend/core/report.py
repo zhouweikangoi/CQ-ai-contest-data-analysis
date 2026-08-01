@@ -1,29 +1,46 @@
 """
-决策报告生成：问题 → 数据分析 → LLM 生成结构化决策报告
+Agent 化决策报告生成：问题拆解 → 多子查询编排 → 综合报告
+
+流程：
+1. LLM 将报告请求拆解为 2-4 个独立分析子问题
+2. 每个子问题走 Text2SQL 链路（生成 → 校验 → 修正 → 执行）
+3. 汇总所有子查询结果 → LLM 生成多维度决策报告
 """
+import json
+import re
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
 from core.llm import call_deepseek
-from core.text2sql import generate_sql, fix_sql
+from core.text2sql import generate_sql, fix_sql, build_table_context
 from core.safety import validate_sql
 from core.db import execute_query
 
+# 报告拆解 Prompt
+DECOMPOSE_SYSTEM = """你是一位数据分析架构师。将用户的报告请求拆解为 2-4 个具体的分析子问题。
+
+要求：
+1. 每个子问题必须是独立的 SQL 查询问题（如"统计客户类型分布"）
+2. 子问题要覆盖报告的不同维度（如分布、趋势、对比、异常）
+3. 子问题要具体，包含明确的筛选条件和统计口径
+4. 只输出 JSON 数组，如 ["子问题1", "子问题2", "子问题3"]
+5. 不要输出其他内容"""
+
 # 报告生成 Prompt
-REPORT_SYSTEM = """你是一位资深数据分析师。根据用户问题、查询 SQL 和查询结果，生成一份专业的决策分析报告。
+REPORT_SYSTEM = """你是一位资深数据分析师。根据用户问题、多个分析子问题及其查询结果，生成一份专业的决策分析报告。
 
 报告必须包含以下部分（用 Markdown 格式）：
 ## 📌 核心结论
 - 用 2-3 句话回答用户问题的核心发现
 
 ## 📊 数据分析
-- 列出关键数据指标和发现（引用具体数字）
+- 按子问题分别展示分析结果（引用具体数字）
 - 指出数据中的趋势、异常或值得注意的点
 
 ## 📈 数据支撑
-- 用表格或列表展示关键数据（从查询结果中提取）
+- 用表格或列表展示关键数据（从各子查询结果中提取）
 
 ## 💡 建议与行动项
 - 基于数据给出 2-4 条具体、可执行的建议
@@ -31,24 +48,20 @@ REPORT_SYSTEM = """你是一位资深数据分析师。根据用户问题、查�
 要求：
 1. 所有结论必须有数据支撑，引用查询结果中的具体数字
 2. 语言简洁专业，避免空话套话
-3. 如果数据不足以下结论，明确说明
+3. 如果某个子问题数据不足，明确说明
 4. 使用中文输出"""
 
+# 子查询结果上限
+MAX_RESULTS = 30
 
-async def generate_report(question: str, domain: str = "finance", max_fix_retries: int = 2) -> dict:
-    """
-    生成决策报告
 
-    Returns: {"report", "sql", "columns", "rows", "error"}
-    """
-    # Step 1: NL → SQL（带修正重试）
+async def _execute_sub_query(question: str, domain: str, max_fix_retries: int = 2) -> dict:
+    """执行单个子查询：生成 SQL → 校验 → 修正 → 执行"""
     result = await generate_sql(question, domain=domain)
     if result["error"] or not result["sql"]:
-        return {"report": "", "sql": "", "columns": [], "rows": [],
-                "error": result.get("error") or "无法生成 SQL"}
+        return {"sql": "", "columns": [], "rows": [], "error": result.get("error") or "无法生成 SQL"}
 
     sql = result["sql"]
-
     ok, err_msg = validate_sql(sql, domain=domain)
     fix_history: list[dict] = []
     fix_attempts = 0
@@ -63,40 +76,122 @@ async def generate_report(question: str, domain: str = "finance", max_fix_retrie
         ok, err_msg = validate_sql(sql, domain=domain)
 
     if not ok:
-        return {"report": "", "sql": sql, "columns": [], "rows": [],
-                "error": f"SQL 安全校验未通过: {err_msg}"}
+        return {"sql": sql, "columns": [], "rows": [], "error": f"SQL 校验失败: {err_msg}"}
 
-    # Step 2: 执行查询
     try:
         query_result = execute_query(sql, domain=domain)
+        return {"sql": sql, "columns": query_result["columns"], "rows": query_result["rows"], "error": None}
     except Exception as e:
-        return {"report": "", "sql": sql, "columns": [], "rows": [],
-                "error": f"查询执行失败: {str(e)}"}
+        return {"sql": sql, "columns": [], "rows": [], "error": f"查询失败: {str(e)}"}
 
-    columns = query_result["columns"]
-    rows = query_result["rows"]
 
-    if not rows:
-        return {"report": "", "sql": sql, "columns": columns, "rows": rows,
-                "error": "查询结果为空，无法生成报告"}
+async def _decompose(question: str, domain: str) -> list[str]:
+    """LLM 拆解报告请求为子问题列表"""
+    table_context = build_table_context(domain)
+    messages = [
+        {"role": "system", "content": DECOMPOSE_SYSTEM},
+        {"role": "user", "content": f"""{table_context}
 
-    # Step 3: 构建数据摘要（最多展示 30 行）
-    rows_text = "\n".join(
-        " | ".join(str(v) for v in row) for row in rows[:30]
-    )
-    if len(rows) > 30:
-        rows_text += f"\n... 共 {len(rows)} 行"
+# 报告请求
+{question}
 
-    # Step 4: LLM 生成报告
+请拆解为 2-4 个分析子问题，只输出 JSON 数组。"""},
+    ]
+
+    try:
+        raw = await call_deepseek(messages, temperature=0.2, max_tokens=512)
+        # 提取 JSON 数组
+        m = re.search(r"\[.*\]", raw, re.DOTALL)
+        if not m:
+            return []
+        sub_questions = json.loads(m.group(0))
+        if isinstance(sub_questions, list):
+            return [str(s).strip() for s in sub_questions[:4] if str(s).strip()]
+        return []
+    except Exception:
+        return []
+
+
+async def generate_report(question: str, domain: str = "finance") -> dict:
+    """
+    Agent 化生成决策报告
+
+    Returns: {"report", "sub_queries", "sql", "columns", "rows", "error"}
+    """
+    # Step 1: 拆解子问题
+    sub_questions = await _decompose(question, domain)
+    if not sub_questions:
+        # 拆解失败，退化为单查询（原逻辑）
+        return await _generate_single_report(question, domain)
+
+    # Step 2: 并行执行子查询
+    sub_results = []
+    for i, sub_q in enumerate(sub_questions):
+        result = await _execute_sub_query(sub_q, domain)
+        sub_results.append({"question": sub_q, **result})
+
+    # Step 3: 汇总结果给 LLM 生成报告
+    sections = []
+    for i, sr in enumerate(sub_results):
+        header = f"### 子问题{i + 1}: {sr['question']}"
+        if sr["error"]:
+            sections.append(f"{header}\n查询失败: {sr['error']}")
+            continue
+        if not sr["rows"]:
+            sections.append(f"{header}\n查询结果为空")
+            continue
+        rows_text = "\n".join(
+            " | ".join(str(v) for v in row) for row in sr["rows"][:MAX_RESULTS]
+        )
+        if len(sr["rows"]) > MAX_RESULTS:
+            rows_text += f"\n... 共 {len(sr['rows'])} 行"
+        sections.append(f"{header}\n列: {sr['columns']}\n{rows_text}")
+
     messages = [
         {"role": "system", "content": REPORT_SYSTEM},
         {"role": "user", "content": f"""# 用户问题
 {question}
 
-# 执行的 SQL
-{sql}
+# 分析子问题及查询结果
+{chr(10).join(sections)}
 
-# 查询结果（列: {columns}）
+请综合以上多维分析结果，生成决策分析报告。"""},
+    ]
+
+    try:
+        report = await call_deepseek(messages, temperature=0.3, max_tokens=2048)
+        # 返回第一个成功子查询的 SQL 供展示
+        first_ok = next((sr for sr in sub_results if not sr["error"]), None)
+        return {
+            "report": report.strip(),
+            "sub_queries": sub_questions,
+            "sql": first_ok["sql"] if first_ok else "",
+            "columns": first_ok["columns"] if first_ok else [],
+            "rows": first_ok["rows"] if first_ok else [],
+            "error": None,
+        }
+    except Exception as e:
+        return {"report": "", "sub_queries": sub_questions, "sql": "", "columns": [], "rows": [],
+                "error": f"报告生成失败: {str(e)}"}
+
+
+async def _generate_single_report(question: str, domain: str) -> dict:
+    """退化方案：单查询报告（拆解失败时）"""
+    result = await _execute_sub_query(question, domain)
+    if result["error"] or not result["rows"]:
+        return {"report": "", "sub_queries": [], "sql": result["sql"],
+                "columns": result["columns"], "rows": result["rows"],
+                "error": result["error"] or "查询结果为空"}
+
+    rows_text = "\n".join(
+        " | ".join(str(v) for v in row) for row in result["rows"][:MAX_RESULTS]
+    )
+    messages = [
+        {"role": "system", "content": REPORT_SYSTEM},
+        {"role": "user", "content": f"""# 用户问题
+{question}
+
+# 查询结果（列: {result['columns']}）
 {rows_text}
 
 请生成决策分析报告。"""},
@@ -104,8 +199,9 @@ async def generate_report(question: str, domain: str = "finance", max_fix_retrie
 
     try:
         report = await call_deepseek(messages, temperature=0.3, max_tokens=2048)
-        return {"report": report.strip(), "sql": sql, "columns": columns,
-                "rows": rows, "error": None}
+        return {"report": report.strip(), "sub_queries": [], "sql": result["sql"],
+                "columns": result["columns"], "rows": result["rows"], "error": None}
     except Exception as e:
-        return {"report": "", "sql": sql, "columns": columns, "rows": rows,
+        return {"report": "", "sub_queries": [], "sql": result["sql"],
+                "columns": result["columns"], "rows": result["rows"],
                 "error": f"报告生成失败: {str(e)}"}

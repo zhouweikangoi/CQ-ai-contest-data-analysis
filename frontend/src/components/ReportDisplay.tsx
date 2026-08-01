@@ -104,6 +104,16 @@ export default function ReportDisplay({ question, domain, onError }: Props) {
             <span className="report-title">📄 决策分析报告</span>
             <button className="report-regenerate" onClick={handleGenerate}>🔄 重新生成</button>
           </div>
+          {report.sub_queries && report.sub_queries.length > 0 && (
+            <div className="report-subqueries">
+              <span className="report-subquery-label">🤖 智能编排 {report.sub_queries.length} 个分析维度：</span>
+              <div className="report-subquery-list">
+                {report.sub_queries.map((q, i) => (
+                  <span key={i} className="report-subquery-tag">{i + 1}. {q.slice(0, 30)}{q.length > 30 ? "…" : ""}</span>
+                ))}
+              </div>
+            </div>
+          )}
           {renderMarkdown(report.report)}
           {report.sql && (
             <details className="report-sql-details">
