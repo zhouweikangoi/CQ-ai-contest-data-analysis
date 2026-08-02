@@ -36,6 +36,33 @@ SYSTEM_PROMPT = """你是一个 SQL 专家。根据用户问题和提供的表�
 16. 注意区分中文近义词对应的字段：问题说"风险等级"→ risk_level，说"客户类型"→ client_type，说"产品类型"→ product_type，说"产品"→ product_id；严格按问题字面匹配字段的中文名，不要混淆
 17. 领域惯例："欠费用户"直接查 customers 表的 customer_status = '欠费'；"5G套餐"用 product_name LIKE '%5G%'；不要在客户状态问题上 JOIN 账单表"""
 
+# ── Few-shot 示例（比规则更有效：LLM 会模仿示例）──
+FEW_SHOT_EXAMPLES = """
+# 示例1（单表即可满足时不要 JOIN；聚合按字段分组）:
+问题: 统计各科室的医生人数
+SQL: SELECT department_id, COUNT(*) AS cnt FROM medical_staff GROUP BY department_id
+
+# 示例2（日期窗口用 SQLite date 函数）:
+问题: 找出库存将在3个月内过期的药品
+SQL: SELECT * FROM pharmacy_inventory WHERE expiration_date >= date('now') AND expiration_date <= date('now', '+3 months')
+
+# 示例3（"各类产品"按产品 id 分组，不是按类型）:
+问题: 统计各类产品的订购数量
+SQL: SELECT product_id, COUNT(*) AS cnt FROM subscriptions GROUP BY product_id
+
+# 示例4（"名下/负责"的统计用 INNER JOIN，排除无记录的）:
+问题: 统计每个客户经理名下客户的总资产
+SQL: SELECT m.manager_name, SUM(c.total_assets) AS total_assets FROM managers m JOIN clients c ON m.manager_id = c.manager_id GROUP BY m.manager_name
+
+# 示例5（前N名必须 LIMIT；单表可答时不要 JOIN 用户表）:
+问题: 找出本月通话时长前10的用户
+SQL: SELECT msisdn, SUM(duration_seconds) AS total_duration FROM cdr_detail GROUP BY msisdn ORDER BY total_duration DESC LIMIT 10
+
+# 示例6（占比/比率计算：用 CAST 做浮点除法，逐行计算）:
+问题: 统计各科室可用床位占比
+SQL: SELECT name, available_beds, total_beds, CAST(available_beds AS REAL) / total_beds AS avail_ratio FROM departments_wards WHERE total_beds > 0
+"""
+
 
 # 中文表结构元数据缓存
 _schema_cn_cache: dict | None = None
@@ -287,6 +314,7 @@ async def generate_sql(
 
     user_prompt = f"""{table_context}
 
+{FEW_SHOT_EXAMPLES}
 {history_text}# 当前问题
 {question}
 
