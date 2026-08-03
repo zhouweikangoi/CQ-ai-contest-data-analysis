@@ -5,7 +5,12 @@ import os
 from pathlib import Path
 from dotenv import load_dotenv
 
-load_dotenv()
+# 始终从 backend/.env 加载（无论从哪个目录运行脚本）
+_ENV_PATH = Path(__file__).parent / ".env"
+if _ENV_PATH.exists():
+    load_dotenv(_ENV_PATH)
+else:
+    load_dotenv()
 
 
 class Config:
