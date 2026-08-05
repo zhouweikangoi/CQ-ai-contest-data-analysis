@@ -1,7 +1,7 @@
 import { useState, useCallback, useEffect } from "react";
-import { BarChart3, Database, Table2, Upload, LogOut } from "lucide-react";
+import { BarChart3, Database, Table2, Upload, LogOut, FileText } from "lucide-react";
 import type { Message, DomainInfo, User, Conversation, HistoryMessage } from "./types";
-import { sendQuestion, fetchDomains, smartAsk } from "./api/chat";
+import { fetchDomains, smartAsk } from "./api/chat";
 import { getToken, getStoredUser, clearAuth, logout as apiLogout } from "./api/auth";
 import {
   fetchConversations,
@@ -76,7 +76,6 @@ function App() {
   const [reportError, setReportError] = useState("");
   const [modelError, setModelError] = useState("");
   const [lastQuestion, setLastQuestion] = useState("");
-  const [smartMode, setSmartMode] = useState(false);
   const [askResult, setAskResult] = useState<import("./types").AskResponse | null>(null);
   const [sessionId, setSessionId] = useState(newSessionId());
   const [latestResult, setLatestResult] = useState<{
@@ -114,54 +113,32 @@ function App() {
     setAskResult(null);
 
     try {
-      if (smartMode) {
-        // 智能路由模式
-        const resp = await smartAsk(question, domain);
-        const intentLabel = resp.intent === "model" ? "建模分析" : resp.intent === "report" ? "决策报告" : "SQL 查询";
-        const assistantMsg: Message = {
-          id: `msg-${++msgId}`,
-          role: "assistant",
-          question: resp.error ? `❌ ${resp.error}` : `✅ ${intentLabel}完成`,
-          sql: resp.sql,
-          columns: resp.columns,
-          rows: resp.rows,
-          chart: resp.chart,
-          error: resp.error || undefined,
-          timestamp: Date.now(),
-        };
-        setMessages((prev) => [...prev, assistantMsg]);
+      // 统一走智能路由：自动分流 查询/报告/建模/表格题
+      const resp = await smartAsk(question, domain);
+      const intentLabel =
+        resp.intent === "model" ? "建模分析"
+        : resp.intent === "report" ? "决策报告"
+        : resp.intent === "table_qa" ? "表格问答"
+        : "SQL 查询";
+      const assistantMsg: Message = {
+        id: `msg-${++msgId}`,
+        role: "assistant",
+        question: resp.error ? `❌ ${resp.error}` : `✅ ${intentLabel}完成`,
+        sql: resp.sql,
+        columns: resp.columns,
+        rows: resp.rows,
+        chart: resp.chart,
+        error: resp.error || undefined,
+        timestamp: Date.now(),
+      };
+      setMessages((prev) => [...prev, assistantMsg]);
 
-        if (!resp.error) {
-          setAskResult(resp);
-          setLastQuestion(question);
-          setLatestResult(resp.intent === "chat" && resp.rows.length > 0
-            ? { sql: resp.sql, columns: resp.columns, rows: resp.rows, chart: resp.chart }
-            : null);
-        }
-      } else {
-        // 普通 SQL 模式
-        const resp = await sendQuestion(question, domain, sessionId, token, activeConversationId ?? undefined);
-        const assistantMsg: Message = {
-          id: `msg-${++msgId}`,
-          role: "assistant",
-          question: resp.error ? `❌ ${resp.error}` : `✅ 查询完成 (${resp.rows.length} 条)`,
-          sql: resp.sql,
-          columns: resp.columns,
-          rows: resp.rows,
-          chart: resp.chart,
-          error: resp.error || undefined,
-          timestamp: Date.now(),
-        };
-        setMessages((prev) => [...prev, assistantMsg]);
-
-        if (!resp.error) {
-          setLatestResult({ sql: resp.sql, columns: resp.columns, rows: resp.rows, chart: resp.chart });
-          setLastQuestion(question);
-          // 登录态：记录会话 ID（首次提问后端自动创建会话）
-          if (resp.conversation_id) {
-            setActiveConversationId(resp.conversation_id);
-          }
-        }
+      if (!resp.error) {
+        setAskResult(resp);
+        setLastQuestion(question);
+        setLatestResult(resp.intent === "chat" && resp.rows.length > 0
+          ? { sql: resp.sql, columns: resp.columns, rows: resp.rows, chart: resp.chart }
+          : null);
       }
     } catch (err: unknown) {
       const errorMsg = err instanceof Error ? err.message : "请求失败";
@@ -176,7 +153,7 @@ function App() {
     } finally {
       setLoading(false);
     }
-  }, [domain, smartMode, sessionId, token, activeConversationId]);
+  }, [domain]);
 
   // ── 登录/登出 ──
   const handleLogin = useCallback((u: User, t: string) => {
@@ -320,13 +297,13 @@ function App() {
             className={`mode-btn ${mode === "sql" ? "active" : ""}`}
             onClick={() => setMode("sql")}
           >
-            <Database size={14} /> 结构化问答
+            <Database size={14} /> 数据问答
           </button>
           <button
             className={`mode-btn ${mode === "table" ? "active" : ""}`}
             onClick={() => setMode("table")}
           >
-            <Table2 size={14} /> 非结构化表格
+            <Table2 size={14} /> 表格题库
           </button>
         </div>
         {mode === "sql" && (
@@ -404,22 +381,6 @@ function App() {
                   </span>
                 </div>
               )}
-              <div className="smart-toggle-bar">
-                <label className={`smart-toggle ${smartMode ? "on" : ""}`}>
-                  <input
-                    type="checkbox"
-                    checked={smartMode}
-                    onChange={(e) => {
-                      setSmartMode(e.target.checked);
-                      setAskResult(null);
-                    }}
-                  />
-                  <span className="smart-toggle-label">🧠 智能路由</span>
-                  <span className="smart-toggle-hint">
-                    {smartMode ? "已开启：自动识别 查询/报告/建模" : "开启后自动判断问题类型"}
-                  </span>
-                </label>
-              </div>
               <ChatInput onSend={handleSend} loading={loading} />
             </div>
 
@@ -480,10 +441,32 @@ function App() {
                   </div>
                 </div>
               )}
+              {askResult && askResult.intent === "table_qa" && (
+                <div className="report-content smart-report">
+                  <div className="report-header">
+                    <span className="report-title"><FileText size={15} /> 表格题自动匹配</span>
+                  </div>
+                  {askResult.matched_question && (
+                    <div className="report-subqueries">
+                      <span className="report-subquery-label">
+                        已匹配题库题目：
+                      </span>
+                      <p className="report-p" style={{ marginTop: 6 }}>
+                        {askResult.matched_question}
+                      </p>
+                    </div>
+                  )}
+                  <div className="tableqa-result-answer">
+                    <span className="tableqa-result-label">💡 答案</span>
+                    <p className="tableqa-answer-text">{askResult.answer || "无答案"}</p>
+                  </div>
+                  {askResult.error && <div className="upload-error">❌ {askResult.error}</div>}
+                </div>
+              )}
               {askResult && askResult.report && (
                 <div className="report-content smart-report">
                   <div className="report-header">
-                    <span className="report-title">📄 决策分析报告（智能路由）</span>
+                    <span className="report-title"><FileText size={15} /> 决策分析报告</span>
                   </div>
                   <pre className="smart-report-text">{askResult.report}</pre>
                 </div>

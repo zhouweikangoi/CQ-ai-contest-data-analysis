@@ -41,6 +41,94 @@ LARGE_TABLE_THRESHOLD = 12_000
 # 内存缓存：{task: {qid: table_text}}
 _CACHE: dict[str, dict[str, str]] = {}
 
+# 表格题特征词：命中则尝试从题库匹配
+TABLE_KEYWORDS = [
+    "表格", "列名", "第1列", "第2列", "第3列", "第4列", "第5列",
+    "列被称为", "列的名称", "单元格", "数据编码", "数据从", "行名称",
+    "字段名", "表中", "表内",
+]
+
+# 题库匹配阈值（bigram 相似度）
+MATCH_THRESHOLD = 0.18
+
+# 题库缓存：{task: [questions]}
+_QUESTION_CACHE: dict[str, list[dict]] = {}
+
+
+def _char_bigrams(text: str) -> set[str]:
+    """中文 2-gram 提取"""
+    import re
+    cn_chars = re.findall(r"[\u4e00-\u9fff]+", text)
+    grams = set()
+    for chunk in cn_chars:
+        for i in range(len(chunk) - 1):
+            grams.add(chunk[i:i + 2])
+    return grams
+
+
+def _quoted_entities(text: str) -> set[str]:
+    """提取引号内的实体词（如 '谓词'、\"subject\"）"""
+    import re
+    entities = re.findall(r"[\"'\u201c\u201d]([^\"'\u201c\u201d]{1,30})[\"'\u201c\u201d]", text)
+    return {e.strip() for e in entities if e.strip()}
+
+
+def match_question(question: str) -> dict | None:
+    """
+    从题库（787 题）中匹配与问题最相似的题目
+
+    策略：bigram Jaccard 粗筛 + 引号实体精确加分
+
+    Returns: {"task": str, "id": str, "question": str} 或 None
+    """
+    q_bigrams = _char_bigrams(question)
+    q_entities = _quoted_entities(question)
+    if not q_bigrams:
+        return None
+
+    best = None
+    best_score = 0.0
+
+    for task in TASK_FILES:
+        if task not in _QUESTION_CACHE:
+            try:
+                _QUESTION_CACHE[task] = load_task_questions(task)
+            except Exception:
+                continue
+        for item in _QUESTION_CACHE[task]:
+            text = str(item.get("question", ""))
+            if not text:
+                continue
+            item_bigrams = _char_bigrams(text)
+            if not item_bigrams:
+                continue
+            # Jaccard 相似度
+            inter = len(q_bigrams & item_bigrams)
+            union = len(q_bigrams | item_bigrams)
+            score = inter / union if union else 0
+
+            # 引号实体匹配：实体一致大幅加分（解决同模板题误匹配）
+            item_entities = _quoted_entities(text)
+            if q_entities and item_entities:
+                overlap = len(q_entities & item_entities)
+                if overlap > 0:
+                    score += 0.25 * overlap
+                elif q_entities and item_entities and score > MATCH_THRESHOLD:
+                    # 双方都有实体但不同 → 降权（不是同一题）
+                    score *= 0.5
+
+            # 长度差异惩罚：题目比问题长很多时降权
+            if len(text) > len(question) * 1.8:
+                score *= 0.7
+            if score > best_score:
+                best_score = score
+                best = {"task": task, "id": str(item["id"]), "question": text}
+
+    if best and best_score >= MATCH_THRESHOLD:
+        best["score"] = round(best_score, 3)
+        return best
+    return None
+
 
 # ─── 数据加载 ─────────────────────────────────────────────────
 

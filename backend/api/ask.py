@@ -18,6 +18,7 @@ from core.db import execute_query
 from core.chart_infer import infer_chart_type
 from core.report import generate_report
 from core.modeling import analyze
+from core.table_qa import answer_question, match_question
 
 router = APIRouter()
 
@@ -28,10 +29,12 @@ class AskRequest(BaseModel):
 
 
 class AskResponse(BaseModel):
-    intent: str = "chat"  # chat / report / model
+    intent: str = "chat"  # chat / report / model / table_qa
     report: str = ""      # 报告文本（intent=report）
     summary: str = ""     # 建模解读（intent=model）
     modeling: dict = {}   # 建模指标
+    answer: str = ""      # 表格题答案（intent=table_qa）
+    matched_question: str = ""  # 匹配到的题库原题
     sql: str = ""
     columns: list[str] = []
     rows: list[list] = []
@@ -46,6 +49,22 @@ async def ask(req: AskRequest):
         return AskResponse(error="问题不能为空")
 
     intent = classify_intent(req.question)
+
+    # ── 表格题意图：从题库匹配并作答 ──
+    if intent == "table_qa":
+        matched = match_question(req.question)
+        if not matched:
+            return AskResponse(
+                intent="table_qa",
+                error="未在题库中找到匹配的表格题目，请到「表格题库」中选择具体题目作答",
+            )
+        result = await answer_question(matched["task"], matched["id"], matched["question"])
+        return AskResponse(
+            intent="table_qa",
+            answer=result.get("answer", ""),
+            matched_question=matched["question"],
+            error=result.get("error"),
+        )
 
     # ── 建模意图 ──
     if intent == "model":

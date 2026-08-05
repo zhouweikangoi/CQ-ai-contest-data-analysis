@@ -121,10 +121,12 @@ export interface ModelResponse {
 
 /** 智能路由响应 */
 export interface AskResponse {
-  intent: "chat" | "report" | "model";
+  intent: "chat" | "report" | "model" | "table_qa";
   report: string;
   summary: string;
   modeling: ModelResponse["modeling"] | null;
+  answer: string;
+  matched_question: string;
   sql: string;
   columns: string[];
   rows: (string | number)[][];
