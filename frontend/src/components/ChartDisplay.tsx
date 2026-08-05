@@ -1,4 +1,5 @@
 import ReactECharts from "echarts-for-react";
+import { BarChart3, LineChart, PieChart } from "lucide-react";
 import type { ChartConfig } from "../types";
 
 interface Props {
@@ -15,7 +16,7 @@ export default function ChartDisplay({ chart, columns, rows }: Props) {
   return (
     <div className="chart-container">
       <div className="chart-title">
-        📊 {chart.type === "bar" ? "柱状图" : chart.type === "line" ? "折线图" : "饼图"}
+        {chart.type === "bar" ? <BarChart3 size={14} /> : chart.type === "line" ? <LineChart size={14} /> : <PieChart size={14} />} {chart.type === "bar" ? "柱状图" : chart.type === "line" ? "折线图" : "饼图"}
       </div>
       <ReactECharts option={option} style={{ height: 350 }} />
     </div>

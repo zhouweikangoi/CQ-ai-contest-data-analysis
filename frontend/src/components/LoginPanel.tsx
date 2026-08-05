@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { BarChart3, Eye, LogIn, UserPlus, User as UserIcon } from "lucide-react";
 import type { User } from "../types";
 import { login, register, saveAuth } from "../api/auth";
 
@@ -49,7 +50,9 @@ export default function LoginPanel({ onLogin, onGuest }: Props) {
     <div className="login-overlay">
       <div className="login-panel">
         <div className="login-brand">
-          <span className="login-logo">📊</span>
+          <div className="login-logo">
+            <BarChart3 size={28} />
+          </div>
           <h2>智能数据分析系统</h2>
           <p className="login-sub">自然语言 → SQL → 结果 → 决策</p>
         </div>
@@ -103,11 +106,17 @@ export default function LoginPanel({ onLogin, onGuest }: Props) {
             disabled={loading}
             onClick={handleSubmit}
           >
-            {loading ? "⏳ 处理中..." : mode === "login" ? "🔑 登录" : "📝 注册"}
+            {loading ? (
+              <><span className="spin">⏳</span> 处理中...</>
+            ) : mode === "login" ? (
+              <><LogIn size={16} /> 登录</>
+            ) : (
+              <><UserPlus size={16} /> 注册</>
+            )}
           </button>
 
           <button className="guest-btn" onClick={onGuest} disabled={loading}>
-            👤 游客模式进入（不保留历史）
+            <Eye size={15} /> 游客模式进入（不保留历史）
           </button>
         </div>
 

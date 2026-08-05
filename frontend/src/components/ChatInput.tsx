@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Send, Loader2 } from "lucide-react";
 
 interface Props {
   onSend: (question: string) => void;
@@ -26,7 +27,8 @@ export default function ChatInput({ onSend, loading }: Props) {
         className="input-field"
       />
       <button type="submit" disabled={loading || !input.trim()} className="send-btn">
-        {loading ? "分析中..." : "发送"}
+        {loading ? <Loader2 size={16} className="spin" /> : <Send size={16} />}
+        {loading ? "分析中" : "发送"}
       </button>
     </form>
   );

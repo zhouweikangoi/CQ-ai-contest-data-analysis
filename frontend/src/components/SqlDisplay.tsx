@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Code2, ChevronDown, ChevronRight } from "lucide-react";
 
 interface Props {
   sql: string;
@@ -12,7 +13,9 @@ export default function SqlDisplay({ sql }: Props) {
   return (
     <div className="sql-display">
       <div className="sql-header" onClick={() => setCollapsed(!collapsed)}>
-        📝 生成的 SQL {collapsed ? "▶" : "▼"}
+        <Code2 size={14} />
+        生成的 SQL
+        {collapsed ? <ChevronRight size={14} /> : <ChevronDown size={14} />}
       </div>
       {!collapsed && <pre className="sql-code">{sql}</pre>}
     </div>

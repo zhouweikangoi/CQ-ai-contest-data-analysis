@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Activity, Loader2, RefreshCw } from "lucide-react";
 import type { ModelResponse } from "../types";
 import { runModel } from "../api/chat";
 
@@ -36,12 +37,12 @@ export default function ModelDisplay({ question, domain, onError }: Props) {
           🔬 自动数据建模
         </button>
       )}
-      {loading && <div className="report-loading">⏳ AI 正在执行异常检测与趋势预测...</div>}
+      {loading && <div className="report-loading"><Loader2 size={16} className="spin" /> AI 正在执行异常检测与趋势预测...</div>}
       {result && (
         <div className="report-content">
           <div className="report-header">
-            <span className="report-title">🔬 数据建模分析</span>
-            <button className="report-regenerate" onClick={handleRun}>🔄 重新分析</button>
+            <span className="report-title"><Activity size={16} /> 数据建模分析</span>
+            <button className="report-regenerate" onClick={handleRun}><RefreshCw size={12} /> 重新分析</button>
           </div>
 
           {result.summary && (

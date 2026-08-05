@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { FileText, Loader2, RefreshCw } from "lucide-react";
 import type { ReportResponse } from "../types";
 import { generateReport } from "../api/chat";
 
@@ -97,12 +98,12 @@ export default function ReportDisplay({ question, domain, onError }: Props) {
           📄 生成决策报告
         </button>
       )}
-      {loading && <div className="report-loading">⏳ AI 正在分析数据并撰写报告...</div>}
+      {loading && <div className="report-loading"><Loader2 size={16} className="spin" /> AI 正在分析数据并撰写报告...</div>}
       {report && report.report && (
         <div className="report-content">
           <div className="report-header">
-            <span className="report-title">📄 决策分析报告</span>
-            <button className="report-regenerate" onClick={handleGenerate}>🔄 重新生成</button>
+            <span className="report-title"><FileText size={16} /> 决策分析报告</span>
+            <button className="report-regenerate" onClick={handleGenerate}><RefreshCw size={12} /> 重新生成</button>
           </div>
           {report.sub_queries && report.sub_queries.length > 0 && (
             <div className="report-subqueries">

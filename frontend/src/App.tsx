@@ -1,4 +1,5 @@
 import { useState, useCallback, useEffect } from "react";
+import { BarChart3, Database, Table2, Upload, LogOut } from "lucide-react";
 import type { Message, DomainInfo, User, Conversation, HistoryMessage } from "./types";
 import { sendQuestion, fetchDomains, smartAsk } from "./api/chat";
 import { getToken, getStoredUser, clearAuth, logout as apiLogout } from "./api/auth";
@@ -304,27 +305,28 @@ function App() {
       {entered && (
         <>
       <header className="app-header">
-        <h1>📊 智能数据分析系统</h1>
-        <span className="app-subtitle">自然语言 → SQL → 结果</span>
-        <div className="header-spacer" />
-        <div className="user-bar">
-          <span className="user-name">{user ? `👤 ${user.username}` : "👤 游客"}</span>
-          <button className="logout-btn" onClick={handleLogout}>
-            {user ? "退出登录" : "切换账号"}
-          </button>
+        <div className="app-logo">
+          <div className="app-logo-mark">
+            <BarChart3 size={17} />
+          </div>
+          <div>
+            <h1>智能数据分析系统</h1>
+            <div className="app-subtitle">自然语言 → SQL → 结果</div>
+          </div>
         </div>
+        <div className="header-spacer" />
         <div className="mode-toggle">
           <button
             className={`mode-btn ${mode === "sql" ? "active" : ""}`}
             onClick={() => setMode("sql")}
           >
-            🗄️ 结构化问答
+            <Database size={14} /> 结构化问答
           </button>
           <button
             className={`mode-btn ${mode === "table" ? "active" : ""}`}
             onClick={() => setMode("table")}
           >
-            📋 非结构化表格
+            <Table2 size={14} /> 非结构化表格
           </button>
         </div>
         {mode === "sql" && (
@@ -345,15 +347,34 @@ function App() {
               ))}
             </select>
             <button className="upload-btn-header" onClick={() => setShowUpload(true)}>
-              📁 上传数据
+              <Upload size={14} /> 上传数据
             </button>
           </>
         )}
+        <div className="user-bar">
+          <div className="user-avatar">
+            {user ? user.username.slice(0, 1).toUpperCase() : "客"}
+          </div>
+          <span className="user-name">{user ? user.username : "游客"}</span>
+          <button className="logout-btn" onClick={handleLogout}>
+            <LogOut size={13} />
+            {user ? "退出" : "切换"}
+          </button>
+        </div>
       </header>
 
       <main className="app-main">
         {user && (
           <aside className="session-sidebar">
+            <div className="sidebar-brand">
+              <div className="sidebar-brand-mark">
+                <BarChart3 size={17} />
+              </div>
+              <div>
+                <div className="sidebar-brand-name">智能数据分析</div>
+                <div className="sidebar-brand-sub">对话式 BI 平台</div>
+              </div>
+            </div>
             <SessionList
               token={token}
               currentDomain={domain}
@@ -363,6 +384,12 @@ function App() {
               onDeleted={handleSessionDeleted}
               onError={setSessionError}
             />
+            <div className="sidebar-user">
+              <div className="user-avatar">
+                {user.username.slice(0, 1).toUpperCase()}
+              </div>
+              <span className="user-name">{user.username}</span>
+            </div>
           </aside>
         )}
         {mode === "sql" ? (

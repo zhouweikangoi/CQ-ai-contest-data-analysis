@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
+import { Dices, Loader2 } from "lucide-react";
 import type { TableQaResponse, TableQaTaskInfo } from "../types";
 import { askTableQa, fetchTableQaTasks } from "../api/chat";
 
@@ -76,7 +77,7 @@ export default function TableQaPanel({ onError }: Props) {
             if (q) handleAsk(q.id, q.question);
           }}
         >
-          🎲 随机出题
+          <Dices size={15} /> 随机出题
         </button>
       </div>
 
@@ -100,7 +101,7 @@ export default function TableQaPanel({ onError }: Props) {
         </div>
       )}
 
-      {loading && <div className="tableqa-loading">⏳ AI 分析中，请稍候...</div>}
+      {loading && <div className="tableqa-loading"><Loader2 size={16} className="spin" /> AI 分析中，请稍候...</div>}
 
       {result && (
         <div className="tableqa-result">

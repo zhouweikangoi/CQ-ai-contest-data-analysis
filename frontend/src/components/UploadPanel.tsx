@@ -1,4 +1,5 @@
 import { useState, useRef } from "react";
+import { FileSpreadsheet, Database, Loader2, Upload as UploadIcon, CheckCircle2, X, FileText } from "lucide-react";
 import type { DomainInfo, UploadResponse } from "../types";
 import { uploadFile, importFromDatabase } from "../api/chat";
 
@@ -149,7 +150,7 @@ export default function UploadPanel({ domains, currentDomain, onClose, onSuccess
       {error && <div className="upload-error">❌ {error}</div>}
       {result && (
         <div className="upload-success">
-          <p>✅ 导入成功！共 {result.tables.length} 张表：</p>
+          <p><CheckCircle2 size={14} style={{verticalAlign: "-2px"}} /> 导入成功！共 {result.tables.length} 张表：</p>
           <ul>
             {result.tables.map((t, i) => (
               <li key={i}>{t.name} — {t.rows.toLocaleString()} 行</li>
@@ -164,17 +165,17 @@ export default function UploadPanel({ domains, currentDomain, onClose, onSuccess
     <div className="upload-overlay" onClick={onClose}>
       <div className="upload-panel" onClick={(e) => e.stopPropagation()}>
         <div className="upload-header">
-          <h3>📁 导入数据</h3>
-          <button className="upload-close" onClick={onClose}>✕</button>
+          <h3><FileSpreadsheet size={18} /> 导入数据</h3>
+          <button className="upload-close" onClick={onClose}><X size={16} /></button>
         </div>
 
         {/* 标签切换 */}
         <div className="upload-tabs">
           <button className={`upload-tab ${tab === "file" ? "active" : ""}`} onClick={() => { setTab("file"); setError(""); setResult(null); }}>
-            📄 文件上传
+            <FileText size={14} /> 文件上传
           </button>
           <button className={`upload-tab ${tab === "db" ? "active" : ""}`} onClick={() => { setTab("db"); setError(""); setResult(null); }}>
-            🗄️ 数据库连接
+            <Database size={14} /> 数据库连接
           </button>
         </div>
 
@@ -217,7 +218,7 @@ export default function UploadPanel({ domains, currentDomain, onClose, onSuccess
                 disabled={!file || uploading || (useCustom && !customName.trim())}
                 onClick={handleFileUpload}
               >
-                {uploading ? "⏳ 导入中..." : "🚀 开始导入"}
+                {uploading ? (<><Loader2 size={15} className="spin" /> 导入中...</>) : (<><UploadIcon size={15} /> 开始导入</>)}
               </button>
               {result && <button className="upload-done-btn" onClick={onClose}>完成</button>}
             </div>
@@ -235,13 +236,13 @@ export default function UploadPanel({ domains, currentDomain, onClose, onSuccess
                     className={`db-type-btn ${dbType === "mysql" ? "active" : ""}`}
                     onClick={() => handleDbTypeChange("mysql")}
                   >
-                    🐬 MySQL
+                    MySQL
                   </button>
                   <button
                     className={`db-type-btn ${dbType === "postgresql" ? "active" : ""}`}
                     onClick={() => handleDbTypeChange("postgresql")}
                   >
-                    🐘 PostgreSQL
+                    PostgreSQL
                   </button>
                 </div>
               </div>
@@ -275,7 +276,7 @@ export default function UploadPanel({ domains, currentDomain, onClose, onSuccess
                 disabled={!dbName.trim() || uploading || (useCustom && !customName.trim())}
                 onClick={handleDbImport}
               >
-                {uploading ? "⏳ 导入中..." : "🚀 连接并导入"}
+                {uploading ? (<><Loader2 size={15} className="spin" /> 导入中...</>) : (<><Database size={15} /> 连接并导入</>)}
               </button>
               {result && <button className="upload-done-btn" onClick={onClose}>完成</button>}
             </div>

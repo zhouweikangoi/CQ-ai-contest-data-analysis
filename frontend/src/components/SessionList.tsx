@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { MessageSquare, Plus, Trash2 } from "lucide-react";
 import type { Conversation } from "../types";
 import {
   fetchConversations,
@@ -69,14 +70,20 @@ export default function SessionList({
   return (
     <div className="session-list">
       <div className="session-header">
-        <span className="session-title">💬 历史会话</span>
+        <span className="session-title">历史会话</span>
         <button className="session-new-btn" onClick={handleNew} disabled={loading}>
-          ＋ 新建
+          <Plus size={13} /> 新建
         </button>
       </div>
 
       {conversations.length === 0 && (
-        <div className="session-empty">暂无历史会话，开始提问吧</div>
+        <div className="session-empty">
+          <MessageSquare size={24} strokeWidth={1.5} style={{ marginBottom: 6, opacity: 0.5 }} />
+          <br />
+          暂无历史会话
+          <br />
+          开始提问后将自动保存
+        </div>
       )}
 
       <div className="session-items">
@@ -86,6 +93,7 @@ export default function SessionList({
             className={`session-item ${activeId === c.id ? "active" : ""}`}
             onClick={() => onSelect(c)}
           >
+            <MessageSquare size={15} className="session-item-icon" />
             <div className="session-item-main">
               <span className="session-item-title">{c.title || "未命名会话"}</span>
               <span className="session-item-meta">
@@ -100,7 +108,7 @@ export default function SessionList({
                 handleDelete(c.id);
               }}
             >
-              🗑️
+              <Trash2 size={14} />
             </button>
           </div>
         ))}
