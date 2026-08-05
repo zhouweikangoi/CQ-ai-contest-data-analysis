@@ -58,6 +58,8 @@ function App() {
   // 认证状态：从 localStorage 恢复
   const [user, setUser] = useState<User | null>(() => getStoredUser());
   const [token, setToken] = useState<string>(() => getToken());
+  // 是否已进入系统（登录用户 或 游客）
+  const [entered, setEntered] = useState<boolean>(() => !!getStoredUser());
   const [activeConversationId, setActiveConversationId] = useState<number | null>(null);
   const [sessionError, setSessionError] = useState("");
   const [domains, setDomains] = useState<DomainInfo[]>([
@@ -179,6 +181,7 @@ function App() {
   const handleLogin = useCallback((u: User, t: string) => {
     setUser(u);
     setToken(t);
+    setEntered(true);
     setMessages([]);
     setLatestResult(null);
     setAskResult(null);
@@ -188,6 +191,7 @@ function App() {
   const handleGuest = useCallback(() => {
     setUser(null);
     setToken("");
+    setEntered(true);
     setMessages([]);
     setLatestResult(null);
     setAskResult(null);
@@ -197,8 +201,15 @@ function App() {
   const handleLogout = useCallback(async () => {
     if (token) await apiLogout(token);
     clearAuth();
-    handleGuest();
-  }, [token, handleGuest]);
+    setUser(null);
+    setToken("");
+    setEntered(false);
+    setMessages([]);
+    setLatestResult(null);
+    setAskResult(null);
+    setActiveConversationId(null);
+    setSessionId(newSessionId());
+  }, [token]);
 
   // ── 历史会话 ──
   const handleSelectConversation = useCallback(async (conv: Conversation) => {
@@ -286,22 +297,22 @@ function App() {
 
   return (
     <div className="app">
-      {!user && (
+      {!entered && (
         <LoginPanel onLogin={handleLogin} onGuest={handleGuest} />
       )}
 
-      {user && (
+      {entered && (
         <>
       <header className="app-header">
         <h1>📊 智能数据分析系统</h1>
         <span className="app-subtitle">自然语言 → SQL → 结果</span>
         <div className="header-spacer" />
-        {user && (
-          <div className="user-bar">
-            <span className="user-name">👤 {user.username}</span>
-            <button className="logout-btn" onClick={handleLogout}>退出</button>
-          </div>
-        )}
+        <div className="user-bar">
+          <span className="user-name">{user ? `👤 ${user.username}` : "👤 游客"}</span>
+          <button className="logout-btn" onClick={handleLogout}>
+            {user ? "退出登录" : "切换账号"}
+          </button>
+        </div>
         <div className="mode-toggle">
           <button
             className={`mode-btn ${mode === "sql" ? "active" : ""}`}

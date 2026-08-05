@@ -43,7 +43,7 @@ body {
   flex: 1; display: flex; flex-direction: column;
   border-right: 1px solid #e2e8f0; background: #fff; min-width: 0;
 }
-.chat-history { flex: 1; overflow-y: auto; padding: 14px; }
+.chat-history { flex: 1; overflow-y: scroll; padding: 14px; }
 
 .empty-state {
   text-align: center; color: #94a3b8; margin-top: 50px;
@@ -104,7 +104,7 @@ body {
 
 /* ── Result Section ── */
 .result-section {
-  flex: 1; padding: 14px; overflow-y: auto; background: #f8fafc; min-width: 0;
+  flex: 1; padding: 14px; overflow-y: scroll; background: #f8fafc; min-width: 0;
 }
 .empty-result {
   display: flex; align-items: center; justify-content: center;
@@ -133,15 +133,31 @@ body {
 /* ── Table ── */
 .result-table-wrapper {
   background: #fff; border-radius: 8px; border: 1px solid #e2e8f0; overflow: hidden;
+  /* 限制重排/重绘范围，减少大表格渲染开销 */
+  contain: content;
 }
 .result-table { width: 100%; border-collapse: collapse; font-size: 13px; }
 .result-table th {
   background: #f1f5f9; padding: 8px 12px; text-align: left;
   font-weight: 600; border-bottom: 2px solid #e2e8f0;
+  position: sticky; top: 0; z-index: 1; /* 表头吸顶，翻页时更清晰 */
 }
 .result-table td { padding: 8px 12px; border-bottom: 1px solid #f1f5f9; }
 .result-table tr:hover td { background: #f8fafc; }
 .result-count { font-size: 11px; color: #94a3b8; padding: 6px 12px; }
+
+/* ── Table Pagination ── */
+.result-pagination {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 6px 12px; border-top: 1px solid #f1f5f9;
+}
+.result-page-btns { display: flex; gap: 6px; }
+.result-page-btn {
+  padding: 4px 12px; font-size: 12px; border: 1px solid #e2e8f0;
+  border-radius: 6px; background: #f8fafc; color: #475569; cursor: pointer;
+}
+.result-page-btn:hover:not(:disabled) { border-color: #93c5fd; color: #1d4ed8; }
+.result-page-btn:disabled { opacity: 0.4; cursor: not-allowed; }
 
 /* ── Upload Button (Header) ── */
 .upload-btn-header {
@@ -557,7 +573,7 @@ body {
 .session-empty {
   padding: 20px; text-align: center; font-size: 12px; color: #94a3b8;
 }
-.session-items { flex: 1; overflow-y: auto; padding: 6px; }
+.session-items { flex: 1; overflow-y: scroll; padding: 6px; }
 .session-item {
   display: flex; align-items: center; gap: 6px;
   padding: 10px 10px; border-radius: 8px; cursor: pointer;
