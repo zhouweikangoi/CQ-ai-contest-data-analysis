@@ -1,6 +1,11 @@
 import { useState, useCallback, useEffect } from "react";
-import type { Message, DomainInfo } from "./types";
+import type { Message, DomainInfo, User, Conversation, HistoryMessage } from "./types";
 import { sendQuestion, fetchDomains, smartAsk } from "./api/chat";
+import { getToken, getStoredUser, clearAuth, logout as apiLogout } from "./api/auth";
+import {
+  fetchConversations,
+  fetchConversationMessages,
+} from "./api/conversations";
 import ChatInput from "./components/ChatInput";
 import ChatHistory from "./components/ChatHistory";
 import SqlDisplay from "./components/SqlDisplay";
@@ -10,6 +15,8 @@ import UploadPanel from "./components/UploadPanel";
 import TableQaPanel from "./components/TableQaPanel";
 import ReportDisplay from "./components/ReportDisplay";
 import ModelDisplay from "./components/ModelDisplay";
+import LoginPanel from "./components/LoginPanel";
+import SessionList from "./components/SessionList";
 import "./App.css";
 
 const EXAMPLES: Record<string, string[]> = {
@@ -48,6 +55,11 @@ function newSessionId(): string {
 
 function App() {
   const [mode, setMode] = useState<"sql" | "table">("sql");
+  // 认证状态：从 localStorage 恢复
+  const [user, setUser] = useState<User | null>(() => getStoredUser());
+  const [token, setToken] = useState<string>(() => getToken());
+  const [activeConversationId, setActiveConversationId] = useState<number | null>(null);
+  const [sessionError, setSessionError] = useState("");
   const [domains, setDomains] = useState<DomainInfo[]>([
     { key: "finance", label: "金融", is_custom: false, table_count: 0, total_rows: 0 },
     { key: "healthcare", label: "医疗", is_custom: false, table_count: 0, total_rows: 0 },
@@ -125,7 +137,7 @@ function App() {
         }
       } else {
         // 普通 SQL 模式
-        const resp = await sendQuestion(question, domain, sessionId);
+        const resp = await sendQuestion(question, domain, sessionId, token, activeConversationId ?? undefined);
         const assistantMsg: Message = {
           id: `msg-${++msgId}`,
           role: "assistant",
@@ -142,6 +154,10 @@ function App() {
         if (!resp.error) {
           setLatestResult({ sql: resp.sql, columns: resp.columns, rows: resp.rows, chart: resp.chart });
           setLastQuestion(question);
+          // 登录态：记录会话 ID（首次提问后端自动创建会话）
+          if (resp.conversation_id) {
+            setActiveConversationId(resp.conversation_id);
+          }
         }
       }
     } catch (err: unknown) {
@@ -157,7 +173,89 @@ function App() {
     } finally {
       setLoading(false);
     }
-  }, [domain, smartMode, sessionId]);
+  }, [domain, smartMode, sessionId, token, activeConversationId]);
+
+  // ── 登录/登出 ──
+  const handleLogin = useCallback((u: User, t: string) => {
+    setUser(u);
+    setToken(t);
+    setMessages([]);
+    setLatestResult(null);
+    setAskResult(null);
+    setSessionId(newSessionId());
+  }, []);
+
+  const handleGuest = useCallback(() => {
+    setUser(null);
+    setToken("");
+    setMessages([]);
+    setLatestResult(null);
+    setAskResult(null);
+    setSessionId(newSessionId());
+  }, []);
+
+  const handleLogout = useCallback(async () => {
+    if (token) await apiLogout(token);
+    clearAuth();
+    handleGuest();
+  }, [token, handleGuest]);
+
+  // ── 历史会话 ──
+  const handleSelectConversation = useCallback(async (conv: Conversation) => {
+    if (!token) return;
+    setSessionError("");
+    const history = await fetchConversationMessages(token, conv.id);
+    // 转为 Message 列表
+    const loaded: Message[] = [];
+    history.forEach((h: HistoryMessage) => {
+      loaded.push({
+        id: `hist-${h.id}`,
+        role: h.role,
+        question: h.question || "",
+        sql: h.sql || undefined,
+        columns: h.columns || undefined,
+        rows: h.rows || undefined,
+        chart: h.chart,
+        error: h.error || undefined,
+        timestamp: new Date(h.created_at.replace(" ", "T")).getTime(),
+      });
+    });
+    setMessages(loaded);
+    setActiveConversationId(conv.id);
+    setDomain(conv.domain);
+    setSessionId(newSessionId());
+    setLatestResult(null);
+    setAskResult(null);
+    // 恢复最后一个成功结果到右侧面板
+    const lastAssistant = [...loaded].reverse().find((m) => m.role === "assistant" && m.sql && m.rows);
+    if (lastAssistant) {
+      setLatestResult({
+        sql: lastAssistant.sql || "",
+        columns: lastAssistant.columns || [],
+        rows: lastAssistant.rows || [],
+        chart: lastAssistant.chart || null,
+      });
+      setLastQuestion(lastAssistant.question);
+    }
+  }, [token]);
+
+  const handleNewConversation = useCallback((conv: Conversation) => {
+    setActiveConversationId(conv.id);
+    setMessages([]);
+    setLatestResult(null);
+    setAskResult(null);
+    setDomain(conv.domain);
+    setSessionId(newSessionId());
+  }, []);
+
+  const handleSessionDeleted = useCallback(() => {
+    // 当前会话被删除 → 清空
+    setActiveConversationId(null);
+    setMessages([]);
+    setLatestResult(null);
+    setAskResult(null);
+    setSessionId(newSessionId());
+  }, []);
 
   const handleUploadSuccess = useCallback(async (uploadedDomain: string) => {
     await refreshDomains();
@@ -188,10 +286,22 @@ function App() {
 
   return (
     <div className="app">
+      {!user && (
+        <LoginPanel onLogin={handleLogin} onGuest={handleGuest} />
+      )}
+
+      {user && (
+        <>
       <header className="app-header">
         <h1>📊 智能数据分析系统</h1>
         <span className="app-subtitle">自然语言 → SQL → 结果</span>
         <div className="header-spacer" />
+        {user && (
+          <div className="user-bar">
+            <span className="user-name">👤 {user.username}</span>
+            <button className="logout-btn" onClick={handleLogout}>退出</button>
+          </div>
+        )}
         <div className="mode-toggle">
           <button
             className={`mode-btn ${mode === "sql" ? "active" : ""}`}
@@ -231,9 +341,23 @@ function App() {
       </header>
 
       <main className="app-main">
+        {user && (
+          <aside className="session-sidebar">
+            <SessionList
+              token={token}
+              currentDomain={domain}
+              activeId={activeConversationId}
+              onSelect={handleSelectConversation}
+              onNew={handleNewConversation}
+              onDeleted={handleSessionDeleted}
+              onError={setSessionError}
+            />
+          </aside>
+        )}
         {mode === "sql" ? (
           <>
             <div className="chat-section">
+              {sessionError && <div className="upload-error">❌ {sessionError}</div>}
               <ChatHistory messages={messages} />
               {examples.length > 0 && (
                 <div className="examples-bar">
@@ -409,6 +533,8 @@ function App() {
           onClose={() => setShowUpload(false)}
           onSuccess={handleUploadSuccess}
         />
+      )}
+        </>
       )}
     </div>
   );

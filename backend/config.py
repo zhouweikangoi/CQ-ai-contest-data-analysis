@@ -59,8 +59,8 @@ class Config:
     HOST: str = "0.0.0.0"
     PORT: int = 8000
 
-    # 代理（如需通过代理访问外网 API）
-    HTTP_PROXY: str = os.getenv("HTTP_PROXY", "http://127.0.0.1:7892")
+    # 代理（DeepSeek 为国内 API 可直连；如需代理访问其他服务可配置）
+    HTTP_PROXY: str = os.getenv("HTTP_PROXY", "")
 
     # 行业域名 → 表名前缀映射
     DOMAIN_PREFIXES: dict = {
@@ -76,6 +76,11 @@ class Config:
     MAX_UPLOAD_SIZE: int = 100 * 1024 * 1024  # 100MB
     ALLOWED_EXTENSIONS: list = [".xlsx", ".csv"]
     CUSTOM_DOMAINS_FILE: str = str(Path(__file__).parent / "data" / "custom_domains.json")
+
+    # 用户系统
+    USERS_DB_PATH: str = str(Path(__file__).parent / "data" / "users.db")
+    TOKEN_TTL_SECONDS: int = 7 * 24 * 3600  # token 有效期 7 天
+    MAX_CONVERSATIONS_PER_USER: int = 50  # 每用户会话上限
 
     @classmethod
     def validate(cls) -> None:

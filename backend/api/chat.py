@@ -15,6 +15,7 @@ from core.safety import validate_sql
 from core.db import execute_query
 from core.chart_infer import infer_chart_type
 from core.session import add_turn, get_history
+from core import auth as auth_core
 
 router = APIRouter()
 
@@ -26,6 +27,8 @@ class ChatRequest(BaseModel):
     question: str
     domain: str = "finance"  # 行业：finance / healthcare / telecom
     session_id: Optional[str] = None  # 预留：多轮对话
+    token: Optional[str] = None  # 登录 token（持久化历史）
+    conversation_id: Optional[int] = None  # 会话 ID（登录后）
 
 
 class ChatResponse(BaseModel):
@@ -34,6 +37,7 @@ class ChatResponse(BaseModel):
     rows: list[list]
     chart: Optional[dict] = None  # 图表类型和配置
     error: Optional[str] = None
+    conversation_id: Optional[int] = None  # 会话 ID（供前端关联历史）
 
 
 @router.post("/chat", response_model=ChatResponse)
@@ -49,17 +53,27 @@ async def chat(req: ChatRequest):
     if not req.question.strip():
         raise HTTPException(status_code=400, detail="问题不能为空")
 
+    # 登录态：校验 token，确定用户和会话
+    user = auth_core.get_user_by_token(req.token) if req.token else None
+    conversation_id = req.conversation_id if user else None
+
     # 多轮对话：获取历史上下文
     conv_history = get_history(req.session_id) if req.session_id else []
 
     # Step 1: NL → SQL
     result = await generate_sql(req.question, domain=req.domain, history=conv_history)
     if result["error"] or not result["sql"]:
+        # 失败也记录用户问题（供历史查看）
+        if user and conversation_id:
+            auth_core.save_message(conversation_id, "user", question=req.question)
+            auth_core.save_message(conversation_id, "assistant", question=req.question,
+                                   error=result.get("error") or "无法生成 SQL")
         return ChatResponse(
             sql="",
             columns=[],
             rows=[],
             error=result.get("error") or "无法生成 SQL",
+            conversation_id=conversation_id,
         )
 
     sql = result["sql"]
@@ -84,11 +98,16 @@ async def chat(req: ChatRequest):
         ok, err_msg = validate_sql(sql, domain=req.domain)
 
     if not ok:
+        if user and conversation_id:
+            auth_core.save_message(conversation_id, "user", question=req.question)
+            auth_core.save_message(conversation_id, "assistant", question=req.question,
+                                   sql=sql, error=f"SQL 安全校验未通过: {err_msg}")
         return ChatResponse(
             sql=sql,
             columns=[],
             rows=[],
             error=f"SQL 安全校验未通过: {err_msg}",
+            conversation_id=conversation_id,
         )
 
     # Step 3: 执行查询
@@ -100,12 +119,31 @@ async def chat(req: ChatRequest):
         if req.session_id:
             add_turn(req.session_id, req.question, sql)
 
+        # 登录态：持久化消息（结果存前 50 行摘要）
+        if user:
+            # 首次提问时自动创建会话（若无）
+            if conversation_id is None:
+                title = req.question[:20]
+                conversation_id = auth_core.create_conversation(user["id"], req.domain, title)
+            else:
+                auth_core.update_conversation(conversation_id, domain=req.domain)
+            auth_core.save_message(
+                conversation_id, "user", question=req.question,
+            )
+            auth_core.save_message(
+                conversation_id, "assistant", question=req.question,
+                sql=sql, columns=query_result["columns"],
+                rows=query_result["rows"], row_count=len(query_result["rows"]),
+                chart=chart,
+            )
+
         return ChatResponse(
             sql=sql,
             columns=query_result["columns"],
             rows=query_result["rows"],
             chart=chart,
             error=None,
+            conversation_id=conversation_id,
         )
     except Exception as e:
         return ChatResponse(
@@ -113,4 +151,5 @@ async def chat(req: ChatRequest):
             columns=[],
             rows=[],
             error=f"查询执行失败: {str(e)}",
+            conversation_id=conversation_id,
         )

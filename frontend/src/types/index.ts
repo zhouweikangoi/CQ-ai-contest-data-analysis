@@ -5,6 +5,8 @@ export interface ChatRequest {
   question: string;
   domain?: string;
   session_id?: string;
+  token?: string;
+  conversation_id?: number;
 }
 
 /** 图表配置 */
@@ -20,6 +22,7 @@ export interface ChatResponse {
   rows: (string | number)[][];
   chart: ChartConfig | null;
   error: string | null;
+  conversation_id?: number | null;
 }
 
 /** 对话消息 */
@@ -127,4 +130,44 @@ export interface AskResponse {
   rows: (string | number)[][];
   chart: ChartConfig | null;
   error: string | null;
+}
+
+/** 用户 */
+export interface User {
+  id: number;
+  username: string;
+  created_at: string;
+}
+
+/** 认证响应 */
+export interface AuthResponse {
+  token: string;
+  user: User | null;
+  error: string | null;
+}
+
+/** 会话摘要 */
+export interface Conversation {
+  id: number;
+  title: string;
+  domain: string;
+  created_at: string;
+  updated_at: string;
+  message_count: number;
+  error?: string | null;
+}
+
+/** 历史消息 */
+export interface HistoryMessage {
+  id: number;
+  conversation_id: number;
+  role: "user" | "assistant";
+  question: string;
+  sql: string | null;
+  columns: string[] | null;
+  rows: (string | number)[][] | null;
+  row_count: number;
+  chart: ChartConfig | null;
+  error: string | null;
+  created_at: string;
 }

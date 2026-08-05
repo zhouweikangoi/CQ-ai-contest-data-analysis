@@ -16,9 +16,17 @@ const API_BASE = "/api";
 export async function sendQuestion(
   question: string,
   domain = "finance",
-  sessionId?: string
+  sessionId?: string,
+  token?: string,
+  conversationId?: number
 ): Promise<ChatResponse> {
-  const body: ChatRequest = { question, domain, session_id: sessionId };
+  const body: ChatRequest = {
+    question,
+    domain,
+    session_id: sessionId,
+    token,
+    conversation_id: conversationId,
+  };
 
   const resp = await fetch(`${API_BASE}/chat`, {
     method: "POST",
