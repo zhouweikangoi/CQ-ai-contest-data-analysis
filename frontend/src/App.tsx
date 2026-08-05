@@ -366,15 +366,6 @@ function App() {
       <main className="app-main">
         {user && (
           <aside className="session-sidebar">
-            <div className="sidebar-brand">
-              <div className="sidebar-brand-mark">
-                <BarChart3 size={17} />
-              </div>
-              <div>
-                <div className="sidebar-brand-name">智能数据分析</div>
-                <div className="sidebar-brand-sub">对话式 BI 平台</div>
-              </div>
-            </div>
             <SessionList
               token={token}
               currentDomain={domain}
