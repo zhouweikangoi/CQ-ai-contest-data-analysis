@@ -56,10 +56,8 @@ def s2_sqlparse_check(sql: str) -> Tuple[bool, str]:
         # 检查第一个语句类型是否为 SELECT / WITH / EXPLAIN / PRAGMA
         stmt = parsed[0]
         stmt_type = stmt.get_type()
-        allowed_types = {"SELECT", "UNKNOWN"}  # WITH/EXPLAIN 可能被归类为 UNKNOWN
-
-        if stmt_type not in allowed_types:
-            # 进一步检查：WITH / EXPLAIN / PRAGMA / SHOW 开头的语句
+        if stmt_type not in {"SELECT"}:
+            # UNKNOWN（WITH/EXPLAIN/PRAGMA/SHOW 可能被归类为 UNKNOWN）需验证前缀白名单
             sql_stripped = sql.strip().upper()
             allowed_prefixes = ("SELECT", "WITH", "EXPLAIN", "PRAGMA", "SHOW")
             if not any(sql_stripped.startswith(p) for p in allowed_prefixes):

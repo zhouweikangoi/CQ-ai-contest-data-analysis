@@ -45,7 +45,7 @@
   "difficulty": "medium",
   "question": "按职级统计客户经理的平均绩效",
   "expected_sql": "SELECT position_level, AVG(performance_score) AS avg_score FROM managers GROUP BY position_level",
-  "generated_sql": "SELECT position_level, AVG(performance_score) AS avg_performance FROM managers GROUP BY position_level",
+  "generated_sql": "SELECT position_level, AVG(performance_score) AS avg_performance_score FROM managers GROUP BY position_level",
   "verdict": "result",
   "reason": "结果一致"
  },
@@ -105,7 +105,7 @@
   "difficulty": "hard",
   "question": "统计各产品类型的交易总金额",
   "expected_sql": "SELECT pr.product_type, SUM(t.transaction_amount) AS total_amount FROM transactions t JOIN products pr ON t.product_id = pr.product_id GROUP BY pr.product_type",
-  "generated_sql": "SELECT p.product_type, SUM(t.transaction_amount) AS total_amount\nFROM transactions t\nJOIN products p ON t.product_id = p.product_id\nGROUP BY p.product_type",
+  "generated_sql": "SELECT p.product_type, SUM(t.transaction_amount) AS total_amount FROM transactions t JOIN products p ON t.product_id = p.product_id GROUP BY p.product_type",
   "verdict": "result",
   "reason": "结果一致"
  },
@@ -115,7 +115,7 @@
   "difficulty": "hard",
   "question": "找出交易金额最大的前10笔交易",
   "expected_sql": "SELECT * FROM transactions ORDER BY transaction_amount DESC LIMIT 10",
-  "generated_sql": "SELECT transaction_id, trade_id, portfolio_id, product_id, transaction_type, trade_date, transaction_amount, net_amount FROM transactions ORDER BY transaction_amount DESC LIMIT 10",
+  "generated_sql": "SELECT transaction_id, portfolio_id, product_id, transaction_type, trade_date, transaction_amount, net_amount FROM transactions ORDER BY transaction_amount DESC LIMIT 10",
   "verdict": "rowcount",
   "reason": "行数一致(列选择差异)"
  },
@@ -185,7 +185,7 @@
   "difficulty": "simple",
   "question": "查出库存不足的药品",
   "expected_sql": "SELECT * FROM pharmacy_inventory WHERE current_quantity < reorder_level",
-  "generated_sql": "SELECT drug_id, batch_number, current_quantity, reorder_level, safety_stock, inventory_status\nFROM pharmacy_inventory\nWHERE current_quantity < reorder_level\n  AND inventory_status = '在库'",
+  "generated_sql": "SELECT drug_id, batch_number, current_quantity, reorder_level, safety_stock \nFROM pharmacy_inventory \nWHERE current_quantity < reorder_level",
   "verdict": "result",
   "reason": "结果一致"
  },
@@ -225,7 +225,7 @@
   "difficulty": "medium",
   "question": "查出患者自付金额最高的前10笔账单",
   "expected_sql": "SELECT * FROM billing_transactions ORDER BY patient_paid DESC LIMIT 10",
-  "generated_sql": "SELECT patient_id, encounter_id, net_amount, patient_paid FROM billing_transactions ORDER BY patient_paid DESC LIMIT 10",
+  "generated_sql": "SELECT patient_id, encounter_id, net_amount, patient_paid \nFROM billing_transactions \nORDER BY patient_paid DESC \nLIMIT 10",
   "verdict": "rowcount",
   "reason": "行数一致(列选择差异)"
  },

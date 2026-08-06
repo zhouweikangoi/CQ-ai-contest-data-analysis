@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { BarChart3, Eye, LogIn, UserPlus, User as UserIcon } from "lucide-react";
+import { BarChart3, Eye, LogIn, UserPlus } from "lucide-react";
 import type { User } from "../types";
 import { login, register, saveAuth } from "../api/auth";
 

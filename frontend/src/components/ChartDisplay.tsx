@@ -4,14 +4,13 @@ import type { ChartConfig } from "../types";
 
 interface Props {
   chart: ChartConfig | null;
-  columns: string[];
   rows: (string | number)[][];
 }
 
-export default function ChartDisplay({ chart, columns, rows }: Props) {
+export default function ChartDisplay({ chart, rows }: Props) {
   if (!chart) return null;
 
-  const option = buildEChartOption(chart, columns, rows);
+  const option = buildEChartOption(chart, rows);
 
   return (
     <div className="chart-container">
@@ -23,7 +22,7 @@ export default function ChartDisplay({ chart, columns, rows }: Props) {
   );
 }
 
-function buildEChartOption(chart: ChartConfig, columns: string[], rows: (string | number)[][]): unknown {
+function buildEChartOption(chart: ChartConfig, rows: (string | number)[][]): unknown {
   const { type, config } = chart;
 
   switch (type) {
@@ -42,7 +41,6 @@ function buildEChartOption(chart: ChartConfig, columns: string[], rows: (string 
 }
 
 function buildBarChart(config: Record<string, unknown>, rows: (string | number)[][]) {
-  const xField = config.xField as string;
   const yFields = (config.yFields || [config.yField]) as string[];
 
   return {
@@ -97,7 +95,6 @@ function buildLineChart(config: Record<string, unknown>, rows: (string | number)
 }
 
 function buildPieChart(config: Record<string, unknown>, rows: (string | number)[][]) {
-  const nameField = config.nameField as string;
   const valueField = config.valueField as string;
 
   return {

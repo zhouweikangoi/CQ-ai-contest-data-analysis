@@ -1,0 +1,2 @@
+# 开发/测试依赖（运行测试：python -m pytest tests -q）
+pytest>=8.0

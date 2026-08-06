@@ -19,6 +19,7 @@ from core.chart_infer import infer_chart_type
 from core.report import generate_report
 from core.modeling import analyze
 from core.table_qa import answer_question, match_question
+from core.session import add_turn, get_history
 
 router = APIRouter()
 
@@ -26,6 +27,7 @@ router = APIRouter()
 class AskRequest(BaseModel):
     question: str
     domain: str = "finance"
+    session_id: Optional[str] = None  # 多轮对话上下文
 
 
 class AskResponse(BaseModel):
@@ -47,6 +49,9 @@ async def ask(req: AskRequest):
     """智能路由：自动分类并执行对应分析"""
     if not req.question.strip():
         return AskResponse(error="问题不能为空")
+
+    # 多轮对话上下文
+    conv_history = get_history(req.session_id) if req.session_id else []
 
     intent = classify_intent(req.question)
 
@@ -92,7 +97,7 @@ async def ask(req: AskRequest):
         )
 
     # ── 默认：SQL 查询 ──
-    result = await generate_sql(req.question, domain=req.domain)
+    result = await generate_sql(req.question, domain=req.domain, history=conv_history)
     if result["error"] or not result["sql"]:
         return AskResponse(
             intent="chat",
@@ -106,7 +111,8 @@ async def ask(req: AskRequest):
     while not ok and fix_attempts < 2:
         fix_attempts += 1
         fix_result = await fix_sql(req.question, sql, err_msg, domain=req.domain,
-                                   history=fix_history if fix_history else None)
+                                   history=fix_history if fix_history else None,
+                                   conv_history=conv_history if conv_history else None)
         if fix_result["error"] or not fix_result["sql"]:
             break
         fix_history.append({"sql": sql, "error": err_msg})
@@ -119,6 +125,11 @@ async def ask(req: AskRequest):
     try:
         query_result = execute_query(sql, domain=req.domain)
         chart = infer_chart_type(query_result["columns"], query_result["rows"])
+
+        # 记录对话轮次（供追问使用）
+        if req.session_id:
+            add_turn(req.session_id, req.question, sql)
+
         return AskResponse(
             intent="chat",
             sql=sql,

@@ -33,3 +33,6 @@ Thumbs.db
 
 # 临时脚本
 fix_doc.py
+
+# Trae IDE 分享包
+.trae-html-share-packages/

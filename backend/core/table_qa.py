@@ -25,8 +25,8 @@ from core.llm import call_deepseek
 from core.db import get_connection
 from config import Config
 
-# 非结构化数据目录（不在 git 中）
-DATA_DIR = Path(r"E:\吴组\题一数据\非结构化数据")
+# 非结构化数据目录（来自配置，可通过环境变量覆盖）
+DATA_DIR = Path(Config.NONSTRUCTURED_DATA_DIR)
 
 # 任务 → (数据文件, 题目文件)
 TASK_FILES = {

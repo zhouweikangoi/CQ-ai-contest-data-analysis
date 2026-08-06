@@ -3,10 +3,7 @@ import { BarChart3, Database, Table2, Upload, LogOut, FileText } from "lucide-re
 import type { Message, DomainInfo, User, Conversation, HistoryMessage } from "./types";
 import { fetchDomains, smartAsk } from "./api/chat";
 import { getToken, getStoredUser, clearAuth, logout as apiLogout } from "./api/auth";
-import {
-  fetchConversations,
-  fetchConversationMessages,
-} from "./api/conversations";
+import { fetchConversationMessages } from "./api/conversations";
 import ChatInput from "./components/ChatInput";
 import ChatHistory from "./components/ChatHistory";
 import SqlDisplay from "./components/SqlDisplay";
@@ -114,7 +111,7 @@ function App() {
 
     try {
       // 统一走智能路由：自动分流 查询/报告/建模/表格题
-      const resp = await smartAsk(question, domain);
+      const resp = await smartAsk(question, domain, sessionId);
       const intentLabel =
         resp.intent === "model" ? "建模分析"
         : resp.intent === "report" ? "决策报告"
@@ -521,7 +518,7 @@ function App() {
                     onError={setModelError}
                   />
                   <SqlDisplay sql={latestResult.sql} />
-                  <ChartDisplay chart={latestResult.chart} columns={latestResult.columns} rows={latestResult.rows} />
+                  <ChartDisplay chart={latestResult.chart} rows={latestResult.rows} />
                   <ResultTable columns={latestResult.columns} rows={latestResult.rows} />
                 </>
               )}

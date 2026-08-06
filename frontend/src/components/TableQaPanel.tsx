@@ -11,7 +11,6 @@ export default function TableQaPanel({ onError }: Props) {
   const [tasks, setTasks] = useState<TableQaTaskInfo[]>([]);
   const [task, setTask] = useState("table_query");
   const [questions, setQuestions] = useState<{ id: string; question: string }[]>([]);
-  const [selectedQ, setSelectedQ] = useState("");
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<TableQaResponse | null>(null);
 
@@ -28,8 +27,7 @@ export default function TableQaPanel({ onError }: Props) {
       .then((data) => {
         if (Array.isArray(data)) {
           setQuestions(data);
-          setSelectedQ("");
-        }
+                  }
       })
       .catch(() => {});
   }, [task]);
@@ -89,10 +87,7 @@ export default function TableQaPanel({ onError }: Props) {
               key={q.id}
               className="tableqa-question-btn"
               disabled={loading}
-              onClick={() => {
-                setSelectedQ(q.id);
-                handleAsk(q.id, q.question);
-              }}
+              onClick={() => handleAsk(q.id, q.question)}
             >
               {i + 1}. {q.question.slice(0, 60)}
               {q.question.length > 60 ? "..." : ""}

@@ -82,6 +82,12 @@ class Config:
     TOKEN_TTL_SECONDS: int = 7 * 24 * 3600  # token 有效期 7 天
     MAX_CONVERSATIONS_PER_USER: int = 50  # 每用户会话上限
 
+    # 非结构化数据目录（赛题数据，可通过环境变量覆盖）
+    NONSTRUCTURED_DATA_DIR: str = os.getenv(
+        "NONSTRUCTURED_DATA_DIR",
+        r"E:\吴组\题一数据\非结构化数据",
+    )
+
     @classmethod
     def validate(cls) -> None:
         """启动时校验必要配置"""
