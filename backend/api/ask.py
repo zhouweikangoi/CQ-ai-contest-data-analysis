@@ -1,15 +1,16 @@
 """
 智能路由接口 — POST /api/ask
-统一入口：自动识别意图并路由到 查询/报告/建模
+统一入口：自动识别意图并路由到 查询/报告/建模/表格题
+
+持久化：
+- 登录用户（带 token）→ 对话落库到 conversations/messages 表，
+  通过 conversation_id 关联，重启后端多轮上下文不丢失
+- 游客（无 token）→ 内存会话（core/session.py，1h TTL）
 """
-from pathlib import Path
-import sys
 from typing import Optional
 
 from fastapi import APIRouter
 from pydantic import BaseModel
-
-sys.path.insert(0, str(Path(__file__).parent.parent))
 
 from core.router import classify_intent
 from core.text2sql import generate_sql, fix_sql
@@ -21,14 +22,20 @@ from core.modeling import analyze
 from core.table_qa import answer_question, match_question
 from core.session import add_turn, get_history
 from core.errors import friendly_error
+from core import auth as auth_core
 
 router = APIRouter()
+
+# 多轮历史最多保留的轮数（每轮 user + assistant 共 2 条）
+MAX_HISTORY_TURNS = 3
 
 
 class AskRequest(BaseModel):
     question: str
     domain: str = "finance"
-    session_id: Optional[str] = None  # 多轮对话上下文
+    session_id: Optional[str] = None       # 游客多轮上下文
+    token: Optional[str] = None            # 登录用户（对话持久化）
+    conversation_id: Optional[int] = None  # 登录用户的目标会话
 
 
 class AskResponse(BaseModel):
@@ -42,7 +49,32 @@ class AskResponse(BaseModel):
     columns: list[str] = []
     rows: list[list] = []
     chart: Optional[dict] = None
+    conversation_id: Optional[int] = None  # 落库会话 id（登录用户自动创建/复用）
     error: Optional[str] = None
+
+
+def _history_from_messages(messages: list[dict] | None) -> list[dict]:
+    """把落库消息转为 LLM 多轮历史（最多 MAX_HISTORY_TURNS 轮）"""
+    if not messages:
+        return []
+    history = []
+    for m in messages:
+        if m["role"] == "user" and m.get("question"):
+            history.append({"role": "user", "content": m["question"]})
+        elif m["role"] == "assistant" and m.get("sql"):
+            history.append({"role": "assistant", "content": f"SQL: {m['sql']}"})
+    return history[-MAX_HISTORY_TURNS * 2:]
+
+
+def _save_turn(user: dict, conversation_id: int | None, domain: str, question: str,
+               assistant: dict) -> int:
+    """落库一轮对话（user 问题 + assistant 结果），返回 conversation_id"""
+    if conversation_id is None:
+        conversation_id = auth_core.create_conversation(
+            user["id"], domain, title=question[:30] or "新会话")
+    auth_core.save_message(conversation_id, "user", question=question)
+    auth_core.save_message(conversation_id, "assistant", **assistant)
+    return conversation_id
 
 
 @router.post("/ask", response_model=AskResponse)
@@ -51,8 +83,16 @@ async def ask(req: AskRequest):
     if not req.question.strip():
         return AskResponse(error="问题不能为空")
 
-    # 多轮对话上下文
-    conv_history = get_history(req.session_id) if req.session_id else []
+    # 多轮对话上下文：登录用户读落库历史，游客读内存会话
+    user = auth_core.get_user_by_token(req.token) if req.token else None
+    conv_history: list[dict] = []
+    if user:
+        if req.conversation_id:
+            msgs = auth_core.get_conversation_messages(req.conversation_id, user["id"])
+            if msgs is not None:
+                conv_history = _history_from_messages(msgs)
+    else:
+        conv_history = get_history(req.session_id) if req.session_id else []
 
     intent = classify_intent(req.question)
 
@@ -60,22 +100,28 @@ async def ask(req: AskRequest):
     if intent == "table_qa":
         matched = match_question(req.question)
         if not matched:
-            return AskResponse(
+            resp = AskResponse(
                 intent="table_qa",
                 error="未在题库中找到匹配的表格题目，请到「表格题库」中选择具体题目作答",
             )
-        result = await answer_question(matched["task"], matched["id"], matched["question"])
-        return AskResponse(
-            intent="table_qa",
-            answer=result.get("answer", ""),
-            matched_question=matched["question"],
-            error=result.get("error"),
-        )
+        else:
+            result = await answer_question(matched["task"], matched["id"], matched["question"])
+            resp = AskResponse(
+                intent="table_qa",
+                answer=result.get("answer", ""),
+                matched_question=matched["question"],
+                error=result.get("error"),
+            )
+        if user:
+            resp.conversation_id = _save_turn(
+                user, req.conversation_id, req.domain, req.question,
+                {"question": resp.answer or "", "error": resp.error or ""})
+        return resp
 
     # ── 建模意图 ──
     if intent == "model":
         result = await analyze(req.question, domain=req.domain)
-        return AskResponse(
+        resp = AskResponse(
             intent="model",
             summary=result.get("summary", ""),
             modeling=result.get("modeling", {}),
@@ -84,11 +130,17 @@ async def ask(req: AskRequest):
             rows=result.get("rows", []),
             error=friendly_error(result.get("error")),
         )
+        if user:
+            resp.conversation_id = _save_turn(
+                user, req.conversation_id, req.domain, req.question,
+                {"sql": resp.sql, "columns": resp.columns, "rows": resp.rows,
+                 "row_count": len(resp.rows), "error": resp.error or ""})
+        return resp
 
     # ── 报告意图 ──
     if intent == "report":
         result = await generate_report(req.question, domain=req.domain)
-        return AskResponse(
+        resp = AskResponse(
             intent="report",
             report=result.get("report", ""),
             sql=result.get("sql", ""),
@@ -96,14 +148,25 @@ async def ask(req: AskRequest):
             rows=result.get("rows", []),
             error=friendly_error(result.get("error")),
         )
+        if user:
+            resp.conversation_id = _save_turn(
+                user, req.conversation_id, req.domain, req.question,
+                {"sql": resp.sql, "columns": resp.columns, "rows": resp.rows,
+                 "row_count": len(resp.rows), "error": resp.error or ""})
+        return resp
 
     # ── 默认：SQL 查询 ──
     result = await generate_sql(req.question, domain=req.domain, history=conv_history)
     if result["error"] or not result["sql"]:
-        return AskResponse(
+        resp = AskResponse(
             intent="chat",
             error=friendly_error(result.get("error") or "无法生成 SQL"),
         )
+        if user:
+            resp.conversation_id = _save_turn(
+                user, req.conversation_id, req.domain, req.question,
+                {"error": resp.error or ""})
+        return resp
 
     sql = result["sql"]
     ok, err_msg = validate_sql(sql, domain=req.domain)
@@ -121,17 +184,35 @@ async def ask(req: AskRequest):
         ok, err_msg = validate_sql(sql, domain=req.domain)
 
     if not ok:
-        return AskResponse(intent="chat", sql=sql,
+        resp = AskResponse(intent="chat", sql=sql,
                            error=friendly_error(f"SQL 安全校验未通过: {err_msg}"))
+        if user:
+            resp.conversation_id = _save_turn(
+                user, req.conversation_id, req.domain, req.question,
+                {"sql": sql, "error": resp.error or ""})
+        return resp
 
     try:
         query_result = execute_query(sql, domain=req.domain)
         chart = infer_chart_type(query_result["columns"], query_result["rows"])
 
-        # 记录对话轮次（供追问使用）
+        # 记录对话轮次（游客内存 / 登录用户落库）
+        if user:
+            conv_id = _save_turn(
+                user, req.conversation_id, req.domain, req.question,
+                {"sql": sql, "columns": query_result["columns"],
+                 "rows": query_result["rows"], "row_count": len(query_result["rows"]),
+                 "chart": chart})
+            return AskResponse(
+                intent="chat",
+                sql=sql,
+                columns=query_result["columns"],
+                rows=query_result["rows"],
+                chart=chart,
+                conversation_id=conv_id,
+            )
         if req.session_id:
             add_turn(req.session_id, req.question, sql)
-
         return AskResponse(
             intent="chat",
             sql=sql,
@@ -140,5 +221,10 @@ async def ask(req: AskRequest):
             chart=chart,
         )
     except Exception as e:
-        return AskResponse(intent="chat", sql=sql,
+        resp = AskResponse(intent="chat", sql=sql,
                            error=friendly_error(f"查询执行失败: {str(e)}"))
+        if user:
+            resp.conversation_id = _save_turn(
+                user, req.conversation_id, req.domain, req.question,
+                {"sql": sql, "error": resp.error or ""})
+        return resp

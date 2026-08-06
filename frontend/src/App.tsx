@@ -1,5 +1,5 @@
 import { useState, useCallback, useEffect } from "react";
-import { BarChart3, Database, Table2, Upload, LogOut, FileText } from "lucide-react";
+import { BarChart3, Database, Table2, Upload, LogOut, FileText, Moon, Sun } from "lucide-react";
 import type { Message, DomainInfo, User, Conversation, HistoryMessage } from "./types";
 import { fetchDomains, smartAsk } from "./api/chat";
 import { getToken, getStoredUser, clearAuth, logout as apiLogout } from "./api/auth";
@@ -53,6 +53,12 @@ function newSessionId(): string {
 
 function App() {
   const [mode, setMode] = useState<"sql" | "table">("sql");
+  // 主题：localStorage 优先，其次跟随系统偏好
+  const [theme, setTheme] = useState<"light" | "dark">(() => {
+    const saved = localStorage.getItem("theme");
+    if (saved === "dark" || saved === "light") return saved;
+    return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+  });
   // 认证状态：从 localStorage 恢复
   const [user, setUser] = useState<User | null>(() => getStoredUser());
   const [token, setToken] = useState<string>(() => getToken());
@@ -75,6 +81,8 @@ function App() {
   const [lastQuestion, setLastQuestion] = useState("");
   const [askResult, setAskResult] = useState<import("./types").AskResponse | null>(null);
   const [sessionId, setSessionId] = useState(newSessionId());
+  // 会话列表刷新信号（首次提问自动建会话后触发重载）
+  const [sessionVersion, setSessionVersion] = useState(0);
   const [latestResult, setLatestResult] = useState<{
     sql: string;
     columns: string[];
@@ -88,6 +96,12 @@ function App() {
       .then(setDomains)
       .catch(() => {}); // 失败时使用默认列表
   }, []);
+
+  // 主题应用到 <html> 并持久化
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    localStorage.setItem("theme", theme);
+  }, [theme]);
 
   const refreshDomains = useCallback(async () => {
     try {
@@ -111,7 +125,14 @@ function App() {
 
     try {
       // 统一走智能路由：自动分流 查询/报告/建模/表格题
-      const resp = await smartAsk(question, domain, sessionId);
+      // 登录用户：关联落库会话（持久化 + 跨重启多轮上下文）；游客：内存会话
+      const resp = await smartAsk(
+        question,
+        domain,
+        sessionId,
+        user ? token : undefined,
+        user && activeConversationId ? activeConversationId : undefined
+      );
       const intentLabel =
         resp.intent === "model" ? "建模分析"
         : resp.intent === "report" ? "决策报告"
@@ -136,6 +157,11 @@ function App() {
         setLatestResult(resp.intent === "chat" && resp.rows.length > 0
           ? { sql: resp.sql, columns: resp.columns, rows: resp.rows, chart: resp.chart }
           : null);
+        // 登录用户首次提问：后端自动创建会话 → 加入列表并选中
+        if (user && resp.conversation_id && activeConversationId === null) {
+          setActiveConversationId(resp.conversation_id);
+          setSessionVersion((v) => v + 1);
+        }
       }
     } catch (err: unknown) {
       const errorMsg = err instanceof Error ? err.message : "请求失败";
@@ -150,7 +176,7 @@ function App() {
     } finally {
       setLoading(false);
     }
-  }, [domain]);
+  }, [domain, sessionId, token, user, activeConversationId]);
 
   // ── 登录/登出 ──
   const handleLogin = useCallback((u: User, t: string) => {
@@ -289,6 +315,13 @@ function App() {
           </div>
         </div>
         <div className="header-spacer" />
+        <button
+          className="theme-toggle-btn"
+          title={theme === "dark" ? "切换为亮色模式" : "切换为暗色模式"}
+          onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
+        >
+          {theme === "dark" ? <Sun size={15} /> : <Moon size={15} />}
+        </button>
         <div className="mode-toggle">
           <button
             className={`mode-btn ${mode === "sql" ? "active" : ""}`}
@@ -344,6 +377,7 @@ function App() {
               token={token}
               currentDomain={domain}
               activeId={activeConversationId}
+              refreshKey={sessionVersion}
               onSelect={handleSelectConversation}
               onNew={handleNewConversation}
               onDeleted={handleSessionDeleted}

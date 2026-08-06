@@ -134,6 +134,7 @@ export interface AskResponse {
   columns: string[];
   rows: (string | number)[][];
   chart: ChartConfig | null;
+  conversation_id?: number | null;
   error: string | null;
 }
 

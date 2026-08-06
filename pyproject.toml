@@ -1,0 +1,14 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "cq-ai-data-analysis"
+version = "1.0.0"
+description = "智能数据分析系统：Text2SQL + 决策报告 + 数据建模 + 非结构化表格问答"
+requires-python = ">=3.10"
+
+[tool.setuptools]
+# backend 目录即包根（core/api 为包）
+package-dir = {"" = "backend"}
+packages = ["core", "api"]

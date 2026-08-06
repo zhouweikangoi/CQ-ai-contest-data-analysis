@@ -1,14 +1,10 @@
 """
 决策报告接口 — POST /api/report
 """
-from pathlib import Path
-import sys
 from typing import Optional
 
 from fastapi import APIRouter
 from pydantic import BaseModel
-
-sys.path.insert(0, str(Path(__file__).parent.parent))
 
 from core.report import generate_report
 

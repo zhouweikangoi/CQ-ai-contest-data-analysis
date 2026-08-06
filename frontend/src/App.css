@@ -30,6 +30,16 @@
   --danger-bg: #fef2f2;
   --warning: #d97706;
 
+  /* 组件专用色（可被暗色主题覆盖） */
+  --accent-50: #f5f3ff;
+  --success-border: #bbf7d0;
+  --success-text: #166534;
+  --danger-border: #fecaca;
+  --warning-bg: #fef3c7;
+  --warning-text: #92400e;
+  --code-bg: #1e293b;
+  --hover-overlay: rgba(255, 255, 255, 0.6);
+
   /* 阴影 */
   --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
   --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.07);
@@ -96,7 +106,7 @@ button { font-family: inherit; }
   background: transparent; color: var(--text-2);
   font-size: 13px; cursor: pointer; transition: all 0.15s;
 }
-.mode-btn:hover { color: var(--text-1); background: rgba(255,255,255,0.6); }
+.mode-btn:hover { color: var(--text-1); background: var(--hover-overlay); }
 .mode-btn.active {
   background: var(--surface); color: var(--brand-600);
   font-weight: 600; box-shadow: var(--shadow-sm);
@@ -286,7 +296,7 @@ button { font-family: inherit; }
 }
 .inline-sql-toggle:hover { text-decoration: underline; }
 .inline-sql-code {
-  background: #1e293b; color: #e2e8f0; padding: 10px 14px;
+  background: var(--code-bg); color: #e2e8f0; padding: 10px 14px;
   border-radius: 8px; font-size: 12px; line-height: 1.55;
   overflow-x: auto; white-space: pre-wrap; word-break: break-all;
   margin-top: 6px;
@@ -378,7 +388,7 @@ button { font-family: inherit; }
   box-shadow: var(--shadow-sm);
 }
 .overview-main {
-  background: linear-gradient(135deg, var(--brand-50), #f5f3ff);
+  background: linear-gradient(135deg, var(--brand-50), var(--accent-50));
   border-color: var(--brand-100);
 }
 .overview-label {
@@ -419,11 +429,27 @@ button { font-family: inherit; }
   cursor: pointer; padding: 8px 0; user-select: none;
 }
 .sql-code {
-  background: #1e293b; color: #e2e8f0; padding: 12px 16px;
+  position: relative;
+  background: var(--code-bg); color: #e2e8f0; padding: 12px 16px;
   border-radius: 10px; font-size: 12.5px; line-height: 1.6;
   overflow-x: auto; white-space: pre-wrap; word-break: break-all;
   font-family: "Cascadia Code", Consolas, "JetBrains Mono", monospace;
 }
+.sql-keyword { color: #7dd3fc; font-weight: 600; }
+.sql-string { color: #86efac; }
+.sql-number { color: #fca5a5; }
+.sql-comment { color: #64748b; font-style: italic; }
+.sql-ident { color: #e2e8f0; }
+.sql-copy-btn {
+  position: absolute; top: 8px; right: 8px;
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 3px 8px; font-size: 11px;
+  background: rgba(255, 255, 255, 0.08); color: #cbd5e1;
+  border: 1px solid rgba(255, 255, 255, 0.15); border-radius: 6px;
+  cursor: pointer; opacity: 0; transition: all 0.15s;
+}
+.sql-code:hover .sql-copy-btn { opacity: 1; }
+.sql-copy-btn:hover { background: rgba(255, 255, 255, 0.16); color: #fff; }
 
 /* ── Chart ── */
 .chart-container {
@@ -534,7 +560,7 @@ button { font-family: inherit; }
   display: inline-flex; align-items: center; gap: 4px;
 }
 .report-sql-code {
-  background: #1e293b; color: #e2e8f0; padding: 10px 14px;
+  background: var(--code-bg); color: #e2e8f0; padding: 10px 14px;
   border-radius: 8px; font-size: 12px; line-height: 1.55;
   overflow-x: auto; white-space: pre-wrap; word-break: break-all;
   margin-top: 6px; font-family: "Cascadia Code", Consolas, monospace;
@@ -560,12 +586,12 @@ button { font-family: inherit; }
 /* ── Model Display ── */
 .model-btn {
   display: flex; align-items: center; justify-content: center; gap: 8px;
-  width: 100%; padding: 12px; background: #f5f3ff;
+  width: 100%; padding: 12px; background: var(--accent-50);
   border: 1px dashed var(--accent-500); border-radius: var(--radius-md);
   color: var(--accent-600); font-size: 14px; font-weight: 500; cursor: pointer;
   transition: all 0.15s;
 }
-.model-btn:hover { background: #ede9fe; }
+.model-btn:hover { background: var(--brand-100); }
 .model-summary { margin-bottom: 12px; }
 .model-stats { margin-top: 12px; }
 .model-grid {
@@ -665,12 +691,12 @@ button { font-family: inherit; }
 /* ── Upload Status ── */
 .upload-error {
   margin-top: 12px; padding: 8px 12px; background: var(--danger-bg);
-  border: 1px solid #fecaca; border-radius: 8px;
+  border: 1px solid var(--danger-border); border-radius: 8px;
   font-size: 13px; color: var(--danger);
 }
 .upload-success {
   margin-top: 12px; padding: 10px 12px; background: var(--success-bg);
-  border: 1px solid #bbf7d0; border-radius: 8px; font-size: 13px; color: #166534;
+  border: 1px solid var(--success-border); border-radius: 8px; font-size: 13px; color: var(--success-text);
 }
 .upload-success ul { margin: 6px 0 0 16px; font-size: 12px; }
 .upload-success li { margin-bottom: 2px; }
@@ -779,14 +805,14 @@ button { font-family: inherit; }
   padding: 3px 10px; border-radius: 12px;
   font-size: 11px; font-weight: 500;
 }
-.route-badge.sql { background: #fef3c7; color: #92400e; }
-.route-badge.direct { background: var(--success-bg); color: #166534; }
+.route-badge.sql { background: var(--warning-bg); color: var(--warning-text); }
+.route-badge.direct { background: var(--success-bg); color: var(--success-text); }
 .tableqa-sql-details { margin-top: 10px; }
 .tableqa-sql-details summary {
   font-size: 12px; color: var(--brand-600); cursor: pointer;
 }
 .tableqa-sql-code {
-  background: #1e293b; color: #e2e8f0; padding: 10px 14px;
+  background: var(--code-bg); color: #e2e8f0; padding: 10px 14px;
   border-radius: 8px; font-size: 12px; line-height: 1.55;
   overflow-x: auto; white-space: pre-wrap; word-break: break-all;
   margin-top: 6px; font-family: "Cascadia Code", Consolas, monospace;
@@ -835,7 +861,7 @@ button { font-family: inherit; }
 .login-input:focus { border-color: var(--brand-500); box-shadow: 0 0 0 3px rgba(99,102,241,0.12); }
 .login-error {
   padding: 8px 12px; background: var(--danger-bg);
-  border: 1px solid #fecaca; border-radius: 8px;
+  border: 1px solid var(--danger-border); border-radius: 8px;
   font-size: 13px; color: var(--danger);
 }
 .login-btn {
@@ -895,4 +921,64 @@ button { font-family: inherit; }
   .overview-cards { grid-template-columns: 1fr; }
   .model-grid { grid-template-columns: 1fr 1fr; }
   .app-header h1 { font-size: 13px; }
+}
+
+/* ═══════════════════════════════════════════════
+   暗色模式 — [data-theme="dark"] 覆盖设计变量
+   ═══════════════════════════════════════════════ */
+[data-theme="dark"] {
+  --bg: #0f172a;
+  --surface: #1e293b;
+  --border: #334155;
+  --border-strong: #475569;
+  --text-1: #f1f5f9;
+  --text-2: #cbd5e1;
+  --text-3: #94a3b8;
+
+  /* 品牌色反色（暗底上用亮色系） */
+  --brand-50: #312e81;
+  --brand-100: #4338ca;
+  --brand-500: #818cf8;
+  --brand-600: #a5b4fc;
+  --brand-700: #c7d2fe;
+  --accent-500: #a78bfa;
+  --accent-600: #c4b5fd;
+  --accent-50: #2e1065;
+
+  /* 语义色反色 */
+  --success: #4ade80;
+  --success-bg: #052e16;
+  --success-border: #166534;
+  --success-text: #86efac;
+  --danger: #f87171;
+  --danger-bg: #450a0a;
+  --danger-border: #7f1d1d;
+  --warning: #f59e0b;
+  --warning-bg: #451a03;
+  --warning-text: #fcd34d;
+
+  /* 组件 */
+  --code-bg: #0b1120;
+  --hover-overlay: rgba(255, 255, 255, 0.06);
+
+  /* 阴影调暗 */
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.45);
+  --shadow-lg: 0 16px 40px rgba(0, 0, 0, 0.55);
+}
+
+/* 主题切换按钮 */
+.theme-toggle-btn {
+  display: flex; align-items: center; justify-content: center;
+  width: 32px; height: 32px; border-radius: 8px;
+  background: var(--bg); color: var(--text-2);
+  border: 1px solid var(--border); cursor: pointer;
+  transition: all 0.15s; flex-shrink: 0;
+}
+.theme-toggle-btn:hover { color: var(--brand-600); border-color: var(--brand-500); }
+
+/* 登录面板（暗色下保持品牌渐变，文字反色） */
+[data-theme="dark"] .login-panel { background: var(--surface); }
+[data-theme="dark"] .login-tab.active {
+  background: var(--gradient); color: #fff;
 }

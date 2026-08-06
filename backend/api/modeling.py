@@ -1,14 +1,10 @@
 """
 数据建模接口 — POST /api/model
 """
-from pathlib import Path
-import sys
 from typing import Optional
 
 from fastapi import APIRouter
 from pydantic import BaseModel
-
-sys.path.insert(0, str(Path(__file__).parent.parent))
 
 from core.modeling import analyze
 

@@ -1,14 +1,10 @@
 """
 会话历史接口 — GET/POST /api/conversations、GET/DELETE /api/conversations/{id}
 """
-from pathlib import Path
-import sys
 from typing import Optional
 
 from fastapi import APIRouter
 from pydantic import BaseModel
-
-sys.path.insert(0, str(Path(__file__).parent.parent))
 
 from core import auth as auth_core
 

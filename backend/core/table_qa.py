@@ -15,11 +15,8 @@ import re
 import sqlite3
 import tempfile
 from pathlib import Path
-import sys
 
 import pandas as pd
-
-sys.path.insert(0, str(Path(__file__).parent.parent))
 
 from core.llm import call_deepseek
 from core.db import get_connection

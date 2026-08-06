@@ -5,10 +5,6 @@
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 from typing import Optional
-import sys
-from pathlib import Path
-
-sys.path.insert(0, str(Path(__file__).parent.parent))
 
 from core.text2sql import generate_sql, fix_sql
 from core.safety import validate_sql

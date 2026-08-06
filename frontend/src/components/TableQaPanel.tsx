@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from "react";
 import { Dices, Loader2 } from "lucide-react";
 import type { TableQaResponse, TableQaTaskInfo } from "../types";
 import { askTableQa, fetchTableQaTasks } from "../api/chat";
+import SqlCode from "./SqlCode";
 
 interface Props {
   onError: (msg: string) => void;
@@ -115,7 +116,7 @@ export default function TableQaPanel({ onError }: Props) {
             {result.sql && (
               <details className="tableqa-sql-details">
                 <summary>查看 SQL</summary>
-                <pre className="tableqa-sql-code">{result.sql}</pre>
+                <SqlCode sql={result.sql} className="tableqa-sql-code" />
               </details>
             )}
           </div>

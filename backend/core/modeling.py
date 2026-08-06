@@ -4,12 +4,8 @@
 流程：问题 → SQL 获取数据 → Python 建模 → LLM 解读
 """
 import re
-import sys
-from pathlib import Path
 
 import numpy as np
-
-sys.path.insert(0, str(Path(__file__).parent.parent))
 
 from core.llm import call_deepseek
 from core.text2sql import generate_sql, fix_sql

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { FileText, Loader2, RefreshCw } from "lucide-react";
 import type { ReportResponse } from "../types";
 import { generateReport } from "../api/chat";
+import SqlCode from "./SqlCode";
 
 interface Props {
   question: string;
@@ -119,7 +120,7 @@ export default function ReportDisplay({ question, domain, onError }: Props) {
           {report.sql && (
             <details className="report-sql-details">
               <summary>查看分析 SQL</summary>
-              <pre className="report-sql-code">{report.sql}</pre>
+              <SqlCode sql={report.sql} className="report-sql-code" />
             </details>
           )}
         </div>

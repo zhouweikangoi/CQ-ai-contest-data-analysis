@@ -1,14 +1,10 @@
 """
 非结构化数据问答接口 — POST /api/table-qa + GET /api/table-qa/tasks
 """
-from pathlib import Path
-import sys
 
 from fastapi import APIRouter
 from pydantic import BaseModel
 from typing import Optional
-
-sys.path.insert(0, str(Path(__file__).parent.parent))
 
 from core.table_qa import answer_question, load_task_questions, TASK_FILES
 

@@ -36,3 +36,7 @@ fix_doc.py
 
 # Trae IDE 分享包
 .trae-html-share-packages/
+
+# Playwright 产物
+frontend/test-results/
+frontend/playwright-report/

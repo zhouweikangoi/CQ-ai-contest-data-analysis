@@ -1,14 +1,10 @@
 """
 用户认证接口 — POST /api/auth/register、/login、/logout + GET /api/auth/me
 """
-from pathlib import Path
-import sys
 from typing import Optional
 
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
-
-sys.path.insert(0, str(Path(__file__).parent.parent))
 
 from core import auth as auth_core
 

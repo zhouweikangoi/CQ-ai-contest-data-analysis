@@ -55,7 +55,7 @@
   "difficulty": "medium",
   "question": "显示每个客户经理管理的客户数量",
   "expected_sql": "SELECT manager_id, COUNT(*) AS client_count FROM clients GROUP BY manager_id",
-  "generated_sql": "SELECT m.manager_id, m.manager_name, COUNT(c.client_id) AS client_count\nFROM managers m\nLEFT JOIN clients c ON m.manager_id = c.manager_id\nGROUP BY m.manager_id, m.manager_name",
+  "generated_sql": "SELECT m.manager_id, m.manager_name, COUNT(c.client_id) AS client_count FROM managers m LEFT JOIN clients c ON m.manager_id = c.manager_id GROUP BY m.manager_id, m.manager_name",
   "verdict": "rowcount",
   "reason": "行数一致(列选择差异)"
  },
@@ -135,7 +135,7 @@
   "difficulty": "hard",
   "question": "找出风险警报的投资组合及其所属客户",
   "expected_sql": "SELECT r.portfolio_id, p.client_id FROM risk_metrics r JOIN portfolios p ON r.portfolio_id = p.portfolio_id WHERE r.is_alert = 1",
-  "generated_sql": "SELECT p.portfolio_id, p.portfolio_code, c.client_id, c.client_name\nFROM risk_metrics r\nJOIN portfolios p ON r.portfolio_id = p.portfolio_id\nJOIN clients c ON p.client_id = c.client_id\nWHERE r.is_alert = 1",
+  "generated_sql": "SELECT p.portfolio_id, p.portfolio_code, c.client_id, c.client_name \nFROM risk_metrics r \nJOIN portfolios p ON r.portfolio_id = p.portfolio_id \nJOIN clients c ON p.client_id = c.client_id \nWHERE r.is_alert = 1",
   "verdict": "rowcount",
   "reason": "行数一致(列选择差异)"
  },
@@ -155,9 +155,9 @@
   "difficulty": "simple",
   "question": "查下咱医院有多少个科室",
   "expected_sql": "SELECT COUNT(*) AS cnt FROM departments_wards",
-  "generated_sql": "SELECT COUNT(*) AS department_count FROM departments_wards",
-  "verdict": "result",
-  "reason": "结果一致"
+  "generated_sql": "SELECT COUNT(*) AS department_count FROM departments_wards WHERE type = '临床科室'",
+  "verdict": "rowcount",
+  "reason": "行数一致(列选择差异)"
  },
  {
   "id": "h02",
@@ -235,9 +235,9 @@
   "difficulty": "medium",
   "question": "统计各支付状态的账单数量",
   "expected_sql": "SELECT payment_status, COUNT(*) AS cnt FROM billing_transactions GROUP BY payment_status",
-  "generated_sql": "SELECT payment_status, COUNT(*) AS cnt FROM billing_transactions GROUP BY payment_status",
-  "verdict": "exact",
-  "reason": "SQL 完全匹配"
+  "generated_sql": "SELECT payment_status, COUNT(*) AS bill_count FROM billing_transactions GROUP BY payment_status",
+  "verdict": "result",
+  "reason": "结果一致"
  },
  {
   "id": "h10",

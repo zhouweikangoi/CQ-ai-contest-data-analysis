@@ -75,9 +75,6 @@ def s3_dry_run(sql: str, domain: str = "") -> Tuple[bool, str]:
     Returns: (通过?, 错误信息)
     """
     import sqlite3
-    from pathlib import Path
-    import sys
-    sys.path.insert(0, str(Path(__file__).parent.parent))
     from config import Config
 
     try:

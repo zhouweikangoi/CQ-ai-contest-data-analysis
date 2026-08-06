@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Bot, ChevronDown, ChevronUp, User } from "lucide-react";
 import type { Message } from "../types";
+import SqlCode from "./SqlCode";
 
 interface Props {
   messages: Message[];
@@ -51,7 +52,7 @@ function InlineSql({ sql }: { sql: string }) {
         SQL
         {show ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
       </span>
-      {show && <pre className="inline-sql-code">{sql}</pre>}
+      {show && <SqlCode sql={sql} className="inline-sql-code" showCopy={false} />}
     </div>
   );
 }

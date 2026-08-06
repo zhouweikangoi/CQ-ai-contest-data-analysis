@@ -158,12 +158,20 @@ export async function runModel(question: string, domain: string): Promise<ModelR
 export async function smartAsk(
   question: string,
   domain: string,
-  sessionId?: string
+  sessionId?: string,
+  token?: string,
+  conversationId?: number
 ): Promise<AskResponse> {
   const resp = await fetch(`${API_BASE}/ask`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ question, domain, session_id: sessionId }),
+    body: JSON.stringify({
+      question,
+      domain,
+      session_id: sessionId,
+      token,
+      conversation_id: conversationId,
+    }),
   });
 
   if (!resp.ok) {

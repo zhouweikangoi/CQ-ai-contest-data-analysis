@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Activity, Loader2, RefreshCw } from "lucide-react";
 import type { ModelResponse } from "../types";
 import { runModel } from "../api/chat";
+import SqlCode from "./SqlCode";
 
 interface Props {
   question: string;
@@ -122,7 +123,7 @@ export default function ModelDisplay({ question, domain, onError }: Props) {
           {result.sql && (
             <details className="report-sql-details">
               <summary>查看分析 SQL</summary>
-              <pre className="report-sql-code">{result.sql}</pre>
+              <SqlCode sql={result.sql} className="report-sql-code" />
             </details>
           )}
         </div>

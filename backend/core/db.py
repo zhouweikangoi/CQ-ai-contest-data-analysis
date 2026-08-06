@@ -4,10 +4,8 @@
 """
 import sqlite3
 from pathlib import Path
-import sys
 
 # 确保 backend 目录在 path 中
-sys.path.insert(0, str(Path(__file__).parent.parent))
 
 from config import Config
 

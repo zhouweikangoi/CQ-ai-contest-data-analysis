@@ -11,6 +11,7 @@ interface Props {
   token: string;
   currentDomain: string;
   activeId: number | null;
+  refreshKey?: number; // 变化时重新加载列表（如提问后自动建会话）
   onSelect: (conv: Conversation) => void;
   onNew: (conv: Conversation) => void;
   onDeleted: () => void;
@@ -18,7 +19,7 @@ interface Props {
 }
 
 export default function SessionList({
-  token, currentDomain, activeId, onSelect, onNew, onDeleted, onError,
+  token, currentDomain, activeId, refreshKey = 0, onSelect, onNew, onDeleted, onError,
 }: Props) {
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [loading, setLoading] = useState(false);
@@ -32,7 +33,7 @@ export default function SessionList({
   useEffect(() => {
     load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [token]);
+  }, [token, refreshKey]);
 
   const handleNew = async () => {
     setLoading(true);

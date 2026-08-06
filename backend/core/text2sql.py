@@ -7,9 +7,6 @@ import re
 import httpx
 from pathlib import Path
 from typing import Optional
-import sys
-
-sys.path.insert(0, str(Path(__file__).parent.parent))
 
 from config import config
 from core.db import get_table_schemas

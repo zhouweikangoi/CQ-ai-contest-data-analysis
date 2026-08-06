@@ -2,12 +2,9 @@
 数据上传接口 — POST /api/upload + GET /api/domains + POST /api/import-db
 """
 from pathlib import Path
-import sys
 
 from fastapi import APIRouter, File, Form, UploadFile
 from pydantic import BaseModel
-
-sys.path.insert(0, str(Path(__file__).parent.parent))
 
 from config import Config
 from core.importer import (

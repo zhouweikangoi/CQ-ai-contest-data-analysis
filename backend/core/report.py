@@ -8,10 +8,6 @@ Agent 化决策报告生成：问题拆解 → 多子查询编排 → 综合报�
 """
 import json
 import re
-import sys
-from pathlib import Path
-
-sys.path.insert(0, str(Path(__file__).parent.parent))
 
 from core.llm import call_deepseek
 from core.text2sql import generate_sql, fix_sql, build_table_context

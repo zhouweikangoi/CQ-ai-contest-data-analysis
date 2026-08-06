@@ -60,6 +60,9 @@
 cd backend
 pip install -r requirements.txt
 
+# （可选）以标准包方式安装 core/api，任意目录可直接 import
+# cd .. && pip install -e .
+
 # 前端
 cd frontend
 npm install
@@ -92,6 +95,18 @@ cd frontend && npx vite --host 0.0.0.0
 ```
 
 访问 http://127.0.0.1:5173
+
+## 🧪 测试
+
+```bash
+# 后端单元测试（71+ 用例：安全链/意图路由/图表推断/认证/持久化/错误翻译）
+cd backend && pip install -r requirements-dev.txt
+python -m pytest tests -q
+
+# 前端 E2E（Playwright，需后端运行 + DeepSeek Key，首次需 npx playwright install chromium）
+cd frontend
+npm run test:e2e
+```
 
 ## 📖 使用指南
 
