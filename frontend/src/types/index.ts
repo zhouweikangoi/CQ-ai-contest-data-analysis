@@ -112,6 +112,9 @@ export interface ModelResponse {
       strength: number;
     };
     smoothing_forecast: number[];
+    trend_direction?: string;
+    anomaly_count?: number;
+    seasonality_text?: string;
   };
   sql: string;
   columns: string[];

@@ -34,7 +34,9 @@ SYSTEM_PROMPT = """你是一个 SQL 专家。根据用户问题和提供的表�
 14. 金额单位注意：问题说"万"时用 10000 换算（如"1000万" → 10000000）
 15. 如果单张表就能满足查询需求，不要引入 JOIN；仅当问题明确需要多表字段（如"客户及其套餐名称"）时才 JOIN
 16. 注意区分中文近义词对应的字段：问题说"风险等级"→ risk_level，说"客户类型"→ client_type，说"产品类型"→ product_type，说"产品"→ product_id；严格按问题字面匹配字段的中文名，不要混淆
-17. 领域惯例："欠费用户"直接查 customers 表的 customer_status = '欠费'；"5G套餐"用 product_name LIKE '%5G%'；不要在客户状态问题上 JOIN 账单表"""
+17. 领域惯例："欠费用户"直接查 customers 表的 customer_status = '欠费'；"5G套餐"用 product_name LIKE '%5G%'；不要在客户状态问题上 JOIN 账单表
+18. 数据是静态历史快照，事件时间字段（通话时间/交易日期等）里没有当前系统时间的数据。问题含"本月/最近X天/今年"等相对时间词且针对历史事件时，不要用 date('now') 加过滤（会查不到数据），按全量统计；仅当字段是未来计划时间（如药品过期日、预约时间）时才可用 date('now')
+19. JOIN 条件只写主外键关联（如 s.product_id = p.product_id），除非问题明确要求，不要添加版本号、是否当前（is_current）等附加过滤条件，也不要据此去掉重复行"""
 
 # ── Few-shot 示例（比规则更有效：LLM 会模仿示例）──
 FEW_SHOT_EXAMPLES = """
@@ -61,6 +63,22 @@ SQL: SELECT msisdn, SUM(duration_seconds) AS total_duration FROM cdr_detail GROU
 # 示例6（占比/比率计算：用 CAST 做浮点除法，逐行计算）:
 问题: 统计各科室可用床位占比
 SQL: SELECT name, available_beds, total_beds, CAST(available_beds AS REAL) / total_beds AS avail_ratio FROM departments_wards WHERE total_beds > 0
+
+# 示例7（JOIN 只写主外键，不添加版本/是否当前等附加条件）:
+问题: 找出用户及其订购的套餐名称
+SQL: SELECT c.customer_name, p.product_name FROM customers c JOIN subscriptions s ON c.customer_id = s.customer_id JOIN products p ON s.product_id = p.product_id
+
+# 示例8（静态历史快照：事件时间上"本月/最近"不加 date('now') 过滤，按全量统计）:
+问题: 找出本月通话时长前10的用户
+SQL: SELECT msisdn, SUM(duration_seconds) AS total_duration FROM cdr_detail GROUP BY msisdn ORDER BY total_duration DESC LIMIT 10
+
+# 示例9（"月度账单"是表名属性；"每位客户的月度账单总额"= 按客户对账单金额求和，不要按月份分组）:
+问题: 统计每位客户的月度账单总额并排序
+SQL: SELECT customer_id, SUM(total_amount) AS total_amount FROM monthly_bills GROUP BY customer_id ORDER BY total_amount DESC
+
+# 示例10（"产品类型"在 products 表；按类型聚合需 JOIN 产品表再 GROUP BY 类型字段）:
+问题: 统计各产品类型的交易总金额
+SQL: SELECT p.product_type, SUM(t.transaction_amount) AS total_amount FROM transactions t JOIN products p ON t.product_id = p.product_id GROUP BY p.product_type
 """
 
 

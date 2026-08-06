@@ -20,6 +20,7 @@ from core.report import generate_report
 from core.modeling import analyze
 from core.table_qa import answer_question, match_question
 from core.session import add_turn, get_history
+from core.errors import friendly_error
 
 router = APIRouter()
 
@@ -81,7 +82,7 @@ async def ask(req: AskRequest):
             sql=result.get("sql", ""),
             columns=result.get("columns", []),
             rows=result.get("rows", []),
-            error=result.get("error"),
+            error=friendly_error(result.get("error")),
         )
 
     # ── 报告意图 ──
@@ -93,7 +94,7 @@ async def ask(req: AskRequest):
             sql=result.get("sql", ""),
             columns=result.get("columns", []),
             rows=result.get("rows", []),
-            error=result.get("error"),
+            error=friendly_error(result.get("error")),
         )
 
     # ── 默认：SQL 查询 ──
@@ -101,7 +102,7 @@ async def ask(req: AskRequest):
     if result["error"] or not result["sql"]:
         return AskResponse(
             intent="chat",
-            error=result.get("error") or "无法生成 SQL",
+            error=friendly_error(result.get("error") or "无法生成 SQL"),
         )
 
     sql = result["sql"]
@@ -120,7 +121,8 @@ async def ask(req: AskRequest):
         ok, err_msg = validate_sql(sql, domain=req.domain)
 
     if not ok:
-        return AskResponse(intent="chat", sql=sql, error=f"SQL 安全校验未通过: {err_msg}")
+        return AskResponse(intent="chat", sql=sql,
+                           error=friendly_error(f"SQL 安全校验未通过: {err_msg}"))
 
     try:
         query_result = execute_query(sql, domain=req.domain)
@@ -138,4 +140,5 @@ async def ask(req: AskRequest):
             chart=chart,
         )
     except Exception as e:
-        return AskResponse(intent="chat", sql=sql, error=f"查询执行失败: {str(e)}")
+        return AskResponse(intent="chat", sql=sql,
+                           error=friendly_error(f"查询执行失败: {str(e)}"))

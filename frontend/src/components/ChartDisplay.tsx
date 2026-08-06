@@ -1,5 +1,6 @@
+import { useRef } from "react";
 import ReactECharts from "echarts-for-react";
-import { BarChart3, LineChart, PieChart } from "lucide-react";
+import { BarChart3, Download, LineChart, PieChart } from "lucide-react";
 import type { ChartConfig } from "../types";
 
 interface Props {
@@ -8,16 +9,42 @@ interface Props {
 }
 
 export default function ChartDisplay({ chart, rows }: Props) {
+  const chartRef = useRef<ReactECharts>(null);
+
   if (!chart) return null;
 
   const option = buildEChartOption(chart, rows);
 
+  // 导出当前图表为 PNG 图片
+  const handleExport = () => {
+    const instance = chartRef.current?.getEchartsInstance();
+    if (!instance) return;
+    const url = instance.getDataURL({
+      type: "png",
+      pixelRatio: 2, // 2 倍分辨率，导出更清晰
+      backgroundColor: "#ffffff",
+    });
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `chart-${chart.type}-${Date.now()}.png`;
+    a.click();
+  };
+
+  const icon =
+    chart.type === "bar" ? <BarChart3 size={14} /> :
+    chart.type === "line" ? <LineChart size={14} /> : <PieChart size={14} />;
+  const title =
+    chart.type === "bar" ? "柱状图" : chart.type === "line" ? "折线图" : "饼图";
+
   return (
     <div className="chart-container">
       <div className="chart-title">
-        {chart.type === "bar" ? <BarChart3 size={14} /> : chart.type === "line" ? <LineChart size={14} /> : <PieChart size={14} />} {chart.type === "bar" ? "柱状图" : chart.type === "line" ? "折线图" : "饼图"}
+        {icon} {title}
+        <button className="chart-export-btn" onClick={handleExport} title="导出为 PNG 图片">
+          <Download size={13} /> 导出
+        </button>
       </div>
-      <ReactECharts option={option} style={{ height: 350 }} />
+      <ReactECharts ref={chartRef} option={option} style={{ height: 350 }} />
     </div>
   );
 }

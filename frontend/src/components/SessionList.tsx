@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { MessageSquare, Plus, Trash2 } from "lucide-react";
+import { MessageSquare, Plus, Search, Trash2 } from "lucide-react";
 import type { Conversation } from "../types";
 import {
   fetchConversations,
@@ -22,6 +22,7 @@ export default function SessionList({
 }: Props) {
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [loading, setLoading] = useState(false);
+  const [keyword, setKeyword] = useState("");
 
   const load = async () => {
     const list = await fetchConversations(token);
@@ -67,6 +68,12 @@ export default function SessionList({
     }
   };
 
+  // 本地搜索过滤（按标题匹配，支持中英文，忽略大小写）
+  const kw = keyword.trim().toLowerCase();
+  const filtered = kw
+    ? conversations.filter((c) => (c.title || "").toLowerCase().includes(kw))
+    : conversations;
+
   return (
     <div className="session-list">
       <div className="session-header">
@@ -76,18 +83,28 @@ export default function SessionList({
         </button>
       </div>
 
-      {conversations.length === 0 && (
+      <div className="session-search">
+        <Search size={13} className="session-search-icon" />
+        <input
+          className="session-search-input"
+          placeholder="搜索会话标题…"
+          value={keyword}
+          onChange={(e) => setKeyword(e.target.value)}
+        />
+      </div>
+
+      {filtered.length === 0 && (
         <div className="session-empty">
           <MessageSquare size={24} strokeWidth={1.5} style={{ marginBottom: 6, opacity: 0.5 }} />
           <br />
-          暂无历史会话
+          {kw ? "未找到匹配的会话" : "暂无历史会话"}
           <br />
-          开始提问后将自动保存
+          {kw ? "换个关键词试试" : "开始提问后将自动保存"}
         </div>
       )}
 
       <div className="session-items">
-        {conversations.map((c) => (
+        {filtered.map((c) => (
           <div
             key={c.id}
             className={`session-item ${activeId === c.id ? "active" : ""}`}

@@ -237,6 +237,24 @@ async def analyze(question: str, domain: str = "finance") -> dict:
         "smoothing_forecast": [round(v, 2) for v in smoothing],
     }
 
+    # 通俗化字段：普通用户直接可读的结论
+    slope = trend["slope"]
+    r2 = trend["r2"]
+    if abs(slope) < 1e-6 or r2 < 0.3:
+        trend_direction = "趋势不明显"
+    else:
+        trend_direction = "上升 ↗" if slope > 0 else "下降 ↘"
+    if seasonality["has_seasonality"]:
+        seasonality_text = (
+            f"存在明显周期性（每 {seasonality['period']} 期循环一次）"
+        )
+    else:
+        seasonality_text = "无明显周期性，走势相对平稳"
+
+    modeling["trend_direction"] = trend_direction
+    modeling["anomaly_count"] = len(anomalies)
+    modeling["seasonality_text"] = seasonality_text
+
     # Step 5: LLM 解读建模结果
     anomaly_text = "\n".join(
         f"  第 {a['index']} 个数据点: {a['value']} ({a['reason']})"

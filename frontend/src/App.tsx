@@ -486,16 +486,21 @@ function App() {
                     <div className="model-card">
                       <span className="model-label">异常点</span>
                       <span className="model-value">
-                        {Array.isArray(askResult.modeling.anomalies) ? askResult.modeling.anomalies.length : "-"}
+                        {askResult.modeling.anomaly_count != null
+                          ? (askResult.modeling.anomaly_count === 0 ? "无异常" : `${askResult.modeling.anomaly_count} 个`)
+                          : "-"}
                       </span>
                     </div>
                     <div className="model-card">
-                      <span className="model-label">趋势</span>
+                      <span className="model-label">整体趋势</span>
                       <span className="model-value">
-                        {askResult.modeling.trend ? (askResult.modeling.trend.slope > 0 ? "上升 ↗" : "下降 ↘") : "-"}
+                        {askResult.modeling.trend_direction || "-"}
                       </span>
                     </div>
                   </div>
+                  {askResult.modeling.seasonality_text && (
+                    <p className="report-p">🔄 {askResult.modeling.seasonality_text}</p>
+                  )}
                   {askResult.modeling.trend && askResult.modeling.trend.forecast.length > 0 && (
                     <p className="report-p">
                       🔮 未来预测：{askResult.modeling.trend.forecast.map((v) =>
