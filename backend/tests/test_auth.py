@@ -110,6 +110,26 @@ def test_conversation_limit(db):
     assert len(convs) == limit
 
 
+def test_list_conversations_pagination(db):
+    """会话列表分页（limit/offset）"""
+    user = auth.register_user("grant", "pw")
+    for i in range(5):
+        auth.create_conversation(user["id"], title=f"分页会话{i}")
+
+    page1 = auth.list_conversations(user["id"], limit=2, offset=0)
+    assert len(page1) == 2
+    page2 = auth.list_conversations(user["id"], limit=2, offset=2)
+    assert len(page2) == 2
+    page3 = auth.list_conversations(user["id"], limit=2, offset=4)
+    assert len(page3) == 1
+
+    # 无重叠、总数一致
+    ids = [c["id"] for c in page1 + page2 + page3]
+    assert len(set(ids)) == 5
+    # 按更新时间倒序（最新在前）
+    assert auth.list_conversations(user["id"], limit=1, offset=0)[0]["title"] == "分页会话4"
+
+
 def test_get_conversation_messages_absent(db):
     user = auth.register_user("grace", "pw")
     assert auth.get_conversation_messages(9999, user["id"]) is None

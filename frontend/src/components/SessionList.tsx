@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { MessageSquare, Plus, Search, Trash2 } from "lucide-react";
 import type { Conversation } from "../types";
 import {
@@ -6,6 +6,7 @@ import {
   createConversation,
   deleteConversation,
 } from "../api/conversations";
+import { toast } from "../lib/toast";
 
 interface Props {
   token: string;
@@ -18,22 +19,59 @@ interface Props {
   onError: (msg: string) => void;
 }
 
+const PAGE_SIZE = 20; // 每页会话数（滚动到底自动加载下一页）
+
 export default function SessionList({
   token, currentDomain, activeId, refreshKey = 0, onSelect, onNew, onDeleted, onError,
 }: Props) {
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [loading, setLoading] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [hasMore, setHasMore] = useState(true);
   const [keyword, setKeyword] = useState("");
+  const sentinelRef = useRef<HTMLDivElement>(null);
 
   const load = async () => {
-    const list = await fetchConversations(token);
+    const list = await fetchConversations(token, PAGE_SIZE, 0);
     setConversations(list);
+    setHasMore(list.length >= PAGE_SIZE);
+  };
+
+  const loadMore = async () => {
+    if (loadingMore || !hasMore) return;
+    setLoadingMore(true);
+    try {
+      const more = await fetchConversations(token, PAGE_SIZE, conversations.length);
+      setConversations((prev) => {
+        // 去重（删除/新增并发场景）
+        const known = new Set(prev.map((c) => c.id));
+        return [...prev, ...more.filter((c) => !known.has(c.id))];
+      });
+      setHasMore(more.length >= PAGE_SIZE);
+    } finally {
+      setLoadingMore(false);
+    }
   };
 
   useEffect(() => {
     load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [token, refreshKey]);
+
+  // 滚动到底自动加载下一页
+  useEffect(() => {
+    const el = sentinelRef.current;
+    if (!el || !hasMore) return;
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries[0].isIntersecting) loadMore();
+      },
+      { rootMargin: "120px" }
+    );
+    io.observe(el);
+    return () => io.disconnect();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hasMore, conversations.length]);
 
   const handleNew = async () => {
     setLoading(true);
@@ -55,6 +93,7 @@ export default function SessionList({
     if (ok) {
       await load();
       onDeleted();
+      toast("会话已删除");
     } else {
       onError("删除失败");
     }
@@ -130,6 +169,10 @@ export default function SessionList({
             </button>
           </div>
         ))}
+        {/* 底部哨兵：滚动到此处自动加载下一页 */}
+        <div ref={sentinelRef} className="session-sentinel">
+          {loadingMore && <span className="session-loading-more">加载更多…</span>}
+        </div>
       </div>
     </div>
   );

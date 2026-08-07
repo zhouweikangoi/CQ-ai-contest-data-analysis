@@ -53,4 +53,32 @@ test.describe("智能数据分析系统 E2E", () => {
     });
     await expect(page.locator(".tableqa-answer-text")).not.toHaveText("");
   });
+
+  test("暗色模式切换生效", async ({ page }) => {
+    await registerAndLogin(page);
+    const html = page.locator("html");
+    const initial = (await html.getAttribute("data-theme")) || "light";
+    const next = initial === "dark" ? "light" : "dark";
+    await page.locator(".theme-toggle-btn").click();
+    await expect(html).toHaveAttribute("data-theme", next);
+    // 切回并持久化到 localStorage
+    await page.locator(".theme-toggle-btn").click();
+    await expect(html).toHaveAttribute("data-theme", initial);
+    await expect(page.evaluate(() => localStorage.getItem("theme"))).resolves.toBe(initial);
+  });
+
+  test("会话新建、切换与删除", async ({ page }) => {
+    await registerAndLogin(page);
+    // 新建两个会话（按更新时间倒序：最新的在最上）
+    await page.locator(".session-new-btn").click();
+    await expect(page.locator(".session-item")).toHaveCount(1);
+    await page.locator(".session-new-btn").click();
+    await expect(page.locator(".session-item")).toHaveCount(2);
+    // 点击第 2 个（先创建的）→ active 态切换
+    await page.locator(".session-item").nth(1).click();
+    await expect(page.locator(".session-item").nth(1)).toHaveClass(/active/);
+    // 删除第 2 个 → 列表剩 1 项
+    await page.locator(".session-item").nth(1).locator(".session-item-del").click();
+    await expect(page.locator(".session-item")).toHaveCount(1);
+  });
 });

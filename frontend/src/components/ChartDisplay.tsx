@@ -2,6 +2,7 @@ import { useRef } from "react";
 import ReactECharts from "echarts-for-react";
 import { BarChart3, Download, LineChart, PieChart } from "lucide-react";
 import type { ChartConfig } from "../types";
+import echarts from "../lib/echarts";
 
 interface Props {
   chart: ChartConfig | null;
@@ -44,7 +45,7 @@ export default function ChartDisplay({ chart, rows }: Props) {
           <Download size={13} /> 导出
         </button>
       </div>
-      <ReactECharts ref={chartRef} option={option} style={{ height: 350 }} />
+      <ReactECharts ref={chartRef} echarts={echarts} option={option} style={{ height: 350 }} />
     </div>
   );
 }

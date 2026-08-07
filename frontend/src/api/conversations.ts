@@ -2,8 +2,14 @@ import type { Conversation, HistoryMessage } from "../types";
 
 const API_BASE = "/api";
 
-export async function fetchConversations(token: string): Promise<Conversation[]> {
-  const resp = await fetch(`${API_BASE}/conversations?token=${encodeURIComponent(token)}`);
+export async function fetchConversations(
+  token: string,
+  limit = 50,
+  offset = 0
+): Promise<Conversation[]> {
+  const resp = await fetch(
+    `${API_BASE}/conversations?token=${encodeURIComponent(token)}&limit=${limit}&offset=${offset}`
+  );
   if (!resp.ok) return [];
   return resp.json();
 }

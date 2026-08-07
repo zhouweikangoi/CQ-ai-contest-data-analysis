@@ -40,3 +40,6 @@ fix_doc.py
 # Playwright 产物
 frontend/test-results/
 frontend/playwright-report/
+
+# 评审报告（本地资料，不提交）
+product-review*/

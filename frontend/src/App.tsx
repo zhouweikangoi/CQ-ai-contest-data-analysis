@@ -1,14 +1,18 @@
-import { useState, useCallback, useEffect } from "react";
-import { BarChart3, Database, Table2, Upload, LogOut, FileText, Moon, Sun } from "lucide-react";
+import { useState, useCallback, useEffect, lazy, Suspense } from "react";
+import { BarChart3, Database, Table2, Upload, LogOut, FileText, Moon, Sun, Download, Printer } from "lucide-react";
 import type { Message, DomainInfo, User, Conversation, HistoryMessage } from "./types";
 import { fetchDomains, smartAsk } from "./api/chat";
 import { getToken, getStoredUser, clearAuth, logout as apiLogout } from "./api/auth";
 import { fetchConversationMessages } from "./api/conversations";
+import { downloadMarkdown } from "./lib/exportMarkdown";
+import { toast } from "./lib/toast";
 import ChatInput from "./components/ChatInput";
 import ChatHistory from "./components/ChatHistory";
+import Toast from "./components/Toast";
 import SqlDisplay from "./components/SqlDisplay";
 import ResultTable from "./components/ResultTable";
-import ChartDisplay from "./components/ChartDisplay";
+// 图表组件懒加载（ECharts ~500KB 仅在出现图表时按需加载）
+const ChartDisplay = lazy(() => import("./components/ChartDisplay"));
 import UploadPanel from "./components/UploadPanel";
 import TableQaPanel from "./components/TableQaPanel";
 import ReportDisplay from "./components/ReportDisplay";
@@ -298,6 +302,7 @@ function App() {
 
   return (
     <div className="app">
+      <Toast />
       {!entered && (
         <LoginPanel onLogin={handleLogin} onGuest={handleGuest} />
       )}
@@ -395,6 +400,27 @@ function App() {
           <>
             <div className="chat-section">
               {sessionError && <div className="upload-error">❌ {sessionError}</div>}
+              <div className="chat-toolbar">
+                <button
+                  className="toolbar-btn"
+                  disabled={messages.length === 0}
+                  onClick={() => {
+                    downloadMarkdown(messages);
+                    toast("对话已导出为 Markdown");
+                  }}
+                  title="导出对话为 Markdown 文件"
+                >
+                  <Download size={13} /> 导出
+                </button>
+                <button
+                  className="toolbar-btn"
+                  disabled={messages.length === 0}
+                  onClick={() => window.print()}
+                  title="打印 / 另存为 PDF"
+                >
+                  <Printer size={13} /> 打印
+                </button>
+              </div>
               <ChatHistory messages={messages} />
               {examples.length > 0 && (
                 <div className="examples-bar">
@@ -412,7 +438,7 @@ function App() {
                   </span>
                 </div>
               )}
-              <ChatInput onSend={handleSend} loading={loading} />
+              <ChatInput onSend={handleSend} loading={loading} domain={domain} />
             </div>
 
             <div className="result-section">
@@ -557,7 +583,9 @@ function App() {
                     onError={setModelError}
                   />
                   <SqlDisplay sql={latestResult.sql} />
-                  <ChartDisplay chart={latestResult.chart} rows={latestResult.rows} />
+                  <Suspense fallback={<div className="chart-loading">图表加载中…</div>}>
+                    <ChartDisplay chart={latestResult.chart} rows={latestResult.rows} />
+                  </Suspense>
                   <ResultTable columns={latestResult.columns} rows={latestResult.rows} />
                 </>
               )}

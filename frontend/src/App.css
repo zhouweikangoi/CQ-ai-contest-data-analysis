@@ -982,3 +982,87 @@ button { font-family: inherit; }
 [data-theme="dark"] .login-tab.active {
   background: var(--gradient); color: #fff;
 }
+.chart-loading { padding: 24px; text-align: center; color: var(--text-3); font-size: 13px; background: var(--surface); border-radius: var(--radius-md); border: 1px solid var(--border); }
+
+/* 会话列表加载更多 */
+.session-sentinel { height: 8px; }
+.session-loading-more {
+  display: block; text-align: center; font-size: 11px;
+  color: var(--text-3); padding: 4px 0;
+}
+
+/* ── Toast ── */
+.toast {
+  position: fixed; bottom: 28px; left: 50%;
+  transform: translateX(-50%) translateY(16px);
+  background: var(--gradient); color: #fff;
+  padding: 9px 18px; border-radius: 10px; font-size: 13px;
+  box-shadow: 0 6px 20px rgba(79, 70, 229, 0.35);
+  opacity: 0; pointer-events: none; z-index: 999;
+  transition: opacity 0.25s ease, transform 0.25s ease;
+}
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+/* ── 对话工具条（导出/打印） ── */
+.chat-toolbar {
+  display: flex; gap: 6px; padding: 8px 20px 0;
+}
+.toolbar-btn {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 4px 10px; font-size: 12px;
+  background: var(--surface); color: var(--text-2);
+  border: 1px solid var(--border); border-radius: 7px;
+  cursor: pointer; transition: all 0.15s;
+}
+.toolbar-btn:hover:not(:disabled) {
+  color: var(--brand-600); border-color: var(--brand-500);
+  background: var(--brand-50);
+}
+.toolbar-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+/* ── 打印样式（打印/另存为 PDF） ── */
+@media print {
+  .app-header, .session-sidebar, .result-section, .chat-input, .examples-bar,
+  .chat-toolbar, .mode-toggle, .domain-select, .upload-btn-header, .theme-toggle-btn {
+    display: none !important;
+  }
+  body { background: #fff !important; }
+  .app { height: auto !important; overflow: visible !important; }
+  .app-main { display: block !important; overflow: visible !important; }
+  .chat-section { display: block !important; }
+  .chat-history { overflow: visible !important; padding: 0 !important; }
+  .message { break-inside: avoid; }
+  .sql-code {
+    background: #f8fafc !important; color: #0f172a !important;
+    border: 1px solid #e2e8f0;
+  }
+  .sql-keyword { color: #1d4ed8 !important; }
+  .sql-string { color: #047857 !important; }
+  .sql-number { color: #b91c1c !important; }
+  .sql-comment { color: #64748b !important; }
+}
+
+/* ── SQL 补全下拉 ── */
+.chat-input-wrap { position: relative; flex: 1; display: flex; min-width: 0; }
+.chat-input-wrap .input-field { flex: 1; }
+.suggest-list {
+  position: absolute; bottom: calc(100% + 6px); left: 0; right: 0;
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 10px; box-shadow: var(--shadow-lg); max-height: 240px;
+  overflow-y: auto; list-style: none; z-index: 50; padding: 4px;
+}
+.suggest-list li {
+  display: flex; align-items: center; gap: 8px;
+  padding: 6px 10px; border-radius: 7px; cursor: pointer; font-size: 12.5px;
+}
+.suggest-list li:hover { background: var(--brand-50); }
+.suggest-kind {
+  flex-shrink: 0; font-size: 10px; padding: 1px 5px; border-radius: 4px;
+  background: var(--brand-50); color: var(--brand-600);
+}
+.suggest-name {
+  font-family: "Cascadia Code", Consolas, "JetBrains Mono", monospace;
+  color: var(--text-1); font-weight: 600;
+}
+.suggest-cn { color: var(--text-2); }
+.suggest-table { margin-left: auto; font-size: 11px; color: var(--text-3); max-width: 30%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

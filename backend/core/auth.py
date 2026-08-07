@@ -266,16 +266,17 @@ def save_message(conversation_id: int, role: str, question: str = "", sql: str =
         conn.close()
 
 
-def list_conversations(user_id: int) -> list[dict]:
-    """用户会话列表（按更新时间倒序）"""
+def list_conversations(user_id: int, limit: int = 50, offset: int = 0) -> list[dict]:
+    """用户会话列表（按更新时间倒序，支持分页）"""
     conn = _get_conn()
     try:
         rows = conn.execute(
             """SELECT c.id, c.title, c.domain, c.created_at, c.updated_at,
                       (SELECT COUNT(*) FROM messages m WHERE m.conversation_id = c.id) AS message_count
                FROM conversations c WHERE c.user_id = ?
-               ORDER BY c.updated_at DESC""",
-            (user_id,),
+               ORDER BY c.updated_at DESC
+               LIMIT ? OFFSET ?""",
+            (user_id, limit, offset),
         ).fetchall()
         return [dict(r) for r in rows]
     finally:

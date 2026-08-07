@@ -1,8 +1,11 @@
 """
 FastAPI 应用入口
 """
+import time
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from starlette.middleware.base import BaseHTTPMiddleware
 from api.chat import router as chat_router
 from api.upload import router as upload_router
 from api.table_qa import router as table_qa_router
@@ -11,12 +14,25 @@ from api.modeling import router as modeling_router
 from api.ask import router as ask_router
 from api.auth import router as auth_router
 from api.conversations import router as conversations_router
+from core.metrics import record_request, get_metrics
 
 app = FastAPI(
     title="智能数据分析系统",
     description="赛题一：自然语言 → SQL → 查询 → 可视化",
     version="0.1.0",
 )
+
+
+class MetricsMiddleware(BaseHTTPMiddleware):
+    """请求耗时统计（慢查询 >5s 打日志，供 /api/metrics 查询）"""
+
+    async def dispatch(self, request, call_next):
+        start = time.perf_counter()
+        response = await call_next(request)
+        duration = time.perf_counter() - start
+        record_request(request.method, request.url.path, duration, response.status_code)
+        return response
+
 
 # CORS — 允许前端跨域访问
 app.add_middleware(
@@ -26,6 +42,7 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+app.add_middleware(MetricsMiddleware)
 
 # 注册路由
 app.include_router(chat_router, prefix="/api")
@@ -42,6 +59,12 @@ app.include_router(conversations_router, prefix="/api")
 async def health_check():
     """健康检查"""
     return {"status": "ok", "service": "智能数据分析系统"}
+
+
+@app.get("/api/metrics")
+async def api_metrics():
+    """性能监控：请求总数、p50/p95 耗时、慢请求列表、各端点统计"""
+    return get_metrics()
 
 
 if __name__ == "__main__":

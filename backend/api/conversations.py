@@ -37,12 +37,14 @@ def _require_user(token: str) -> dict | None:
 
 
 @router.get("", response_model=list[ConversationResponse])
-async def list_conversations(token: str = ""):
-    """用户会话列表（按更新时间倒序）"""
+async def list_conversations(token: str = "", limit: int = 50, offset: int = 0):
+    """用户会话列表（按更新时间倒序，分页：limit/offset）"""
     user = _require_user(token)
     if not user:
         return []
-    convs = auth_core.list_conversations(user["id"])
+    limit = max(1, min(limit, 100))
+    offset = max(0, offset)
+    convs = auth_core.list_conversations(user["id"], limit=limit, offset=offset)
     return [ConversationResponse(**{**c, "error": None}) for c in convs]
 
 

@@ -158,6 +158,37 @@ async def list_domains():
     return domains
 
 
+# ─── GET /api/domains/{domain}/schema ─────────────────────────
+@router.get("/domains/{domain}/schema")
+async def get_domain_schema(domain: str):
+    """返回域的表结构（表名 + 字段英文名/中文名/注释），供前端输入补全使用"""
+    from core.db import get_table_schemas
+    from core.text2sql import _load_schema_cn
+
+    try:
+        schemas = get_table_schemas(domain)
+    except Exception as e:
+        return {"domain": domain, "tables": [], "error": str(e)}
+    cn_meta = _load_schema_cn().get(domain, {})
+
+    tables = []
+    for s in schemas:
+        meta = cn_meta.get(s["table_name"], {})
+        tables.append({
+            "name": s["table_name"],
+            "cn": meta.get("table_cn", ""),
+            "columns": [
+                {
+                    "name": c["name"],
+                    "cn": meta.get("columns", {}).get(c["name"], {}).get("cn", ""),
+                    "comment": meta.get("columns", {}).get(c["name"], {}).get("comment", ""),
+                }
+                for c in s["columns"]
+            ],
+        })
+    return {"domain": domain, "tables": tables}
+
+
 # ─── POST /api/import-db ──────────────────────────────────────
 
 

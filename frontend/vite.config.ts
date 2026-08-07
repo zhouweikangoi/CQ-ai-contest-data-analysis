@@ -13,4 +13,7 @@ export default defineConfig({
       },
     },
   },
+  build: {
+    chunkSizeWarningLimit: 1200, // 图表 chunk（echarts 按需）独立加载，主 bundle 已瘦身
+  },
 })

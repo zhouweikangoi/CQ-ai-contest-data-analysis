@@ -55,7 +55,7 @@
   "difficulty": "medium",
   "question": "显示每个客户经理管理的客户数量",
   "expected_sql": "SELECT manager_id, COUNT(*) AS client_count FROM clients GROUP BY manager_id",
-  "generated_sql": "SELECT m.manager_id, m.manager_name, COUNT(c.client_id) AS client_count FROM managers m LEFT JOIN clients c ON m.manager_id = c.manager_id GROUP BY m.manager_id, m.manager_name",
+  "generated_sql": "SELECT m.manager_id, m.manager_name, COUNT(c.client_id) AS client_count\nFROM managers m\nLEFT JOIN clients c ON m.manager_id = c.manager_id\nGROUP BY m.manager_id, m.manager_name",
   "verdict": "rowcount",
   "reason": "行数一致(列选择差异)"
  },
@@ -95,7 +95,7 @@
   "difficulty": "hard",
   "question": "查询每个客户的总持仓市值",
   "expected_sql": "SELECT c.client_id, c.client_name, SUM(h.market_value) AS total_mv FROM clients c JOIN portfolios p ON c.client_id = p.client_id JOIN holdings h ON p.portfolio_id = h.portfolio_id GROUP BY c.client_id, c.client_name",
-  "generated_sql": "SELECT c.client_id, c.client_name, SUM(h.market_value) AS total_market_value\nFROM clients c\nJOIN portfolios p ON c.client_id = p.client_id\nJOIN holdings h ON p.portfolio_id = h.portfolio_id\nGROUP BY c.client_id, c.client_name",
+  "generated_sql": "SELECT c.client_id, c.client_name, SUM(h.market_value) AS total_market_value FROM clients c JOIN portfolios p ON c.client_id = p.client_id JOIN holdings h ON p.portfolio_id = h.portfolio_id GROUP BY c.client_id, c.client_name",
   "verdict": "result",
   "reason": "结果一致"
  },
@@ -175,9 +175,9 @@
   "difficulty": "simple",
   "question": "统计各科室的就诊人数",
   "expected_sql": "SELECT department_id, COUNT(*) AS cnt FROM medical_encounters GROUP BY department_id",
-  "generated_sql": "SELECT department_id, COUNT(*) AS cnt FROM medical_encounters GROUP BY department_id",
-  "verdict": "exact",
-  "reason": "SQL 完全匹配"
+  "generated_sql": "SELECT department_id, COUNT(*) AS visit_count FROM medical_encounters GROUP BY department_id",
+  "verdict": "result",
+  "reason": "结果一致"
  },
  {
   "id": "h04",
@@ -235,9 +235,9 @@
   "difficulty": "medium",
   "question": "统计各支付状态的账单数量",
   "expected_sql": "SELECT payment_status, COUNT(*) AS cnt FROM billing_transactions GROUP BY payment_status",
-  "generated_sql": "SELECT payment_status, COUNT(*) AS bill_count FROM billing_transactions GROUP BY payment_status",
-  "verdict": "result",
-  "reason": "结果一致"
+  "generated_sql": "SELECT payment_status, COUNT(*) AS cnt FROM billing_transactions GROUP BY payment_status",
+  "verdict": "exact",
+  "reason": "SQL 完全匹配"
  },
  {
   "id": "h10",
@@ -425,7 +425,7 @@
   "difficulty": "hard",
   "question": "找出高价值客户（忠诚度超过12个月且消费总额前100）",
   "expected_sql": "SELECT customer_id, customer_name, total_spend FROM customers WHERE loyalty_months > 12 ORDER BY total_spend DESC LIMIT 100",
-  "generated_sql": "SELECT customer_id, customer_name, total_spend, loyalty_months FROM customers WHERE loyalty_months > 12 ORDER BY total_spend DESC LIMIT 100",
+  "generated_sql": "SELECT customer_id, customer_name, total_spend, loyalty_months \nFROM customers \nWHERE loyalty_months > 12 \nORDER BY total_spend DESC \nLIMIT 100",
   "verdict": "rowcount",
   "reason": "行数一致(列选择差异)"
  },

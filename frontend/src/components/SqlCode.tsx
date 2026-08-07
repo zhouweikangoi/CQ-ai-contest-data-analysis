@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { Check, Copy } from "lucide-react";
+import { toast } from "../lib/toast";
 
 interface Props {
   sql: string;
@@ -53,6 +54,7 @@ export default function SqlCode({ sql, showCopy = true, className }: Props) {
     try {
       await navigator.clipboard.writeText(sql);
       setCopied(true);
+      toast("SQL 已复制");
       setTimeout(() => setCopied(false), 2000);
     } catch {
       // 剪贴板不可用时静默失败
