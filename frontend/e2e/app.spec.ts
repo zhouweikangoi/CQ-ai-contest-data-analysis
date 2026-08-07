@@ -81,4 +81,14 @@ test.describe("智能数据分析系统 E2E", () => {
     await page.locator(".session-item").nth(1).locator(".session-item-del").click();
     await expect(page.locator(".session-item")).toHaveCount(1);
   });
+
+  test("性能监控面板展示概览与趋势", async ({ page }) => {
+    await registerAndLogin(page);
+    await page.getByRole("button", { name: "性能监控" }).click();
+    await expect(page.locator(".metrics-title")).toHaveText(/性能监控/);
+    // 概览卡（请求总数等 5 项）
+    await expect(page.locator(".metrics-card")).toHaveCount(5);
+    // 趋势图区域出现（有历史数据时渲染 ECharts）
+    await expect(page.locator(".chart-title").first()).toBeVisible();
+  });
 });

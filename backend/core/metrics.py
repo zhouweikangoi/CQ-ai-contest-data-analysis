@@ -1,17 +1,21 @@
 """
-API 性能监控：请求耗时统计 + 慢查询日志
+API 性能监控：请求耗时统计 + 慢查询日志 + SQLite 持久化
 
-内存实现（重启清零）：保留最近 200 条请求、各端点计数、慢请求列表。
+- 内存：最近 200 条记录（快速统计） + 慢请求列表
+- 持久化：metrics.db（WAL）保留最近 7 天请求明细，重启不丢失
+- 聚合：/api/metrics 返回最近 60 分钟按分钟聚合的趋势（供前端图表）
 """
 import logging
+import sqlite3
 import time
-from collections import deque
+from collections import defaultdict, deque
 from threading import Lock
 
 logger = logging.getLogger("metrics")
 
 MAX_RECORDS = 200
 SLOW_THRESHOLD_SECONDS = 5.0
+RETENTION_DAYS = 7
 
 _lock = Lock()
 _records: deque = deque(maxlen=MAX_RECORDS)  # {"method","path","duration","status","ts"}
@@ -19,15 +23,38 @@ _slow: deque = deque(maxlen=20)              # 慢请求（> SLOW_THRESHOLD_SECO
 _endpoint_counts: dict[str, dict] = {}       # {path: {"count","total_seconds","slow"}}
 
 
+def _db_path() -> str:
+    from config import Config
+    return Config.METRICS_DB_PATH
+
+
+def _get_conn() -> sqlite3.Connection:
+    conn = sqlite3.connect(_db_path(), timeout=5)
+    conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA journal_mode=WAL")
+    conn.execute(
+        """CREATE TABLE IF NOT EXISTS request_logs (
+               ts TEXT NOT NULL,
+               method TEXT NOT NULL,
+               path TEXT NOT NULL,
+               duration_ms REAL NOT NULL,
+               status INTEGER NOT NULL
+           )"""
+    )
+    conn.execute("CREATE INDEX IF NOT EXISTS idx_logs_ts ON request_logs(ts)")
+    return conn
+
+
 def record_request(method: str, path: str, duration: float, status: int) -> None:
-    """记录一次请求（线程安全）"""
+    """记录一次请求（内存 + SQLite 落库，线程安全）"""
+    ts = time.strftime("%Y-%m-%d %H:%M:%S")
     with _lock:
         rec = {
             "method": method,
             "path": path,
             "duration": round(duration, 3),
             "status": status,
-            "ts": time.strftime("%H:%M:%S"),
+            "ts": ts,
         }
         _records.append(rec)
         ep = _endpoint_counts.setdefault(path, {"count": 0, "total_seconds": 0.0, "slow": 0})
@@ -37,19 +64,72 @@ def record_request(method: str, path: str, duration: float, status: int) -> None
             ep["slow"] += 1
             _slow.append(rec)
             logger.warning("慢请求: %s %s 耗时 %.2fs 状态 %s", method, path, duration, status)
+    # 落库（锁外执行，避免阻塞统计；本地 SQLite 毫秒级）
+    try:
+        conn = _get_conn()
+        try:
+            conn.execute(
+                "INSERT INTO request_logs (ts, method, path, duration_ms, status) VALUES (?, ?, ?, ?, ?)",
+                (ts, method, path, duration * 1000, status),
+            )
+            # 顺带清理 7 天前的明细（保留历史趋势）
+            conn.execute(
+                "DELETE FROM request_logs WHERE ts < datetime('now', ?)",
+                (f"-{RETENTION_DAYS} days",),
+            )
+            conn.commit()
+        finally:
+            conn.close()
+    except Exception as e:  # 监控失败不影响业务
+        logger.warning("metrics 落库失败: %s", e)
+
+
+def _percentile(sorted_vals: list[float], p: float) -> float:
+    n = len(sorted_vals)
+    if n == 0:
+        return 0.0
+    return sorted_vals[min(n - 1, int(n * p))]
+
+
+def _history_from_db(minutes: int = 60) -> list[dict]:
+    """最近 N 分钟趋势：按分钟聚合请求数 + avg/p50/p95/max 耗时"""
+    try:
+        conn = _get_conn()
+        try:
+            rows = conn.execute(
+                """SELECT ts, duration_ms FROM request_logs
+                   WHERE ts >= datetime('now', ?) ORDER BY ts ASC""",
+                (f"-{minutes} minutes",),
+            ).fetchall()
+        finally:
+            conn.close()
+    except Exception as e:
+        logger.warning("metrics 聚合失败: %s", e)
+        return []
+
+    # 按分钟分组（ts 前 16 位 "YYYY-MM-DD HH:MM"）
+    groups: dict[str, list[float]] = defaultdict(list)
+    for r in rows:
+        groups[r["ts"][:16]].append(r["duration_ms"])
+
+    history = []
+    for minute in sorted(groups):
+        vals = sorted(groups[minute])
+        history.append({
+            "minute": minute[5:],  # "MM-DD HH:MM"
+            "requests": len(vals),
+            "avg_ms": round(sum(vals) / len(vals), 1),
+            "p50_ms": round(_percentile(vals, 0.5), 1),
+            "p95_ms": round(_percentile(vals, 0.95), 1),
+            "max_ms": round(vals[-1], 1),
+        })
+    return history
 
 
 def get_metrics() -> dict:
-    """汇总监控数据（p50/p95 耗时、慢请求、各端点统计）"""
+    """汇总监控数据（p50/p95 耗时、慢请求、端点统计、历史趋势）"""
     with _lock:
         durations = sorted(r["duration"] for r in _records)
-        n = len(durations)
-
-        def percentile(p: float) -> float:
-            if n == 0:
-                return 0.0
-            return durations[min(n - 1, int(n * p))]
-
         endpoints = [
             {
                 "path": p,
@@ -59,11 +139,14 @@ def get_metrics() -> dict:
             }
             for p, v in sorted(_endpoint_counts.items(), key=lambda kv: -kv[1]["count"])
         ]
-        return {
-            "total_requests": n,
-            "p50_ms": round(percentile(0.5) * 1000, 1),
-            "p95_ms": round(percentile(0.95) * 1000, 1),
-            "max_ms": round(durations[-1] * 1000, 1) if n else 0,
+        summary = {
+            "total_requests": len(durations),
+            "p50_ms": round(_percentile(durations, 0.5) * 1000, 1),
+            "p95_ms": round(_percentile(durations, 0.95) * 1000, 1),
+            "max_ms": round(durations[-1] * 1000, 1) if durations else 0,
             "slow_requests": list(_slow)[-10:],
             "endpoints": endpoints,
         }
+    # 历史趋势从 SQLite 聚合（锁外）
+    summary["history"] = _history_from_db()
+    return summary

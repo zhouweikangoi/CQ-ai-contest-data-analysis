@@ -174,14 +174,22 @@ async def get_domain_schema(domain: str):
     tables = []
     for s in schemas:
         meta = cn_meta.get(s["table_name"], {})
+        sample_rows = s.get("sample_rows") or []
         tables.append({
             "name": s["table_name"],
             "cn": meta.get("table_cn", ""),
+            "row_count": s.get("row_count", 0),
             "columns": [
                 {
                     "name": c["name"],
                     "cn": meta.get("columns", {}).get(c["name"], {}).get("cn", ""),
                     "comment": meta.get("columns", {}).get(c["name"], {}).get("comment", ""),
+                    # 示例值：sample_rows 中该列的第一个非空值（帮助理解字段含义）
+                    "sample": next(
+                        (str(row[c["name"]]) for row in sample_rows
+                         if row.get(c["name"]) not in (None, "")),
+                        "",
+                    ),
                 }
                 for c in s["columns"]
             ],

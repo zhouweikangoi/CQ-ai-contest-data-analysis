@@ -1,18 +1,20 @@
 import { useState, useCallback, useEffect, lazy, Suspense } from "react";
-import { BarChart3, Database, Table2, Upload, LogOut, FileText, Moon, Sun, Download, Printer } from "lucide-react";
+import { BarChart3, Database, Table2, Upload, LogOut, FileText, Moon, Sun, Download, Printer, Gauge, ChevronDown, FileCode2 } from "lucide-react";
 import type { Message, DomainInfo, User, Conversation, HistoryMessage } from "./types";
 import { fetchDomains, smartAsk } from "./api/chat";
 import { getToken, getStoredUser, clearAuth, logout as apiLogout } from "./api/auth";
 import { fetchConversationMessages } from "./api/conversations";
-import { downloadMarkdown } from "./lib/exportMarkdown";
+import { downloadMarkdown, downloadHtml, downloadDocx } from "./lib/exportMarkdown";
 import { toast } from "./lib/toast";
 import ChatInput from "./components/ChatInput";
 import ChatHistory from "./components/ChatHistory";
 import Toast from "./components/Toast";
 import SqlDisplay from "./components/SqlDisplay";
 import ResultTable from "./components/ResultTable";
-// 图表组件懒加载（ECharts ~500KB 仅在出现图表时按需加载）
+// 图表组件懒加载（ECharts ~1MB 仅在出现图表时按需加载）
 const ChartDisplay = lazy(() => import("./components/ChartDisplay"));
+// 性能监控面板懒加载（与图表共享 ECharts chunk）
+const MetricsPanel = lazy(() => import("./components/MetricsPanel"));
 import UploadPanel from "./components/UploadPanel";
 import TableQaPanel from "./components/TableQaPanel";
 import ReportDisplay from "./components/ReportDisplay";
@@ -56,7 +58,7 @@ function newSessionId(): string {
 }
 
 function App() {
-  const [mode, setMode] = useState<"sql" | "table">("sql");
+  const [mode, setMode] = useState<"sql" | "table" | "metrics">("sql");
   // 主题：localStorage 优先，其次跟随系统偏好
   const [theme, setTheme] = useState<"light" | "dark">(() => {
     const saved = localStorage.getItem("theme");
@@ -87,6 +89,8 @@ function App() {
   const [sessionId, setSessionId] = useState(newSessionId());
   // 会话列表刷新信号（首次提问自动建会话后触发重载）
   const [sessionVersion, setSessionVersion] = useState(0);
+  // 导出菜单开关
+  const [exportOpen, setExportOpen] = useState(false);
   const [latestResult, setLatestResult] = useState<{
     sql: string;
     columns: string[];
@@ -117,6 +121,8 @@ function App() {
   }, []);
 
   const handleSend = useCallback(async (question: string) => {
+    // 预加载图表 chunk（hover 已触发过，这里兜底保证图表出现零延迟）
+    void import("./components/ChartDisplay");
     const userMsg: Message = {
       id: `msg-${++msgId}`,
       role: "user",
@@ -340,6 +346,12 @@ function App() {
           >
             <Table2 size={14} /> 表格题库
           </button>
+          <button
+            className={`mode-btn ${mode === "metrics" ? "active" : ""}`}
+            onClick={() => setMode("metrics")}
+          >
+            <Gauge size={14} /> 性能监控
+          </button>
         </div>
         {mode === "sql" && (
           <>
@@ -401,17 +413,46 @@ function App() {
             <div className="chat-section">
               {sessionError && <div className="upload-error">❌ {sessionError}</div>}
               <div className="chat-toolbar">
-                <button
-                  className="toolbar-btn"
-                  disabled={messages.length === 0}
-                  onClick={() => {
-                    downloadMarkdown(messages);
-                    toast("对话已导出为 Markdown");
-                  }}
-                  title="导出对话为 Markdown 文件"
-                >
-                  <Download size={13} /> 导出
-                </button>
+                <div className="toolbar-dropdown">
+                  <button
+                    className="toolbar-btn"
+                    disabled={messages.length === 0}
+                    onClick={() => setExportOpen(!exportOpen)}
+                    title="导出对话"
+                  >
+                    <Download size={13} /> 导出 <ChevronDown size={12} />
+                  </button>
+                  {exportOpen && (
+                    <ul className="toolbar-menu">
+                      <li
+                        onClick={() => {
+                          downloadMarkdown(messages);
+                          setExportOpen(false);
+                          toast("已导出 Markdown");
+                        }}
+                      >
+                        <FileText size={13} /> Markdown（.md）
+                      </li>
+                      <li
+                        onClick={() => {
+                          downloadHtml(messages);
+                          setExportOpen(false);
+                          toast("已导出 HTML（可用 Word 打开）");
+                        }}
+                      >
+                        <FileCode2 size={13} /> HTML 文档
+                      </li>
+                      <li
+                        onClick={() => {
+                          void downloadDocx(messages).then(() => toast("已导出 Word 文档"));
+                          setExportOpen(false);
+                        }}
+                      >
+                        <FileText size={13} /> Word 文档（.docx）
+                      </li>
+                    </ul>
+                  )}
+                </div>
                 <button
                   className="toolbar-btn"
                   disabled={messages.length === 0}
@@ -594,11 +635,15 @@ function App() {
               )}
             </div>
           </>
-        ) : (
+        ) : mode === "table" ? (
           <div className="tableqa-section">
             {qaError && <div className="upload-error">❌ {qaError}</div>}
             <TableQaPanel onError={setQaError} />
           </div>
+        ) : (
+          <Suspense fallback={<div className="empty-result">监控面板加载中…</div>}>
+            <MetricsPanel />
+          </Suspense>
         )}
       </main>
 

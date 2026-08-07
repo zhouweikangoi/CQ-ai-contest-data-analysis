@@ -1066,3 +1066,53 @@ button { font-family: inherit; }
 }
 .suggest-cn { color: var(--text-2); }
 .suggest-table { margin-left: auto; font-size: 11px; color: var(--text-3); max-width: 30%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.suggest-sample {
+  font-size: 11px; color: var(--text-3); max-width: 30%;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+
+/* ── 性能监控面板 ── */
+.metrics-panel { overflow-y: scroll; }
+.metrics-header {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 12px;
+}
+.metrics-title {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: 14px; font-weight: 700; color: var(--text-1);
+}
+.metrics-cards {
+  display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px;
+  margin-bottom: 12px;
+}
+.metrics-card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius-md); padding: 12px; text-align: center;
+  box-shadow: var(--shadow-sm);
+}
+.metrics-value {
+  display: block; font-size: 17px; font-weight: 700;
+  color: var(--brand-600); margin-top: 4px;
+}
+.metrics-slow { color: var(--danger); font-weight: 600; }
+@media (max-width: 1024px) {
+  .metrics-cards { grid-template-columns: repeat(3, 1fr); }
+}
+@media (max-width: 480px) {
+  .metrics-cards { grid-template-columns: repeat(2, 1fr); }
+}
+
+/* 导出下拉菜单 */
+.toolbar-dropdown { position: relative; }
+.toolbar-menu {
+  position: absolute; top: calc(100% + 4px); left: 0; min-width: 180px;
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 10px; box-shadow: var(--shadow-lg);
+  list-style: none; padding: 4px; z-index: 60;
+}
+.toolbar-menu li {
+  display: flex; align-items: center; gap: 8px;
+  padding: 7px 10px; border-radius: 7px;
+  font-size: 12.5px; color: var(--text-1); cursor: pointer;
+}
+.toolbar-menu li:hover { background: var(--brand-50); color: var(--brand-600); }
