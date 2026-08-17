@@ -74,10 +74,19 @@ async def upload_file(
 
     try:
         with open(temp_path, "wb") as f:
-            content = await file.read()
-            if len(content) > Config.MAX_UPLOAD_SIZE:
-                return UploadResponse(error=f"文件过大，最大允许 {Config.MAX_UPLOAD_SIZE // 1024 // 1024}MB")
-            f.write(content)
+            total_size = 0
+            chunk_size = 1024 * 1024  # 1MB chunks
+            while True:
+                chunk = await file.read(chunk_size)
+                if not chunk:
+                    break
+                total_size += len(chunk)
+                if total_size > Config.MAX_UPLOAD_SIZE:
+                    f.close()
+                    if temp_path.exists():
+                        temp_path.unlink()
+                    return UploadResponse(error=f"文件过大，最大允许 {Config.MAX_UPLOAD_SIZE // 1024 // 1024}MB")
+                f.write(chunk)
     except Exception as e:
         return UploadResponse(error=f"文件保存失败: {e}")
 

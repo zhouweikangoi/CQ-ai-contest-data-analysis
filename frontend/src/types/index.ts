@@ -76,7 +76,47 @@ export interface TableQaResponse {
 export interface TableQaTaskInfo {
   task: string;
   label: string;
+  description: string;
+  difficulty: string;
   count: number;
+}
+
+/** 题目分组 */
+export interface QuestionGroup {
+  group_id: string;
+  label: string;
+  count: number;
+  previews: { id: string; question: string }[];
+  question_ids: string[];
+}
+
+/** 分组摘要响应 */
+export interface TaskGroupsResponse {
+  task: string;
+  label: string;
+  total: number;
+  groups: QuestionGroup[];
+}
+
+/** 单题预览响应 */
+export interface QuestionPreviewResponse {
+  id: string;
+  task: string;
+  question: string;
+  table_preview: {
+    columns: string[];
+    rows: (string | number)[][];
+    total_rows: number;
+    raw_preview?: string;
+  };
+}
+
+/** 语义搜索结果项 */
+export interface SearchResultItem {
+  task: string;
+  qid: string;
+  question: string;
+  score: number;
 }
 
 /** 决策报告响应 */

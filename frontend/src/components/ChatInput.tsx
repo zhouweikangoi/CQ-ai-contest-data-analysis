@@ -179,7 +179,9 @@ export default function ChatInput({ onSend, loading, domain }: Props) {
         className="send-btn"
         onMouseEnter={() => void import("../components/ChartDisplay")}
       >
-        {loading ? <Loader2 size={16} className="spin" /> : <Send size={16} />}
+        <span style={{ display: "inline-flex" }} key={loading ? "loading" : "ready"}>
+          {loading ? <Loader2 size={16} className="spin" /> : <Send size={16} />}
+        </span>
       </button>
     </form>
   );

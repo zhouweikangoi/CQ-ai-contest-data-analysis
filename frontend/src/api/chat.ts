@@ -8,6 +8,9 @@ import type {
   TableQaRequest,
   TableQaResponse,
   TableQaTaskInfo,
+  TaskGroupsResponse,
+  QuestionPreviewResponse,
+  SearchResultItem,
   UploadResponse,
 } from "../types";
 
@@ -121,6 +124,30 @@ export async function fetchTableQaTasks(): Promise<TableQaTaskInfo[]> {
   const resp = await fetch(`${API_BASE}/table-qa/tasks`);
   if (!resp.ok) {
     throw new Error(`获取任务失败 (${resp.status})`);
+  }
+  return resp.json();
+}
+
+export async function fetchTaskGroups(task: string): Promise<TaskGroupsResponse> {
+  const resp = await fetch(`${API_BASE}/table-qa/groups?task=${encodeURIComponent(task)}`);
+  if (!resp.ok) {
+    throw new Error(`获取分组失败 (${resp.status})`);
+  }
+  return resp.json();
+}
+
+export async function fetchQuestionPreview(task: string, id: string): Promise<QuestionPreviewResponse> {
+  const resp = await fetch(`${API_BASE}/table-qa/preview?task=${encodeURIComponent(task)}&id=${encodeURIComponent(id)}`);
+  if (!resp.ok) {
+    throw new Error(`获取预览失败 (${resp.status})`);
+  }
+  return resp.json();
+}
+
+export async function searchQuestions(q: string, topK = 5): Promise<SearchResultItem[]> {
+  const resp = await fetch(`${API_BASE}/table-qa/search?q=${encodeURIComponent(q)}&top_k=${topK}`);
+  if (!resp.ok) {
+    throw new Error(`搜索失败 (${resp.status})`);
   }
   return resp.json();
 }

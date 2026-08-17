@@ -11,7 +11,16 @@ export function getToken(): string {
 export function getStoredUser(): User | null {
   try {
     const raw = localStorage.getItem(USER_KEY);
-    return raw ? JSON.parse(raw) : null;
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    // 校验必要字段，防止脏数据导致白屏
+    if (parsed && typeof parsed.id === "number" && typeof parsed.username === "string") {
+      return parsed as User;
+    }
+    // 脏数据，清除并返回 null
+    localStorage.removeItem(USER_KEY);
+    localStorage.removeItem(TOKEN_KEY);
+    return null;
   } catch {
     return null;
   }
@@ -33,6 +42,9 @@ export async function register(username: string, password: string): Promise<Auth
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ username, password }),
   });
+  if (!resp.ok) {
+    return { token: "", user: null, error: `注册失败 (${resp.status})` };
+  }
   return resp.json();
 }
 
@@ -42,6 +54,9 @@ export async function login(username: string, password: string): Promise<AuthRes
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ username, password }),
   });
+  if (!resp.ok) {
+    return { token: "", user: null, error: `登录失败 (${resp.status})` };
+  }
   return resp.json();
 }
 

@@ -299,6 +299,27 @@ def extract_sql(text: str) -> str:
     return text
 
 
+def _build_rag_fewshot(question: str, domain: str, max_examples: int = 3) -> str:
+    """从 RAG 索引中检索与当前问题最相似的 SQL 示例，作为动态 few-shot 补充"""
+    try:
+        from core import rag
+        if not rag.is_available():
+            return ""
+        results = rag.search_similar_sql(question, domain=domain, top_k=max_examples)
+        if not results:
+            return ""
+        lines = ["\n# RAG 动态示例（与当前问题最相似的历史题目）:"]
+        for i, r in enumerate(results, 1):
+            if r.get("score", 0) < 0.3:
+                continue
+            lines.append(f"问题: {r['question']}")
+            lines.append(f"SQL: {r['sql']}")
+            lines.append("")
+        return "\n".join(lines) if len(lines) > 1 else ""
+    except Exception:
+        return ""
+
+
 async def generate_sql(
     question: str,
     domain: str = "finance",
@@ -318,6 +339,9 @@ async def generate_sql(
     """
     table_context = build_table_context(domain, question)
 
+    # RAG 动态 few-shot：从向量索引中检索最相似的历史 SQL 示例
+    rag_fewshot = _build_rag_fewshot(question, domain)
+
     # 多轮对话上下文：历史在前，当前问题在后
     history_text = ""
     if history:
@@ -330,6 +354,7 @@ async def generate_sql(
     user_prompt = f"""{table_context}
 
 {FEW_SHOT_EXAMPLES}
+{rag_fewshot}
 {history_text}# 当前问题
 {question}
 

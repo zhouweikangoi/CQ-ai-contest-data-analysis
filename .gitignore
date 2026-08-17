@@ -2,6 +2,7 @@
 __pycache__/
 *.pyc
 .venv/
+venv/
 env/
 *.db
 *.sqlite3
@@ -43,3 +44,15 @@ frontend/playwright-report/
 
 # 评审报告（本地资料，不提交）
 product-review*/
+
+# RAG 向量索引（体积大，队友用脚本重建）
+backend/data/rag_index/
+
+# 上传临时目录
+backend/data/uploads/
+
+# 输出文件
+output/
+
+# 超大文件（超过 GitHub 100MB 限制，需单独共享）
+**/Healthcare_Analytics_Competition.xlsx

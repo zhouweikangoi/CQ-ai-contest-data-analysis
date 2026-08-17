@@ -1,5 +1,6 @@
 import { useState, useCallback, useEffect, lazy, Suspense } from "react";
-import { BarChart3, Database, Table2, Upload, LogOut, FileText, Moon, Sun, Download, Printer, Gauge, ChevronDown, FileCode2 } from "lucide-react";
+import { useLocation, useNavigate } from "react-router-dom";
+import { BarChart3, Database, Table2, Upload, LogOut, FileText, Moon, Sun, Download, Printer, Gauge, ChevronDown, FileCode2, PanelRightClose, PanelRightOpen } from "lucide-react";
 import type { Message, DomainInfo, User, Conversation, HistoryMessage } from "./types";
 import { fetchDomains, smartAsk } from "./api/chat";
 import { getToken, getStoredUser, clearAuth, logout as apiLogout } from "./api/auth";
@@ -15,6 +16,8 @@ import ResultTable from "./components/ResultTable";
 const ChartDisplay = lazy(() => import("./components/ChartDisplay"));
 // 性能监控面板懒加载（与图表共享 ECharts chunk）
 const MetricsPanel = lazy(() => import("./components/MetricsPanel"));
+// 管理后台懒加载
+const AdminPanel = lazy(() => import("./components/AdminPanel"));
 import UploadPanel from "./components/UploadPanel";
 import TableQaPanel from "./components/TableQaPanel";
 import ReportDisplay from "./components/ReportDisplay";
@@ -58,7 +61,19 @@ function newSessionId(): string {
 }
 
 function App() {
-  const [mode, setMode] = useState<"sql" | "table" | "metrics">("sql");
+  const location = useLocation();
+  const navigate = useNavigate();
+
+  // 从 URL 路径同步 mode
+  const pathToMode = (path: string): "sql" | "table" | "metrics" | "admin" => {
+    if (path.startsWith("/table-qa")) return "table";
+    if (path.startsWith("/metrics")) return "metrics";
+    if (path.startsWith("/admin")) return "admin";
+    return "sql";
+  };
+  const [mode, setMode] = useState<"sql" | "table" | "metrics" | "admin">(() => pathToMode(location.pathname));
+  // 结果面板展开/收起
+  const [resultOpen, setResultOpen] = useState(true);
   // 主题：localStorage 优先，其次跟随系统偏好
   const [theme, setTheme] = useState<"light" | "dark">(() => {
     const saved = localStorage.getItem("theme");
@@ -97,6 +112,18 @@ function App() {
     rows: (string | number)[][];
     chart: import("./types").ChartConfig | null;
   } | null>(null);
+
+  // mode 变化时同步 URL
+  const handleSetMode = useCallback((m: "sql" | "table" | "metrics" | "admin") => {
+    setMode(m);
+    const path = m === "table" ? "/table-qa" : m === "metrics" ? "/metrics" : m === "admin" ? "/admin" : "/";
+    navigate(path);
+  }, [navigate]);
+
+  // URL 变化时同步 mode
+  useEffect(() => {
+    setMode(pathToMode(location.pathname));
+  }, [location.pathname]);
 
   // 启动时从后端加载域列表
   useEffect(() => {
@@ -226,38 +253,42 @@ function App() {
   const handleSelectConversation = useCallback(async (conv: Conversation) => {
     if (!token) return;
     setSessionError("");
-    const history = await fetchConversationMessages(token, conv.id);
-    // 转为 Message 列表
-    const loaded: Message[] = [];
-    history.forEach((h: HistoryMessage) => {
-      loaded.push({
-        id: `hist-${h.id}`,
-        role: h.role,
-        question: h.question || "",
-        sql: h.sql || undefined,
-        columns: h.columns || undefined,
-        rows: h.rows || undefined,
-        chart: h.chart,
-        error: h.error || undefined,
-        timestamp: new Date(h.created_at.replace(" ", "T")).getTime(),
+    try {
+      const history = await fetchConversationMessages(token, conv.id);
+      // 转为 Message 列表
+      const loaded: Message[] = [];
+      history.forEach((h: HistoryMessage) => {
+        loaded.push({
+          id: `hist-${h.id}`,
+          role: h.role,
+          question: h.question || "",
+          sql: h.sql || undefined,
+          columns: h.columns || undefined,
+          rows: h.rows || undefined,
+          chart: h.chart,
+          error: h.error || undefined,
+          timestamp: new Date(h.created_at.replace(" ", "T")).getTime(),
+        });
       });
-    });
-    setMessages(loaded);
-    setActiveConversationId(conv.id);
-    setDomain(conv.domain);
-    setSessionId(newSessionId());
-    setLatestResult(null);
-    setAskResult(null);
-    // 恢复最后一个成功结果到右侧面板
-    const lastAssistant = [...loaded].reverse().find((m) => m.role === "assistant" && m.sql && m.rows);
-    if (lastAssistant) {
-      setLatestResult({
-        sql: lastAssistant.sql || "",
-        columns: lastAssistant.columns || [],
-        rows: lastAssistant.rows || [],
-        chart: lastAssistant.chart || null,
-      });
-      setLastQuestion(lastAssistant.question);
+      setMessages(loaded);
+      setActiveConversationId(conv.id);
+      setDomain(conv.domain);
+      setSessionId(newSessionId());
+      setLatestResult(null);
+      setAskResult(null);
+      // 恢复最后一个成功结果到右侧面板
+      const lastAssistant = [...loaded].reverse().find((m) => m.role === "assistant" && m.sql && m.rows);
+      if (lastAssistant) {
+        setLatestResult({
+          sql: lastAssistant.sql || "",
+          columns: lastAssistant.columns || [],
+          rows: lastAssistant.rows || [],
+          chart: lastAssistant.chart || null,
+        });
+        setLastQuestion(lastAssistant.question);
+      }
+    } catch {
+      setSessionError("加载会话失败");
     }
   }, [token]);
 
@@ -331,24 +362,26 @@ function App() {
           title={theme === "dark" ? "切换为亮色模式" : "切换为暗色模式"}
           onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
         >
-          {theme === "dark" ? <Sun size={15} /> : <Moon size={15} />}
+          <span style={{ display: "inline-flex" }} key={theme}>
+            {theme === "dark" ? <Sun size={15} /> : <Moon size={15} />}
+          </span>
         </button>
         <div className="mode-toggle">
           <button
             className={`mode-btn ${mode === "sql" ? "active" : ""}`}
-            onClick={() => setMode("sql")}
+            onClick={() => handleSetMode("sql")}
           >
             <Database size={14} /> 数据问答
           </button>
           <button
             className={`mode-btn ${mode === "table" ? "active" : ""}`}
-            onClick={() => setMode("table")}
+            onClick={() => handleSetMode("table")}
           >
             <Table2 size={14} /> 表格题库
           </button>
           <button
             className={`mode-btn ${mode === "metrics" ? "active" : ""}`}
-            onClick={() => setMode("metrics")}
+            onClick={() => handleSetMode("metrics")}
           >
             <Gauge size={14} /> 性能监控
           </button>
@@ -410,7 +443,7 @@ function App() {
         )}
         {mode === "sql" ? (
           <>
-            <div className="chat-section">
+            <div className={`chat-section ${!resultOpen ? "chat-section-full" : ""}`}>
               {sessionError && <div className="upload-error">❌ {sessionError}</div>}
               <div className="chat-toolbar">
                 <div className="toolbar-dropdown">
@@ -482,6 +515,16 @@ function App() {
               <ChatInput onSend={handleSend} loading={loading} domain={domain} />
             </div>
 
+            {/* 结果面板切换按钮 */}
+            <button
+              className="result-toggle-btn"
+              onClick={() => setResultOpen(!resultOpen)}
+              title={resultOpen ? "收起结果面板" : "展开结果面板"}
+            >
+              {resultOpen ? <PanelRightClose size={16} /> : <PanelRightOpen size={16} />}
+            </button>
+
+            {resultOpen && (
             <div className="result-section">
               {reportError && <div className="upload-error">❌ {reportError}</div>}
               {modelError && <div className="upload-error">❌ {modelError}</div>}
@@ -634,12 +677,17 @@ function App() {
                 <div className="empty-result">👆 选择行业，输入问题开始分析</div>
               )}
             </div>
+            )}
           </>
         ) : mode === "table" ? (
           <div className="tableqa-section">
             {qaError && <div className="upload-error">❌ {qaError}</div>}
             <TableQaPanel onError={setQaError} />
           </div>
+        ) : mode === "admin" ? (
+          <Suspense fallback={<div className="empty-result">管理面板加载中…</div>}>
+            <AdminPanel />
+          </Suspense>
         ) : (
           <Suspense fallback={<div className="empty-result">监控面板加载中…</div>}>
             <MetricsPanel />
