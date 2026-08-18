@@ -59,3 +59,4 @@ output/
 
 # 超大文件（超过 GitHub 100MB 限制，需单独共享）
 **/Healthcare_Analytics_Competition.xlsx
+frontend/shots/
