@@ -63,7 +63,7 @@ python scripts/import_data.py
 
 ```bash
 # 方式一：一键启动（Windows）
-双击 start.bat
+双击「启动项目.bat」
 
 # 方式二：手动启动
 cd backend && python -m uvicorn main:app --host 0.0.0.0 --port 8000
@@ -211,7 +211,7 @@ curl http://127.0.0.1:8000/api/metrics
 │   ├── 作品运行结果.md       # 样例提问验证报告
 │   └── THIRD_PARTY.md      # 第三方开源组件声明
 ├── output/submission/      # 竞赛提交文件（680 题 SQL）
-└── start.bat               # 一键启动脚本
+└── 启动项目.bat            # 一键启动脚本（venv 检测 + 窗口管理）
 ```
 
 ## 📊 评测结果
