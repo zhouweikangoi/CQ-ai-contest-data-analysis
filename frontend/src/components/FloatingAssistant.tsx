@@ -10,7 +10,6 @@ import UploadPanel from "./UploadPanel";
 const ChartDisplay = lazy(() => import("./ChartDisplay"));
 
 interface Props {
-  entered: boolean;
   token: string;
   domains: DomainInfo[];
   domain: string;
@@ -37,7 +36,7 @@ const INTENT_LABEL: Record<string, string> = {
  * - 复用 ChatInput（补全）/ ResultTable / UploadPanel / 懒加载图表
  */
 export default function FloatingAssistant({
-  entered, token, domains, domain, onDomainChange, onUploadSuccess,
+  token, domains, domain, onDomainChange, onUploadSuccess,
 }: Props) {
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState<Message[]>([]);
@@ -140,8 +139,6 @@ export default function FloatingAssistant({
     setExpandedIds(new Set());
     sessionIdRef.current = newSessionId();
   };
-
-  if (!entered) return null;
 
   return (
     <>

@@ -1453,7 +1453,7 @@ button { font-family: inherit; }
 
 /* ── 悬浮球数据分析助手 ── */
 .floating-ball {
-  position: fixed; right: 24px; bottom: 24px; z-index: 998;
+  position: fixed; right: 24px; bottom: 24px; z-index: 2101;
   width: 52px; height: 52px; border-radius: 50%;
   background: var(--gradient); color: #fff; border: none; cursor: pointer;
   display: flex; align-items: center; justify-content: center;
@@ -1463,7 +1463,7 @@ button { font-family: inherit; }
 .floating-ball:hover { transform: scale(1.08); }
 
 .floating-panel {
-  position: fixed; right: 24px; bottom: 24px; z-index: 999;
+  position: fixed; right: 24px; bottom: 24px; z-index: 2101;
   width: 440px; height: min(85vh, 700px);
   background: var(--surface); border: 1px solid var(--border);
   border-radius: 16px; box-shadow: var(--shadow-lg);

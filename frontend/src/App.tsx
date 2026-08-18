@@ -441,7 +441,6 @@ function App() {
       <Toast />
       {/* 悬浮球数据分析助手（主交互入口） */}
       <FloatingAssistant
-        entered={entered}
         token={token}
         domains={domains}
         domain={domain}
