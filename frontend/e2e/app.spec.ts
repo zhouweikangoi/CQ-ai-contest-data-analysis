@@ -99,4 +99,24 @@ test.describe("智能数据分析系统 E2E", () => {
     // 趋势图区域出现（有历史数据时渲染 ECharts）
     await expect(page.locator(".chart-title").first()).toBeVisible();
   });
+
+  test("悬浮球助手提问并展示结果", async ({ page }) => {
+    await registerAndLogin(page);
+    // 打开悬浮球
+    await page.locator(".floating-ball").click();
+    await expect(page.locator(".floating-panel")).toBeVisible();
+    // 提问（窄问题 → 直接出表格）
+    await page.locator(".floating-panel .input-field").fill("统计各客户类型的数量");
+    await page.locator(".floating-panel .input-field").press("Enter");
+    // 等待助手消息 + 结果表格
+    await expect(page.locator(".floating-panel .message.assistant").first()).toBeVisible({
+      timeout: 90_000,
+    });
+    await expect(page.locator(".floating-panel .result-table").first()).toBeVisible({
+      timeout: 60_000,
+    });
+    // 收起
+    await page.locator(".floating-icon-btn[title='收起']").click();
+    await expect(page.locator(".floating-ball")).toBeVisible();
+  });
 });

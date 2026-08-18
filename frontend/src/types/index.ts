@@ -42,6 +42,12 @@ export interface Message {
   sqlTokens?: string[];
   /** 意图标签（流式返回） */
   intent?: string;
+  /** 查询结果摘要（层次化回答） */
+  summary?: string;
+  /** 追问选项（摘要模式） */
+  options?: string[];
+  /** 结果总行数（摘要模式） */
+  row_count?: number;
 }
 
 /** 上传响应 */
@@ -180,6 +186,8 @@ export interface AskResponse {
   columns: string[];
   rows: (string | number)[][];
   chart: ChartConfig | null;
+  options?: string[];
+  row_count?: number;
   conversation_id?: number | null;
   error: string | null;
 }

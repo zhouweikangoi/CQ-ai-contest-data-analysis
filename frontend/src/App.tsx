@@ -23,6 +23,7 @@ import ReportDisplay from "./components/ReportDisplay";
 import ModelDisplay from "./components/ModelDisplay";
 import LoginPanel from "./components/LoginPanel";
 import SessionList from "./components/SessionList";
+import FloatingAssistant from "./components/FloatingAssistant";
 import TableQaPanel from "./components/TableQaPanel";
 import WelcomeDashboard from "./components/WelcomeDashboard";
 import ReasoningChain from "./components/ReasoningChain";
@@ -438,6 +439,18 @@ function App() {
   return (
     <div className="app">
       <Toast />
+      {/* 悬浮球数据分析助手（主交互入口） */}
+      <FloatingAssistant
+        entered={entered}
+        token={token}
+        domains={domains}
+        domain={domain}
+        onDomainChange={setDomain}
+        onUploadSuccess={async (d) => {
+          await refreshDomains();
+          setDomain(d);
+        }}
+      />
       {!entered && (
         <LoginPanel onLogin={handleLogin} onGuest={handleGuest} />
       )}

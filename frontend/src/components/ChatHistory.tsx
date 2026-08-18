@@ -1,13 +1,15 @@
 import { useState } from "react";
-import { Bot, ChevronDown, ChevronUp, Loader2, User } from "lucide-react";
+import { Bot, ChevronDown, ChevronUp, CornerDownRight, Loader2, User } from "lucide-react";
 import type { Message } from "../types";
 import SqlCode from "./SqlCode";
 
 interface Props {
   messages: Message[];
+  /** 点击追问选项（摘要模式）时回调，参数为选项文本 */
+  onOptionClick?: (option: string) => void;
 }
 
-export default function ChatHistory({ messages }: Props) {
+export default function ChatHistory({ messages, onOptionClick }: Props) {
   return (
     <div className="chat-history">
       {messages.length === 0 && (
@@ -46,6 +48,29 @@ export default function ChatHistory({ messages }: Props) {
               </div>
             )}
             {msg.sql && !msg.streaming && <InlineSql sql={msg.sql} />}
+            {/* 层次化回答：摘要卡片 + 追问选项 */}
+            {msg.summary && !msg.streaming && (
+              <div className="qa-summary">
+                <div className="qa-summary-title">📊 简要概括</div>
+                <div className="qa-summary-text">{msg.summary}</div>
+                {typeof msg.row_count === "number" && (
+                  <div className="qa-summary-meta">共 {msg.row_count} 行数据</div>
+                )}
+              </div>
+            )}
+            {msg.options && msg.options.length > 0 && !msg.streaming && onOptionClick && (
+              <div className="qa-options">
+                {msg.options.map((opt) => (
+                  <button
+                    key={opt}
+                    className={`qa-option ${opt === "查看完整数据" ? "qa-option-link" : ""}`}
+                    onClick={() => onOptionClick(opt)}
+                  >
+                    {opt === "查看完整数据" ? "查看完整数据 →" : <><CornerDownRight size={12} /> {opt}</>}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
         </div>
       ))}

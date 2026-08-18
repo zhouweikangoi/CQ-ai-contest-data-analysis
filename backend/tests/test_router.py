@@ -1,7 +1,7 @@
 """意图路由单元测试：table_qa / model / report / chat 分类"""
 import pytest
 
-from core.router import classify_intent
+from core.router import classify_intent, classify_granularity
 
 
 # ── 表格题意图 ──
@@ -54,3 +54,21 @@ def test_priority_table_over_model():
 def test_empty():
     assert classify_intent("") == "chat"
     assert classify_intent("   ") == "chat"
+
+
+# ── 问题粒度（层次化回答）──
+def test_granularity_broad():
+    assert classify_granularity("查看全部销售数据") == "broad"
+    assert classify_granularity("所有客户的整体情况") == "broad"
+    assert classify_granularity("汇总一下各地区的概况") == "broad"
+
+
+def test_granularity_narrow():
+    assert classify_granularity("华东地区2025年销售额") == "narrow"
+    assert classify_granularity("找出交易金额最大的前10笔") == "narrow"
+    assert classify_granularity("总资产超过1000万的客户") == "narrow"
+    assert classify_granularity("统计各客户类型的数量") == "narrow"  # 默认窄
+
+
+def test_granularity_empty():
+    assert classify_granularity("") == "narrow"

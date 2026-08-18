@@ -65,14 +65,12 @@ export function uploadFile(
     // ── 1. 先启动 SSE 监听导入进度 ──
     const sseUrl = `${API_BASE}/upload/progress/${uploadId}`;
     const evtSource = new EventSource(sseUrl);
-    let sseDone = false;
 
     evtSource.onmessage = (e) => {
       try {
         const data: UploadProgress = JSON.parse(e.data);
         callbacks?.onImportProgress?.(data);
         if (data.phase === "done" || data.phase === "error") {
-          sseDone = true;
           evtSource.close();
         }
       } catch {

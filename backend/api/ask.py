@@ -14,7 +14,8 @@ from fastapi import APIRouter
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 
-from core.router import classify_intent
+from core.router import classify_intent, classify_granularity
+from core.summary import generate_summary
 from core.text2sql import generate_sql, generate_sql_stream, fix_sql
 from core.safety import validate_sql
 from core.db import execute_query
@@ -31,6 +32,17 @@ router = APIRouter()
 # 多轮历史最多保留的轮数（每轮 user + assistant 共 2 条）
 MAX_HISTORY_TURNS = 3
 
+# 层次化回答：结果行数超过该阈值即进入摘要模式（宽泛问题兜底）
+SUMMARY_ROW_THRESHOLD = 20
+# 摘要模式追问选项（点击选项 = 普通追问，纯对话闭环）
+SUMMARY_OPTIONS = [
+    "查看完整数据",
+    "按主要维度分组统计",
+    "图表可视化",
+    "数据建模/趋势预测",
+    "决策建议报告",
+]
+
 
 class AskRequest(BaseModel):
     question: str
@@ -43,7 +55,9 @@ class AskRequest(BaseModel):
 class AskResponse(BaseModel):
     intent: str = "chat"  # chat / report / model / table_qa
     report: str = ""      # 报告文本（intent=report）
-    summary: str = ""     # 建模解读（intent=model）
+    summary: str = ""     # 建模解读（intent=model）或查询摘要（intent=chat 摘要模式）
+    options: list[str] = []   # 追问选项（intent=chat 摘要模式）
+    row_count: int = 0        # 结果总行数（摘要模式展示"共 N 行"）
     modeling: dict = {}   # 建模指标
     answer: str = ""      # 表格题答案（intent=table_qa）
     matched_question: str = ""  # 匹配到的题库原题
@@ -197,20 +211,33 @@ async def ask(req: AskRequest):
     try:
         query_result = execute_query(sql, domain=req.domain)
         chart = infer_chart_type(query_result["columns"], query_result["rows"])
+        columns = query_result["columns"]
+        rows = query_result["rows"]
+
+        # 层次化回答：宽泛问题（规则判断 + 行数阈值兜底）→ 摘要 + 追问选项
+        summary = ""
+        options: list[str] = []
+        broad = classify_granularity(req.question) == "broad" or len(rows) > SUMMARY_ROW_THRESHOLD
+        if broad and rows:
+            summary = await generate_summary(req.question, columns, rows)
+            if summary:
+                options = SUMMARY_OPTIONS
 
         # 记录对话轮次（游客内存 / 登录用户落库）
         if user:
             conv_id = _save_turn(
                 user, req.conversation_id, req.domain, req.question,
-                {"sql": sql, "columns": query_result["columns"],
-                 "rows": query_result["rows"], "row_count": len(query_result["rows"]),
-                 "chart": chart})
+                {"sql": sql, "columns": columns, "rows": rows,
+                 "row_count": len(rows), "chart": chart})
             return AskResponse(
                 intent="chat",
                 sql=sql,
-                columns=query_result["columns"],
-                rows=query_result["rows"],
+                columns=columns,
+                rows=rows,
                 chart=chart,
+                summary=summary,
+                options=options,
+                row_count=len(rows),
                 conversation_id=conv_id,
             )
         if req.session_id:
@@ -218,9 +245,12 @@ async def ask(req: AskRequest):
         return AskResponse(
             intent="chat",
             sql=sql,
-            columns=query_result["columns"],
-            rows=query_result["rows"],
+            columns=columns,
+            rows=rows,
             chart=chart,
+            summary=summary,
+            options=options,
+            row_count=len(rows),
         )
     except Exception as e:
         resp = AskResponse(intent="chat", sql=sql,
@@ -354,14 +384,25 @@ async def ask_stream(req: AskRequest):
         try:
             query_result = execute_query(sql, domain=req.domain)
             chart = infer_chart_type(query_result["columns"], query_result["rows"])
+            columns = query_result["columns"]
+            rows = query_result["rows"]
+
+            # 层次化回答：宽泛问题 → 摘要 + 追问选项
+            summary = ""
+            options: list[str] = []
+            broad = classify_granularity(req.question) == "broad" or len(rows) > SUMMARY_ROW_THRESHOLD
+            if broad and rows:
+                summary = await generate_summary(req.question, columns, rows)
+                if summary:
+                    options = SUMMARY_OPTIONS
 
             # 持久化
             conv_id = None
             if user:
                 conv_id = _save_turn(
                     user, req.conversation_id, req.domain, req.question,
-                    {"sql": sql, "columns": query_result["columns"],
-                     "rows": query_result["rows"], "row_count": len(query_result["rows"]),
+                    {"sql": sql, "columns": columns,
+                     "rows": rows, "row_count": len(rows),
                      "chart": chart})
             elif req.session_id:
                 add_turn(req.session_id, req.question, sql)
@@ -369,9 +410,12 @@ async def ask_stream(req: AskRequest):
             yield _sse_event("result", {
                 "intent": "chat",
                 "sql": sql,
-                "columns": query_result["columns"],
-                "rows": query_result["rows"],
+                "columns": columns,
+                "rows": rows,
                 "chart": chart,
+                "summary": summary,
+                "options": options,
+                "row_count": len(rows),
                 "conversation_id": conv_id,
             })
             yield _sse_event("done", {})
