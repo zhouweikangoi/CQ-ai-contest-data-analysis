@@ -1,5 +1,12 @@
 @echo off
 echo ==============================================
+echo [Step 0] Auto update code from git (best effort)
+echo ==============================================
+git branch --set-upstream-to=origin/main main 2>nul
+git pull
+echo.
+
+echo ==============================================
 echo [Step 1] Clean up previous service windows
 echo ==============================================
 taskkill /f /fi "WINDOWTITLE eq Backend8000*" >nul 2>&1
