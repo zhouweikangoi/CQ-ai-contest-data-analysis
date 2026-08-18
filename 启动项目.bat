@@ -4,6 +4,7 @@ echo [Step 1] Clean up previous service windows
 echo ==============================================
 taskkill /f /fi "WINDOWTITLE eq Backend8000*" >nul 2>&1
 taskkill /f /fi "WINDOWTITLE eq Frontend5173*" >nul 2>&1
+taskkill /f /fi "WINDOWTITLE eq DesktopAssistant*" >nul 2>&1
 echo Waiting 2s for ports to release...
 timeout /t 2 /nobreak >nul
 
@@ -30,8 +31,18 @@ echo [Step 3] Starting Frontend on port 5173
 echo ==============================================
 start "Frontend5173" cmd /k "cd frontend && npm run dev"
 
+echo Waiting 8s for frontend to be ready...
+timeout /t 8 /nobreak >nul
+
+echo.
+echo ==============================================
+echo [Step 4] Starting Desktop Assistant (floating ball)
+echo ==============================================
+start "DesktopAssistant" cmd /k "cd frontend && npm run desktop"
+
 echo.
 echo All services started!
 echo Visit: http://localhost:5173
-echo Keep the two console windows open (minimize them).
+echo The floating ball appears on the right-middle of your screen.
+echo Keep the console windows open (minimize them).
 pause
