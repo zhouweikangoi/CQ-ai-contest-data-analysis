@@ -64,6 +64,8 @@ function newSessionId(): string {
 }
 
 function App() {
+  // 桌面悬浮球模式（Electron 加载 ?desktop=1）
+  const isDesktop = new URLSearchParams(window.location.search).get("desktop") === "1";
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -153,6 +155,11 @@ function App() {
       .then(setDomains)
       .catch(() => {}); // 失败时使用默认列表
   }, []);
+
+  // 桌面模式：html 透明背景（Electron transparent 窗口）
+  useEffect(() => {
+    if (isDesktop) document.documentElement.classList.add("desktop-page");
+  }, [isDesktop]);
 
   // 主题应用到 <html> 并持久化
   useEffect(() => {
@@ -435,6 +442,26 @@ function App() {
     if (n >= 1_000) return `${(n / 1_000).toFixed(1)}K`;
     return String(n);
   };
+
+  // ── 桌面悬浮球模式（Electron）：只渲染助手小窗 ──
+  if (isDesktop) {
+    return (
+      <div className="desktop-app">
+        <Toast />
+        <FloatingAssistant
+          desktop
+          token={token}
+          domains={domains}
+          domain={domain}
+          onDomainChange={setDomain}
+          onUploadSuccess={async (d) => {
+            await refreshDomains();
+            setDomain(d);
+          }}
+        />
+      </div>
+    );
+  }
 
   return (
     <div className="app">

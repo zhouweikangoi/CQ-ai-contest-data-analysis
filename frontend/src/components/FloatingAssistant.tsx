@@ -1,7 +1,7 @@
-import { lazy, Suspense, useCallback, useRef, useState } from "react";
-import { Bot, ChevronDown, CornerDownRight, Upload, User } from "lucide-react";
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
+import { Bot, ChevronDown, CornerDownRight, Upload, User, X } from "lucide-react";
 import type { ChartConfig, DomainInfo, Message } from "../types";
-import { smartAskStream } from "../api/chat";
+import { fetchDomains, smartAskStream } from "../api/chat";
 import ChatInput from "./ChatInput";
 import ResultTable from "./ResultTable";
 import UploadPanel from "./UploadPanel";
@@ -10,12 +10,21 @@ import UploadPanel from "./UploadPanel";
 const ChartDisplay = lazy(() => import("./ChartDisplay"));
 
 interface Props {
+  /** 桌面悬浮球模式（Electron）：内部自行拉取域列表，球固定在窗口右侧中间 */
+  desktop?: boolean;
   token: string;
   domains: DomainInfo[];
   domain: string;
   onDomainChange: (d: string) => void;
   onUploadSuccess: (domain: string) => void;
 }
+
+// 内置域默认值（desktop 模式先展示，随后由 fetchDomains 刷新）
+const DEFAULT_DOMAINS: DomainInfo[] = [
+  { key: "finance", label: "金融", is_custom: false, table_count: 0, total_rows: 0 },
+  { key: "healthcare", label: "医疗", is_custom: false, table_count: 0, total_rows: 0 },
+  { key: "telecom", label: "通信", is_custom: false, table_count: 0, total_rows: 0 },
+];
 
 let faMsgId = 0;
 
@@ -36,8 +45,18 @@ const INTENT_LABEL: Record<string, string> = {
  * - 复用 ChatInput（补全）/ ResultTable / UploadPanel / 懒加载图表
  */
 export default function FloatingAssistant({
-  token, domains, domain, onDomainChange, onUploadSuccess,
+  desktop = false, token, domains: domainsProp, domain: domainProp,
+  onDomainChange, onUploadSuccess,
 }: Props) {
+  // desktop 模式：域列表/当前域由组件内部维护（Electron 窗口无主界面）
+  const [domains, setDomains] = useState<DomainInfo[]>(desktop ? DEFAULT_DOMAINS : domainsProp);
+  const [domain, setDomain] = useState(desktop ? "finance" : domainProp);
+
+  useEffect(() => {
+    if (desktop) {
+      fetchDomains().then(setDomains).catch(() => {});
+    }
+  }, [desktop]);
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState<Message[]>([]);
   const [loading, setLoading] = useState(false);
@@ -134,14 +153,15 @@ export default function FloatingAssistant({
   }, [handleSend]);
 
   const handleDomainChange = (d: string) => {
-    onDomainChange(d);
+    setDomain(d);
+    if (!desktop) onDomainChange(d);
     setMessages([]);
     setExpandedIds(new Set());
     sessionIdRef.current = newSessionId();
   };
 
   return (
-    <>
+    <div className={`floating-root${desktop ? " desktop-app" : ""}`}>
       {/* 展开面板 */}
       {open && (
         <div className="floating-panel">
@@ -162,6 +182,11 @@ export default function FloatingAssistant({
             <button className="floating-icon-btn" title="收起" onClick={() => setOpen(false)}>
               <ChevronDown size={14} />
             </button>
+            {desktop && (
+              <button className="floating-icon-btn" title="退出桌面助手" onClick={() => window.close()}>
+                <X size={14} />
+              </button>
+            )}
           </div>
 
           <div className="floating-messages">
@@ -252,6 +277,6 @@ export default function FloatingAssistant({
           }}
         />
       )}
-    </>
+    </div>
   );
 }
