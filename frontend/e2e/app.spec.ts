@@ -43,15 +43,23 @@ test.describe("智能数据分析系统 E2E", () => {
   test("表格题库随机出题并显示答案", async ({ page }) => {
     await registerAndLogin(page);
     await page.getByRole("button", { name: "表格题库" }).click();
-    // 等待题目加载完成后随机出题
-    await expect(page.locator(".tableqa-random-btn")).toBeEnabled({
+    // 三层题库 UI：任务卡片 → 进入第一层
+    await expect(page.locator(".tqa3-task-card").first()).toBeVisible({
       timeout: 30_000,
     });
-    await page.locator(".tableqa-random-btn").click();
-    await expect(page.locator(".tableqa-answer-text")).toBeVisible({
+    await page.locator(".tqa3-task-card").first().click();
+    // 随机出题 → 进入详情预览
+    await expect(page.locator(".tqa3-random-btn")).toBeEnabled({
+      timeout: 30_000,
+    });
+    await page.locator(".tqa3-random-btn").click();
+    // 预览加载后点"AI 作答"
+    await expect(page.locator(".tqa3-ask-btn")).toBeVisible({ timeout: 30_000 });
+    await page.locator(".tqa3-ask-btn").click();
+    await expect(page.locator(".tqa3-answer-text").first()).toBeVisible({
       timeout: 90_000,
     });
-    await expect(page.locator(".tableqa-answer-text")).not.toHaveText("");
+    await expect(page.locator(".tqa3-answer-text").first()).not.toHaveText("");
   });
 
   test("暗色模式切换生效", async ({ page }) => {

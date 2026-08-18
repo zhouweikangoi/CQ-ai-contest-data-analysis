@@ -1,6 +1,6 @@
 import { useState, useCallback, useEffect, lazy, Suspense } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { BarChart3, Database, Upload, LogOut, FileText, Moon, Sun, Download, Printer, Gauge, ChevronDown, FileCode2, PanelRightClose, PanelRightOpen, Maximize2, X } from "lucide-react";
+import { BarChart3, Database, Table2, Upload, LogOut, FileText, Moon, Sun, Download, Printer, Gauge, ChevronDown, FileCode2, PanelRightClose, PanelRightOpen, Maximize2, X } from "lucide-react";
 import type { Message, DomainInfo, User, Conversation, HistoryMessage } from "./types";
 import { fetchDomains, smartAskStream } from "./api/chat";
 import { getToken, getStoredUser, clearAuth, logout as apiLogout } from "./api/auth";
@@ -23,6 +23,7 @@ import ReportDisplay from "./components/ReportDisplay";
 import ModelDisplay from "./components/ModelDisplay";
 import LoginPanel from "./components/LoginPanel";
 import SessionList from "./components/SessionList";
+import TableQaPanel from "./components/TableQaPanel";
 import WelcomeDashboard from "./components/WelcomeDashboard";
 import ReasoningChain from "./components/ReasoningChain";
 import "./App.css";
@@ -66,12 +67,13 @@ function App() {
   const navigate = useNavigate();
 
   // 从 URL 路径同步 mode
-  const pathToMode = (path: string): "sql" | "metrics" | "admin" => {
+  const pathToMode = (path: string): "sql" | "table" | "metrics" | "admin" => {
+    if (path.startsWith("/table-qa")) return "table";
     if (path.startsWith("/metrics")) return "metrics";
     if (path.startsWith("/admin")) return "admin";
     return "sql";
   };
-  const [mode, setMode] = useState<"sql" | "metrics" | "admin">(() => pathToMode(location.pathname));
+  const [mode, setMode] = useState<"sql" | "table" | "metrics" | "admin">(() => pathToMode(location.pathname));
   // 结果面板展开/收起
   const [resultOpen, setResultOpen] = useState(true);
   // 主题：localStorage 优先，其次跟随系统偏好
@@ -98,6 +100,7 @@ function App() {
   const [showUpload, setShowUpload] = useState(false);
   const [reportError, setReportError] = useState("");
   const [modelError, setModelError] = useState("");
+  const [qaError, setQaError] = useState("");
   const [lastQuestion, setLastQuestion] = useState("");
   const [askResult, setAskResult] = useState<import("./types").AskResponse | null>(null);
   const [sessionId, setSessionId] = useState(newSessionId());
@@ -132,9 +135,9 @@ function App() {
   })();
 
   // mode 变化时同步 URL
-  const handleSetMode = useCallback((m: "sql" | "metrics" | "admin") => {
+  const handleSetMode = useCallback((m: "sql" | "table" | "metrics" | "admin") => {
     setMode(m);
-    const path = m === "metrics" ? "/metrics" : m === "admin" ? "/admin" : "/";
+    const path = m === "metrics" ? "/metrics" : m === "admin" ? "/admin" : m === "table" ? "/table-qa" : "/";
     navigate(path);
   }, [navigate]);
 
@@ -467,6 +470,12 @@ function App() {
             onClick={() => handleSetMode("sql")}
           >
             <Database size={14} /> 数据问答
+          </button>
+          <button
+            className={`mode-btn ${mode === "table" ? "active" : ""}`}
+            onClick={() => handleSetMode("table")}
+          >
+            <Table2 size={14} /> 表格题库
           </button>
           <button
             className={`mode-btn ${mode === "metrics" ? "active" : ""}`}
@@ -806,6 +815,11 @@ function App() {
             </div>
             )}
           </>
+        ) : mode === "table" ? (
+          <div className="tableqa-section">
+            {qaError && <div className="upload-error">❌ {qaError}</div>}
+            <TableQaPanel onError={setQaError} />
+          </div>
         ) : mode === "admin" ? (
           <Suspense fallback={<div className="empty-result">管理面板加载中…</div>}>
             <AdminPanel />

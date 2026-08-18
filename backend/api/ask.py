@@ -238,7 +238,7 @@ async def ask(req: AskRequest):
 
 def _sse_event(event: str, data: dict) -> str:
     """格式化一条 SSE 事件"""
-    return f"event: {event}\ndata: {_json.dumps(data, ensure_ascii=False)}\n\n"
+    return f"event: {event}\ndata: {json.dumps(data, ensure_ascii=False)}\n\n"
 
 
 @router.post("/ask/stream")
