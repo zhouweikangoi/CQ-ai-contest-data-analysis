@@ -1,9 +1,14 @@
 """
 数据上传接口 — POST /api/upload + GET /api/domains + POST /api/import-db
+SSE 进度推送 — GET /api/upload/progress/{upload_id}
 """
+import asyncio
+import threading
+import uuid
 from pathlib import Path
 
 from fastapi import APIRouter, File, Form, UploadFile
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 
 from config import Config
@@ -16,6 +21,7 @@ from core.importer import (
     register_custom_domain,
 )
 from core.db import get_connection
+from core.progress import create_tracker, get_tracker
 
 router = APIRouter()
 
@@ -50,16 +56,27 @@ async def upload_file(
     file: UploadFile = File(...),
     domain: str = Form("finance"),
     custom_domain_name: str = Form(""),
+    upload_id: str = Form(""),
 ):
     """
     上传 Excel/CSV 文件并导入数据库
+    如果提供了 upload_id，将通过 SSE 推送导入进度
     """
+    # 进度追踪
+    tracker = None
+    if upload_id:
+        tracker = get_tracker(upload_id)
+        if not tracker:
+            tracker = create_tracker(upload_id)
+        tracker.set_uploading()
+
     filename = file.filename or "unknown"
     ext = Path(filename).suffix.lower()
     if ext not in Config.ALLOWED_EXTENSIONS:
-        return UploadResponse(
-            error=f"不支持的文件类型 '{ext}'，仅支持 {Config.ALLOWED_EXTENSIONS}"
-        )
+        err = f"不支持的文件类型 '{ext}'，仅支持 {Config.ALLOWED_EXTENSIONS}"
+        if tracker:
+            tracker.set_error(err)
+        return UploadResponse(error=err)
 
     # 自定义域处理
     if custom_domain_name.strip():
@@ -85,26 +102,80 @@ async def upload_file(
                     f.close()
                     if temp_path.exists():
                         temp_path.unlink()
-                    return UploadResponse(error=f"文件过大，最大允许 {Config.MAX_UPLOAD_SIZE // 1024 // 1024}MB")
+                    err = f"文件过大，最大允许 {Config.MAX_UPLOAD_SIZE // 1024 // 1024}MB"
+                    if tracker:
+                        tracker.set_error(err)
+                    return UploadResponse(error=err)
                 f.write(chunk)
     except Exception as e:
-        return UploadResponse(error=f"文件保存失败: {e}")
+        err = f"文件保存失败: {e}"
+        if tracker:
+            tracker.set_error(err)
+        return UploadResponse(error=err)
 
+    # 文件已保存完毕
+    if tracker:
+        tracker.set_saving()
+
+    # 执行导入（同步，带进度追踪）
     try:
         if ext == ".xlsx":
-            result = import_excel(str(temp_path), domain)
+            result = import_excel(str(temp_path), domain, progress_tracker=tracker)
         else:
             table_name = Path(filename).stem.replace(" ", "_").replace("-", "_")
-            result = import_csv(str(temp_path), domain, table_name)
+            result = import_csv(str(temp_path), domain, table_name, progress_tracker=tracker)
     finally:
         if temp_path.exists():
             temp_path.unlink()
 
     if result["error"]:
+        if tracker:
+            tracker.set_error(result["error"])
         return UploadResponse(error=result["error"])
 
     tables = [TableInfo(name=t["name"], rows=t["rows"]) for t in result["tables"]]
-    return UploadResponse(tables=tables, domain=domain)
+    resp = UploadResponse(tables=tables, domain=domain)
+
+    if tracker:
+        tracker.set_done({"tables": [t.model_dump() for t in tables], "domain": domain})
+
+    return resp
+
+
+# ─── GET /api/upload/progress/{upload_id} (SSE) ──────────────
+
+
+@router.get("/upload/progress/{upload_id}")
+async def upload_progress_sse(upload_id: str):
+    """SSE 推送上传/导入进度"""
+    tracker = get_tracker(upload_id)
+    if not tracker:
+        tracker = create_tracker(upload_id)
+
+    async def event_stream():
+        while True:
+            evt = tracker.subscribe()
+            # 先发送当前状态
+            yield f"data: {__import__('json').dumps(tracker.to_dict())}\n\n"
+
+            # 如果已结束，退出
+            if tracker.phase in ("done", "error"):
+                break
+
+            # 等待更新（最多 15 秒超时，防止连接挂起）
+            try:
+                await asyncio.wait_for(evt.wait(), timeout=15.0)
+            except asyncio.TimeoutError:
+                # 超时也发一次心跳，保持连接
+                continue
+
+            tracker.unsubscribe(evt)
+
+    return StreamingResponse(
+        event_stream(),
+        media_type="text/event-stream",
+        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+    )
 
 
 # ─── GET /api/domains ──────────────────────────────────────────

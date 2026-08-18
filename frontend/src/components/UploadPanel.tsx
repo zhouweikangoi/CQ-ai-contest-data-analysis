@@ -1,6 +1,6 @@
 import { useState, useRef } from "react";
 import { FileSpreadsheet, Database, Loader2, Upload as UploadIcon, CheckCircle2, X, FileText } from "lucide-react";
-import type { DomainInfo, UploadResponse } from "../types";
+import type { DomainInfo, UploadResponse, UploadProgress } from "../types";
 import { uploadFile, importFromDatabase } from "../api/chat";
 
 interface Props {
@@ -23,6 +23,11 @@ export default function UploadPanel({ domains, currentDomain, onClose, onSuccess
   const [uploading, setUploading] = useState(false);
   const [result, setResult] = useState<UploadResponse | null>(null);
   const [error, setError] = useState("");
+
+  // 进度条状态
+  const [uploadPercent, setUploadPercent] = useState(0);
+  const [importProgress, setImportProgress] = useState<UploadProgress | null>(null);
+
   const inputRef = useRef<HTMLInputElement>(null);
 
   // 数据库连接状态
@@ -43,6 +48,8 @@ export default function UploadPanel({ domains, currentDomain, onClose, onSuccess
     setFile(f);
     setError("");
     setResult(null);
+    setUploadPercent(0);
+    setImportProgress(null);
   };
 
   const handleDrop = (e: React.DragEvent) => {
@@ -56,15 +63,22 @@ export default function UploadPanel({ domains, currentDomain, onClose, onSuccess
     setUploading(true);
     setError("");
     setResult(null);
+    setUploadPercent(0);
+    setImportProgress(null);
 
     try {
       const custom = useCustom ? customName : "";
-      const resp = await uploadFile(file, selectedDomain, custom);
+      const resp = await uploadFile(file, selectedDomain, custom, {
+        onUploadProgress: (pct) => setUploadPercent(pct),
+        onImportProgress: (p) => setImportProgress(p),
+        onDone: (r) => {
+          setResult(r);
+          onSuccess(r.domain);
+        },
+        onError: (msg) => setError(msg),
+      });
       if (resp.error) {
         setError(resp.error);
-      } else {
-        setResult(resp);
-        onSuccess(resp.domain);
       }
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : "上传失败");
@@ -161,6 +175,53 @@ export default function UploadPanel({ domains, currentDomain, onClose, onSuccess
     </>
   );
 
+  // 进度条 UI（上传 + 导入阶段）
+  const progressBar = uploading ? (
+    <div className="upload-progress-area">
+      {/* 上传阶段 */}
+      <div className="upload-progress-row">
+        <span className="upload-progress-label">
+          {importProgress && importProgress.phase !== "waiting" ? "✅ 上传完成" : "📤 上传中..."}
+        </span>
+        <span className="upload-progress-pct">
+          {importProgress && importProgress.phase !== "waiting" ? "100%" : `${uploadPercent}%`}
+        </span>
+      </div>
+      <div className="upload-progress-bar">
+        <div
+          className="upload-progress-fill upload-phase"
+          style={{ width: importProgress && importProgress.phase !== "waiting" ? "100%" : `${uploadPercent}%` }}
+        />
+      </div>
+
+      {/* 导入阶段 */}
+      {importProgress && importProgress.phase !== "waiting" && (
+        <>
+          <div className="upload-progress-row">
+            <span className="upload-progress-label">
+              {importProgress.phase === "done" ? "✅ 导入完成" : importProgress.phase === "error" ? "❌ 导入出错" : "📥 导入中..."}
+            </span>
+            <span className="upload-progress-pct">{importProgress.progress.toFixed(0)}%</span>
+          </div>
+          <div className="upload-progress-bar">
+            <div
+              className={`upload-progress-fill import-phase ${importProgress.phase === "error" ? "error" : ""}`}
+              style={{ width: `${importProgress.progress}%` }}
+            />
+          </div>
+          {importProgress.phase === "importing" && (
+            <div className="upload-progress-detail">
+              {importProgress.message}
+              {importProgress.total_tables > 0 && (
+                <span> ({importProgress.tables_done}/{importProgress.total_tables} 表)</span>
+              )}
+            </div>
+          )}
+        </>
+      )}
+    </div>
+  ) : null;
+
   return (
     <div className="upload-overlay" onClick={onClose}>
       <div className="upload-panel" onClick={(e) => e.stopPropagation()}>
@@ -210,6 +271,7 @@ export default function UploadPanel({ domains, currentDomain, onClose, onSuccess
             </div>
 
             {domainSelector}
+            {progressBar}
             {statusDisplay}
 
             <div className="upload-actions">

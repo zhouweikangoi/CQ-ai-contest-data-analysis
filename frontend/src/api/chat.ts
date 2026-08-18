@@ -13,6 +13,8 @@ import type {
   QuestionPreviewResponse,
   SearchResultItem,
   UploadResponse,
+  UploadProgress,
+  UploadCallbacks,
 } from "../types";
 
 const API_BASE = "/api";
@@ -46,29 +48,93 @@ export async function sendQuestion(
   return resp.json();
 }
 
-export async function uploadFile(
+/**
+ * 带进度的文件上传（XHR 实现上传进度 + SSE 导入进度）
+ * 返回 Promise<UploadResponse>，同时通过 callbacks 实时推送进度
+ */
+export function uploadFile(
   file: File,
   domain: string,
-  customDomainName?: string
+  customDomainName?: string,
+  callbacks?: UploadCallbacks,
 ): Promise<UploadResponse> {
-  const formData = new FormData();
-  formData.append("file", file);
-  formData.append("domain", domain);
-  if (customDomainName) {
-    formData.append("custom_domain_name", customDomainName);
-  }
+  return new Promise((resolve, reject) => {
+    // 生成 upload_id 用于 SSE 进度订阅
+    const uploadId = `u_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
 
-  const resp = await fetch(`${API_BASE}/upload`, {
-    method: "POST",
-    body: formData,
+    // ── 1. 先启动 SSE 监听导入进度 ──
+    const sseUrl = `${API_BASE}/upload/progress/${uploadId}`;
+    const evtSource = new EventSource(sseUrl);
+    let sseDone = false;
+
+    evtSource.onmessage = (e) => {
+      try {
+        const data: UploadProgress = JSON.parse(e.data);
+        callbacks?.onImportProgress?.(data);
+        if (data.phase === "done" || data.phase === "error") {
+          sseDone = true;
+          evtSource.close();
+        }
+      } catch {
+        // ignore parse errors
+      }
+    };
+    evtSource.onerror = () => {
+      // SSE 连接断开（可能是正常结束）
+      evtSource.close();
+    };
+
+    // ── 2. XHR 上传文件（支持 upload progress） ──
+    const xhr = new XMLHttpRequest();
+    const formData = new FormData();
+    formData.append("file", file);
+    formData.append("domain", domain);
+    if (customDomainName) {
+      formData.append("custom_domain_name", customDomainName);
+    }
+    formData.append("upload_id", uploadId);
+
+    xhr.upload.onprogress = (e) => {
+      if (e.lengthComputable) {
+        const pct = Math.round((e.loaded / e.total) * 100);
+        callbacks?.onUploadProgress?.(pct);
+      }
+    };
+
+    xhr.onload = () => {
+      // 上传完成，等待 SSE 推送导入结果
+      try {
+        const resp: UploadResponse = JSON.parse(xhr.responseText);
+        if (xhr.status >= 200 && xhr.status < 300) {
+          // 如果 SSE 已结束且有 error，走 error 分支
+          if (resp.error) {
+            callbacks?.onError?.(resp.error);
+            reject(new Error(resp.error));
+          } else {
+            callbacks?.onDone?.(resp);
+            resolve(resp);
+          }
+        } else {
+          const msg = resp.error || `上传失败 (${xhr.status})`;
+          callbacks?.onError?.(msg);
+          reject(new Error(msg));
+        }
+      } catch {
+        const msg = `解析响应失败 (${xhr.status})`;
+        callbacks?.onError?.(msg);
+        reject(new Error(msg));
+      }
+    };
+
+    xhr.onerror = () => {
+      const msg = "网络错误，上传失败";
+      callbacks?.onError?.(msg);
+      reject(new Error(msg));
+    };
+
+    xhr.open("POST", `${API_BASE}/upload`);
+    xhr.send(formData);
   });
-
-  if (!resp.ok) {
-    const text = await resp.text();
-    throw new Error(`上传失败 (${resp.status}): ${text}`);
-  }
-
-  return resp.json();
 }
 
 export async function fetchDomains(): Promise<DomainInfo[]> {

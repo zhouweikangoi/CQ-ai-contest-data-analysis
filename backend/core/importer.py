@@ -74,8 +74,11 @@ def _create_and_insert(
     table_name: str,
     headers: list[str],
     rows_iter,
+    progress_callback=None,
 ) -> int:
-    """创建表并批量插入数据，返回插入行数"""
+    """创建表并批量插入数据，返回插入行数。
+    progress_callback(rows_in_table) 可选，每批插入后调用。
+    """
     cursor = conn.cursor()
 
     # 采样前 100 行推断类型
@@ -98,39 +101,44 @@ def _create_and_insert(
     pk_set = False
     for h in headers:
         col_type = col_types[h]
-        if h.endswith("_id") and col_type == "INTEGER" and not pk_set:
+        if (h == "id" or h.endswith("_id")) and col_type == "INTEGER" and not pk_set:
             col_defs.append(f'"{h}" INTEGER PRIMARY KEY')
             pk_set = True
         else:
             col_defs.append(f'"{h}" {col_type}')
-    if not pk_set:
+    if not pk_set and "id" not in [h.lower() for h in headers]:
         col_defs.insert(0, "id INTEGER PRIMARY KEY AUTOINCREMENT")
 
     cursor.execute(f'CREATE TABLE "{table_name}" ({", ".join(col_defs)})')
 
-    # 批量插入
+    # 批量插入（加大批次减少 commit 开销）
     quoted_h = ", ".join(f'"{h}"' for h in headers)
     placeholders = ", ".join(["?" for _ in headers])
     sql_insert = f'INSERT OR IGNORE INTO "{table_name}" ({quoted_h}) VALUES ({placeholders})'
 
     batch = []
     actual_count = 0
+    BATCH_SIZE = 10000
 
     # 先插入已采样的行
     for row in sample_rows:
         batch.append(tuple(row[i] if i < len(row) else None for i in range(len(headers))))
         actual_count += 1
-        if len(batch) >= 5000:
+        if len(batch) >= BATCH_SIZE:
             cursor.executemany(sql_insert, batch)
             batch = []
+            if progress_callback:
+                progress_callback(actual_count)
 
     # 继续插入剩余行
     for row in rows_iter:
         batch.append(tuple(row[i] if i < len(row) else None for i in range(len(headers))))
         actual_count += 1
-        if len(batch) >= 5000:
+        if len(batch) >= BATCH_SIZE:
             cursor.executemany(sql_insert, batch)
             batch = []
+            if progress_callback:
+                progress_callback(actual_count)
 
     if batch:
         cursor.executemany(sql_insert, batch)
@@ -141,10 +149,20 @@ def _create_and_insert(
 
 # ─── Excel 导入 ──────────────────────────────────────────────
 
-def import_excel(file_path: str, domain: str) -> dict:
+def _apply_sqlite_pragmas(conn: sqlite3.Connection) -> None:
+    """设置 SQLite 高性能参数，加速批量导入"""
+    conn.execute("PRAGMA journal_mode=WAL")
+    conn.execute("PRAGMA synchronous=OFF")
+    conn.execute("PRAGMA page_size=65536")
+    conn.execute("PRAGMA cache_size=-65536")  # 64 MB 缓存
+    conn.execute("PRAGMA temp_store=MEMORY")
+
+
+def import_excel(file_path: str, domain: str, progress_tracker=None) -> dict:
     """
     导入 Excel 文件：每个 sheet → 一张表（无前缀）
 
+    progress_tracker: 可选的 ProgressTracker，用于实时推送进度
     Returns: {"tables": [{"name": str, "rows": int}], "error": str | None}
     """
     db_path = Config.get_db_path(domain)
@@ -155,9 +173,14 @@ def import_excel(file_path: str, domain: str) -> dict:
     except Exception as e:
         return {"tables": [], "error": f"无法打开 Excel 文件: {e}"}
 
+    if progress_tracker:
+        progress_tracker.set_importing(len(wb.sheetnames))
+
     conn = sqlite3.connect(db_path)
     try:
-        for sheet_name in wb.sheetnames:
+        _apply_sqlite_pragmas(conn)
+
+        for idx, sheet_name in enumerate(wb.sheetnames):
             ws = wb[sheet_name]
             table_name = sheet_name  # 无前缀
 
@@ -170,9 +193,18 @@ def import_excel(file_path: str, domain: str) -> dict:
             if not headers:
                 continue
 
+            # 构造进度回调
+            def _progress_cb(rows_count, _tn=table_name, _td=idx):
+                if progress_tracker:
+                    progress_tracker.update_table_progress(_tn, rows_count, _td)
+
             rows_iter = ws.iter_rows(min_row=2, values_only=True)
-            actual_count = _create_and_insert(conn, table_name, headers, rows_iter)
+            actual_count = _create_and_insert(conn, table_name, headers, rows_iter, progress_callback=_progress_cb)
             imported_tables.append({"name": table_name, "rows": actual_count})
+
+            # 表完成后再通知一次（确保 progress 更新到整表完成）
+            if progress_tracker:
+                progress_tracker.update_table_progress(table_name, actual_count, idx + 1)
 
         return {"tables": imported_tables, "error": None}
     except Exception as e:
@@ -184,7 +216,7 @@ def import_excel(file_path: str, domain: str) -> dict:
 
 # ─── CSV 导入 ─────────────────────────────────────────────────
 
-def import_csv(file_path: str, domain: str, table_name: str | None = None) -> dict:
+def import_csv(file_path: str, domain: str, table_name: str | None = None, progress_tracker=None) -> dict:
     """导入 CSV 文件 → 一张表（无前缀）"""
     db_path = Config.get_db_path(domain)
 
@@ -203,9 +235,22 @@ def import_csv(file_path: str, domain: str, table_name: str | None = None) -> di
     except Exception as e:
         return {"tables": [], "error": f"无法读取 CSV 文件: {e}"}
 
+    if progress_tracker:
+        progress_tracker.set_importing(1)
+
     conn = sqlite3.connect(db_path)
     try:
-        actual_count = _create_and_insert(conn, table_name, headers, iter(all_rows))
+        _apply_sqlite_pragmas(conn)
+
+        def _progress_cb(rows_count):
+            if progress_tracker:
+                progress_tracker.update_table_progress(table_name, rows_count, 0)
+
+        actual_count = _create_and_insert(conn, table_name, headers, iter(all_rows), progress_callback=_progress_cb)
+
+        if progress_tracker:
+            progress_tracker.update_table_progress(table_name, actual_count, 1)
+
         return {"tables": [{"name": table_name, "rows": actual_count}], "error": None}
     except Exception as e:
         return {"tables": [], "error": f"导入失败: {e}"}

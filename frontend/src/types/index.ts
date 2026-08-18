@@ -233,3 +233,23 @@ export interface StreamCallbacks {
   onError?: (message: string) => void;
   onDone?: () => void;
 }
+
+/** 上传/导入进度 */
+export interface UploadProgress {
+  phase: "waiting" | "uploading" | "saving" | "importing" | "done" | "error";
+  progress: number;
+  message: string;
+  current_table: string;
+  tables_done: number;
+  total_tables: number;
+  rows_imported: number;
+  error: string | null;
+}
+
+/** 上传进度回调 */
+export interface UploadCallbacks {
+  onUploadProgress?: (percent: number) => void;
+  onImportProgress?: (p: UploadProgress) => void;
+  onDone?: (resp: UploadResponse) => void;
+  onError?: (msg: string) => void;
+}
