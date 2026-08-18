@@ -67,6 +67,17 @@ def _infer_sqlite_type(values: list) -> str:
     return "INTEGER"
 
 
+# ─── SQLite 连接（性能 PRAGMA）──────────────────────────────────
+
+def _connect_sqlite(db_path: str) -> sqlite3.Connection:
+    """连接 SQLite 并开启性能 PRAGMA：WAL + NORMAL + 64MB 页缓存（写入可快 5-20 倍）"""
+    conn = sqlite3.connect(db_path, timeout=10)
+    conn.execute("PRAGMA journal_mode=WAL")
+    conn.execute("PRAGMA synchronous=NORMAL")
+    conn.execute("PRAGMA cache_size=-64000")
+    return conn
+
+
 # ─── 通用表创建 + 插入逻辑 ────────────────────────────────────
 
 def _create_and_insert(
@@ -98,7 +109,7 @@ def _create_and_insert(
     pk_set = False
     for h in headers:
         col_type = col_types[h]
-        if h.endswith("_id") and col_type == "INTEGER" and not pk_set:
+        if (h.endswith("_id") or h.lower() == "id") and col_type == "INTEGER" and not pk_set:
             col_defs.append(f'"{h}" INTEGER PRIMARY KEY')
             pk_set = True
         else:
@@ -155,7 +166,7 @@ def import_excel(file_path: str, domain: str) -> dict:
     except Exception as e:
         return {"tables": [], "error": f"无法打开 Excel 文件: {e}"}
 
-    conn = sqlite3.connect(db_path)
+    conn = _connect_sqlite(db_path)
     try:
         for sheet_name in wb.sheetnames:
             ws = wb[sheet_name]
@@ -192,25 +203,26 @@ def import_csv(file_path: str, domain: str, table_name: str | None = None) -> di
         table_name = Path(file_path).stem
     table_name = re.sub(r"[^\w]", "_", table_name)
 
+    # 流式读取：文件句柄保持打开直到导入完成（避免全量读入内存）
+    f = open(file_path, "r", encoding="utf-8-sig")
     try:
-        with open(file_path, "r", encoding="utf-8-sig") as f:
-            reader = csv.reader(f)
-            headers = next(reader)
-            headers = [h.strip() for h in headers if h.strip()]
-            if not headers:
-                return {"tables": [], "error": "CSV 文件无有效表头"}
-            all_rows = list(reader)
+        reader = csv.reader(f)
+        headers = next(reader)
+        headers = [h.strip() for h in headers if h.strip()]
+        if not headers:
+            return {"tables": [], "error": "CSV 文件无有效表头"}
+        conn = _connect_sqlite(db_path)
+        try:
+            actual_count = _create_and_insert(conn, table_name, headers, reader)
+            return {"tables": [{"name": table_name, "rows": actual_count}], "error": None}
+        except Exception as e:
+            return {"tables": [], "error": f"导入失败: {e}"}
+        finally:
+            conn.close()
     except Exception as e:
         return {"tables": [], "error": f"无法读取 CSV 文件: {e}"}
-
-    conn = sqlite3.connect(db_path)
-    try:
-        actual_count = _create_and_insert(conn, table_name, headers, iter(all_rows))
-        return {"tables": [{"name": table_name, "rows": actual_count}], "error": None}
-    except Exception as e:
-        return {"tables": [], "error": f"导入失败: {e}"}
     finally:
-        conn.close()
+        f.close()
 
 
 # ─── 数据库类型映射 ────────────────────────────────────────────
@@ -265,7 +277,7 @@ def _import_from_db(
     except Exception as e:
         return {"tables": [], "error": f"连接 {db_type} 失败: {e}"}
 
-    local_conn = sqlite3.connect(db_path)
+    local_conn = _connect_sqlite(db_path)
     try:
         remote_cursor = remote_conn.cursor()
 
