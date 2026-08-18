@@ -14,6 +14,7 @@ from api.modeling import router as modeling_router
 from api.ask import router as ask_router
 from api.auth import router as auth_router
 from api.conversations import router as conversations_router
+from api.admin import router as admin_router
 from core.metrics import record_request, get_metrics
 
 app = FastAPI(
@@ -53,6 +54,7 @@ app.include_router(modeling_router, prefix="/api")
 app.include_router(ask_router, prefix="/api")
 app.include_router(auth_router, prefix="/api")
 app.include_router(conversations_router, prefix="/api")
+app.include_router(admin_router, prefix="/api")
 
 
 @app.get("/api/health")

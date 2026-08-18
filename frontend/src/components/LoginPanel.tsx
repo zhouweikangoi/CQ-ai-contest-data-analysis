@@ -107,16 +107,24 @@ export default function LoginPanel({ onLogin, onGuest }: Props) {
             onClick={handleSubmit}
           >
             {loading ? (
-              <><span className="spin">⏳</span> 处理中...</>
+              <span key="loading" style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+                <span className="spin">⏳</span> 处理中...
+              </span>
             ) : mode === "login" ? (
-              <><LogIn size={16} /> 登录</>
+              <span key="login" style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+                <LogIn size={16} /> 登录
+              </span>
             ) : (
-              <><UserPlus size={16} /> 注册</>
+              <span key="register" style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+                <UserPlus size={16} /> 注册
+              </span>
             )}
           </button>
 
           <button className="guest-btn" onClick={onGuest} disabled={loading}>
-            <Eye size={15} /> 游客模式进入（不保留历史）
+            <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+              <Eye size={15} /> 游客模式进入（不保留历史）
+            </span>
           </button>
         </div>
 

@@ -8,12 +8,14 @@
 - 游客（无 token）→ 内存会话（core/session.py，1h TTL）
 """
 from typing import Optional
+import json
 
 from fastapi import APIRouter
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 
 from core.router import classify_intent
-from core.text2sql import generate_sql, fix_sql
+from core.text2sql import generate_sql, generate_sql_stream, fix_sql
 from core.safety import validate_sql
 from core.db import execute_query
 from core.chart_infer import infer_chart_type
@@ -228,3 +230,152 @@ async def ask(req: AskRequest):
                 user, req.conversation_id, req.domain, req.question,
                 {"sql": sql, "error": resp.error or ""})
         return resp
+
+
+# ────────────────────────────────────────────────────────────
+# SSE 流式端点
+# ────────────────────────────────────────────────────────────
+
+def _sse_event(event: str, data: dict) -> str:
+    """格式化一条 SSE 事件"""
+    return f"event: {event}\ndata: {_json.dumps(data, ensure_ascii=False)}\n\n"
+
+
+@router.post("/ask/stream")
+async def ask_stream(req: AskRequest):
+    """SSE 流式智能路由 — 前端打字机效果"""
+    if not req.question.strip():
+        async def _err():
+            yield _sse_event("error", {"message": "问题不能为空"})
+        return StreamingResponse(_err(), media_type="text/event-stream")
+
+    user = auth_core.get_user_by_token(req.token) if req.token else None
+    conv_history: list[dict] = []
+    if user:
+        if req.conversation_id:
+            msgs = auth_core.get_conversation_messages(req.conversation_id, user["id"])
+            if msgs is not None:
+                conv_history = _history_from_messages(msgs)
+    else:
+        conv_history = get_history(req.session_id) if req.session_id else []
+
+    intent = classify_intent(req.question)
+
+    async def event_generator():
+        # 发送意图识别结果
+        yield _sse_event("intent", {"intent": intent})
+
+        # ── 表格题 ──
+        if intent == "table_qa":
+            matched = match_question(req.question)
+            if not matched:
+                yield _sse_event("error", {"message": "未在题库中找到匹配的题目"})
+                return
+            result = await answer_question(matched["task"], matched["id"], matched["question"])
+            yield _sse_event("result", {
+                "intent": "table_qa",
+                "answer": result.get("answer", ""),
+                "matched_question": matched["question"],
+                "error": result.get("error"),
+            })
+            yield _sse_event("done", {})
+            return
+
+        # ── 建模 ──
+        if intent == "model":
+            result = await analyze(req.question, domain=req.domain)
+            yield _sse_event("result", {
+                "intent": "model",
+                "summary": result.get("summary", ""),
+                "modeling": result.get("modeling", {}),
+                "sql": result.get("sql", ""),
+                "columns": result.get("columns", []),
+                "rows": result.get("rows", []),
+                "error": friendly_error(result.get("error")),
+            })
+            yield _sse_event("done", {})
+            return
+
+        # ── 报告 ──
+        if intent == "report":
+            result = await generate_report(req.question, domain=req.domain)
+            yield _sse_event("result", {
+                "intent": "report",
+                "report": result.get("report", ""),
+                "sql": result.get("sql", ""),
+                "columns": result.get("columns", []),
+                "rows": result.get("rows", []),
+                "error": friendly_error(result.get("error")),
+            })
+            yield _sse_event("done", {})
+            return
+
+        # ── 默认 SQL 查询（流式生成）──
+        sql_tokens: list[str] = []
+        final_sql = ""
+        async for event_type, payload in generate_sql_stream(
+            req.question, domain=req.domain, history=conv_history
+        ):
+            if event_type == "token":
+                sql_tokens.append(payload)
+                yield _sse_event("sql_token", {"token": payload})
+            elif event_type == "done":
+                final_sql = payload
+                yield _sse_event("sql_done", {"sql": final_sql})
+            elif event_type == "error":
+                yield _sse_event("error", {"message": payload})
+                return
+
+        if not final_sql:
+            yield _sse_event("error", {"message": "SQL 生成失败"})
+            return
+
+        # 安全校验
+        sql = final_sql
+        ok, err_msg = validate_sql(sql, domain=req.domain)
+        fix_history: list[dict] = []
+        fix_attempts = 0
+        while not ok and fix_attempts < 2:
+            fix_attempts += 1
+            fix_result = await fix_sql(req.question, sql, err_msg, domain=req.domain,
+                                       history=fix_history if fix_history else None,
+                                       conv_history=conv_history if conv_history else None)
+            if fix_result["error"] or not fix_result["sql"]:
+                break
+            fix_history.append({"sql": sql, "error": err_msg})
+            sql = fix_result["sql"]
+            ok, err_msg = validate_sql(sql, domain=req.domain)
+
+        if not ok:
+            yield _sse_event("error", {"message": friendly_error(f"SQL 安全校验未通过: {err_msg}")})
+            return
+
+        # 执行查询
+        try:
+            query_result = execute_query(sql, domain=req.domain)
+            chart = infer_chart_type(query_result["columns"], query_result["rows"])
+
+            # 持久化
+            conv_id = None
+            if user:
+                conv_id = _save_turn(
+                    user, req.conversation_id, req.domain, req.question,
+                    {"sql": sql, "columns": query_result["columns"],
+                     "rows": query_result["rows"], "row_count": len(query_result["rows"]),
+                     "chart": chart})
+            elif req.session_id:
+                add_turn(req.session_id, req.question, sql)
+
+            yield _sse_event("result", {
+                "intent": "chat",
+                "sql": sql,
+                "columns": query_result["columns"],
+                "rows": query_result["rows"],
+                "chart": chart,
+                "conversation_id": conv_id,
+            })
+            yield _sse_event("done", {})
+        except Exception as e:
+            yield _sse_event("error", {"message": friendly_error(f"查询执行失败: {str(e)}")})
+
+    return StreamingResponse(event_generator(), media_type="text/event-stream")

@@ -73,7 +73,7 @@ class Config:
 
     # 文件上传
     UPLOAD_DIR: str = str(Path(__file__).parent / "data" / "uploads")
-    MAX_UPLOAD_SIZE: int = 100 * 1024 * 1024  # 100MB
+    MAX_UPLOAD_SIZE: int = 500 * 1024 * 1024  # 500MB
     ALLOWED_EXTENSIONS: list = [".xlsx", ".csv"]
     CUSTOM_DOMAINS_FILE: str = str(Path(__file__).parent / "data" / "custom_domains.json")
 
@@ -88,7 +88,7 @@ class Config:
     # 非结构化数据目录（赛题数据，可通过环境变量覆盖）
     NONSTRUCTURED_DATA_DIR: str = os.getenv(
         "NONSTRUCTURED_DATA_DIR",
-        r"E:\吴组\题一数据\非结构化数据",
+        str(Path(__file__).parent.parent / "赛题1：智能数据分析系统" / "非结构化数据"),
     )
 
     @classmethod

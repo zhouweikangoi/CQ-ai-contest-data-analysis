@@ -74,10 +74,27 @@ def match_question(question: str) -> dict | None:
     """
     从题库（787 题）中匹配与问题最相似的题目
 
-    策略：bigram Jaccard 粗筛 + 引号实体精确加分
+    策略：优先 RAG 向量检索，降级到 bigram Jaccard + 引号实体精排
 
     Returns: {"task": str, "id": str, "question": str} 或 None
     """
+    # 优先 RAG 向量检索
+    try:
+        from core import rag
+        if rag.is_available():
+            results = rag.search_similar_question(question, top_k=1)
+            if results and results[0].get("score", 0) > 0.5:
+                best = results[0]
+                return {
+                    "task": best["task"],
+                    "id": best["qid"],
+                    "question": best["question"],
+                    "score": best["score"],
+                }
+    except Exception:
+        pass  # 降级到 bigram
+
+    # 降级：bigram Jaccard + 引号实体精排
     q_bigrams = _char_bigrams(question)
     q_entities = _quoted_entities(question)
     if not q_bigrams:

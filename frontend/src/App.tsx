@@ -1,7 +1,8 @@
 import { useState, useCallback, useEffect, lazy, Suspense } from "react";
-import { BarChart3, Database, Table2, Upload, LogOut, FileText, Moon, Sun, Download, Printer, Gauge, ChevronDown, FileCode2 } from "lucide-react";
+import { useLocation, useNavigate } from "react-router-dom";
+import { BarChart3, Database, Upload, LogOut, FileText, Moon, Sun, Download, Printer, Gauge, ChevronDown, FileCode2, PanelRightClose, PanelRightOpen, Maximize2, X } from "lucide-react";
 import type { Message, DomainInfo, User, Conversation, HistoryMessage } from "./types";
-import { fetchDomains, smartAsk } from "./api/chat";
+import { fetchDomains, smartAskStream } from "./api/chat";
 import { getToken, getStoredUser, clearAuth, logout as apiLogout } from "./api/auth";
 import { fetchConversationMessages } from "./api/conversations";
 import { downloadMarkdown, downloadHtml, downloadDocx } from "./lib/exportMarkdown";
@@ -15,12 +16,15 @@ import ResultTable from "./components/ResultTable";
 const ChartDisplay = lazy(() => import("./components/ChartDisplay"));
 // 性能监控面板懒加载（与图表共享 ECharts chunk）
 const MetricsPanel = lazy(() => import("./components/MetricsPanel"));
+// 管理后台懒加载
+const AdminPanel = lazy(() => import("./components/AdminPanel"));
 import UploadPanel from "./components/UploadPanel";
-import TableQaPanel from "./components/TableQaPanel";
 import ReportDisplay from "./components/ReportDisplay";
 import ModelDisplay from "./components/ModelDisplay";
 import LoginPanel from "./components/LoginPanel";
 import SessionList from "./components/SessionList";
+import WelcomeDashboard from "./components/WelcomeDashboard";
+import ReasoningChain from "./components/ReasoningChain";
 import "./App.css";
 
 const EXAMPLES: Record<string, string[]> = {
@@ -58,7 +62,18 @@ function newSessionId(): string {
 }
 
 function App() {
-  const [mode, setMode] = useState<"sql" | "table" | "metrics">("sql");
+  const location = useLocation();
+  const navigate = useNavigate();
+
+  // 从 URL 路径同步 mode
+  const pathToMode = (path: string): "sql" | "metrics" | "admin" => {
+    if (path.startsWith("/metrics")) return "metrics";
+    if (path.startsWith("/admin")) return "admin";
+    return "sql";
+  };
+  const [mode, setMode] = useState<"sql" | "metrics" | "admin">(() => pathToMode(location.pathname));
+  // 结果面板展开/收起
+  const [resultOpen, setResultOpen] = useState(true);
   // 主题：localStorage 优先，其次跟随系统偏好
   const [theme, setTheme] = useState<"light" | "dark">(() => {
     const saved = localStorage.getItem("theme");
@@ -81,7 +96,6 @@ function App() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [loading, setLoading] = useState(false);
   const [showUpload, setShowUpload] = useState(false);
-  const [qaError, setQaError] = useState("");
   const [reportError, setReportError] = useState("");
   const [modelError, setModelError] = useState("");
   const [lastQuestion, setLastQuestion] = useState("");
@@ -97,6 +111,37 @@ function App() {
     rows: (string | number)[][];
     chart: import("./types").ChartConfig | null;
   } | null>(null);
+  const [fullscreen, setFullscreen] = useState(false);
+
+  // 从 messages 中提取最后一个用户问题（比 lastQuestion 状态更可靠）
+  const currentQuestion = lastQuestion || (() => {
+    for (let i = messages.length - 1; i >= 0; i--) {
+      if (messages[i].role === "user" && messages[i].question) return messages[i].question;
+    }
+    return "";
+  })();
+
+  // 追问建议（基于当前查询结果自动生成）
+  const followUpSuggestions: string[] = (() => {
+    if (!latestResult || !currentQuestion) return [];
+    const suggestions: string[] = [];
+    suggestions.push("按地区细分统计");
+    suggestions.push("对比上月变化");
+    suggestions.push("找出异常数据");
+    return suggestions;
+  })();
+
+  // mode 变化时同步 URL
+  const handleSetMode = useCallback((m: "sql" | "metrics" | "admin") => {
+    setMode(m);
+    const path = m === "metrics" ? "/metrics" : m === "admin" ? "/admin" : "/";
+    navigate(path);
+  }, [navigate]);
+
+  // URL 变化时同步 mode
+  useEffect(() => {
+    setMode(pathToMode(location.pathname));
+  }, [location.pathname]);
 
   // 启动时从后端加载域列表
   useEffect(() => {
@@ -121,7 +166,7 @@ function App() {
   }, []);
 
   const handleSend = useCallback(async (question: string) => {
-    // 预加载图表 chunk（hover 已触发过，这里兜底保证图表出现零延迟）
+    // 预加载图表 chunk
     void import("./components/ChartDisplay");
     const userMsg: Message = {
       id: `msg-${++msgId}`,
@@ -132,57 +177,134 @@ function App() {
     setMessages((prev) => [...prev, userMsg]);
     setLoading(true);
     setAskResult(null);
-
+  
+    // 创建流式 assistant 消息占位
+    const assistantId = `msg-${++msgId}`;
+    const streamingMsg: Message = {
+      id: assistantId,
+      role: "assistant",
+      question: "正在分析您的问题…",
+      streaming: true,
+      sqlTokens: [],
+      timestamp: Date.now(),
+    };
+    setMessages((prev) => [...prev, streamingMsg]);
+  
+    const updateAssistant = (patch: Partial<Message>) => {
+      setMessages((prev) =>
+        prev.map((m) => (m.id === assistantId ? { ...m, ...patch } : m))
+      );
+    };
+  
     try {
-      // 统一走智能路由：自动分流 查询/报告/建模/表格题
-      // 登录用户：关联落库会话（持久化 + 跨重启多轮上下文）；游客：内存会话
-      const resp = await smartAsk(
+      await smartAskStream(
         question,
         domain,
+        {
+          onIntent: (intent) => {
+            const label =
+              intent === "report" ? "正在生成决策报告…"
+              : intent === "model" ? "正在建模分析…"
+              : intent === "table_qa" ? "正在匹配题库…"
+              : "正在生成 SQL…";
+            updateAssistant({ question: label, intent });
+          },
+          onSqlToken: (token) => {
+            setMessages((prev) =>
+              prev.map((m) =>
+                m.id === assistantId
+                  ? { ...m, sqlTokens: [...(m.sqlTokens || []), token] }
+                  : m
+              )
+            );
+          },
+          onSqlDone: (sql) => {
+            updateAssistant({ question: "SQL 生成完成，正在执行查询…", sql });
+          },
+          onResult: (data) => {
+            const intent = data.intent as string;
+            const intentLabel =
+              intent === "model" ? "建模分析"
+              : intent === "report" ? "决策报告"
+              : intent === "table_qa" ? "表格问答"
+              : "SQL 查询";
+  
+            if (data.error) {
+              updateAssistant({
+                question: `❌ ${data.error}`,
+                streaming: false,
+                sqlTokens: [],
+                error: data.error as string,
+              });
+              return;
+            }
+  
+            const finalMsg: Partial<Message> = {
+              streaming: false,
+              sqlTokens: [],
+              question: `✅ ${intentLabel}完成`,
+              sql: (data.sql as string) || undefined,
+              columns: (data.columns as string[]) || undefined,
+              rows: (data.rows as (string | number)[][]) || undefined,
+              chart: (data.chart as import("./types").ChartConfig) || undefined,
+              intent,
+            };
+            updateAssistant(finalMsg);
+  
+            // 更新右侧面板
+            const askResp: import("./types").AskResponse = {
+              intent: intent as import("./types").AskResponse["intent"],
+              report: (data.report as string) || "",
+              summary: (data.summary as string) || "",
+              modeling: (data.modeling as import("./types").ModelResponse["modeling"]) || null,
+              answer: (data.answer as string) || "",
+              matched_question: (data.matched_question as string) || "",
+              sql: (data.sql as string) || "",
+              columns: (data.columns as string[]) || [],
+              rows: (data.rows as (string | number)[][]) || [],
+              chart: (data.chart as import("./types").ChartConfig) || null,
+              conversation_id: (data.conversation_id as number) || null,
+              error: null,
+            };
+            setAskResult(askResp);
+            setLastQuestion(question);
+            setLatestResult(
+              intent === "chat" && askResp.rows.length > 0
+                ? { sql: askResp.sql, columns: askResp.columns, rows: askResp.rows, chart: askResp.chart }
+                : null
+            );
+  
+            // 登录用户首次提问：后端自动建会话
+            if (user && askResp.conversation_id && activeConversationId === null) {
+              setActiveConversationId(askResp.conversation_id);
+              setSessionVersion((v) => v + 1);
+            }
+          },
+          onError: (message) => {
+            updateAssistant({
+              question: `❌ ${message}`,
+              streaming: false,
+              sqlTokens: [],
+              error: message,
+            });
+          },
+          onDone: () => {
+            // 确保 streaming 标记清除
+            updateAssistant({ streaming: false });
+          },
+        },
         sessionId,
         user ? token : undefined,
         user && activeConversationId ? activeConversationId : undefined
       );
-      const intentLabel =
-        resp.intent === "model" ? "建模分析"
-        : resp.intent === "report" ? "决策报告"
-        : resp.intent === "table_qa" ? "表格问答"
-        : "SQL 查询";
-      const assistantMsg: Message = {
-        id: `msg-${++msgId}`,
-        role: "assistant",
-        question: resp.error ? `❌ ${resp.error}` : `✅ ${intentLabel}完成`,
-        sql: resp.sql,
-        columns: resp.columns,
-        rows: resp.rows,
-        chart: resp.chart,
-        error: resp.error || undefined,
-        timestamp: Date.now(),
-      };
-      setMessages((prev) => [...prev, assistantMsg]);
-
-      if (!resp.error) {
-        setAskResult(resp);
-        setLastQuestion(question);
-        setLatestResult(resp.intent === "chat" && resp.rows.length > 0
-          ? { sql: resp.sql, columns: resp.columns, rows: resp.rows, chart: resp.chart }
-          : null);
-        // 登录用户首次提问：后端自动创建会话 → 加入列表并选中
-        if (user && resp.conversation_id && activeConversationId === null) {
-          setActiveConversationId(resp.conversation_id);
-          setSessionVersion((v) => v + 1);
-        }
-      }
     } catch (err: unknown) {
       const errorMsg = err instanceof Error ? err.message : "请求失败";
-      const errMsg: Message = {
-        id: `msg-${++msgId}`,
-        role: "assistant",
+      updateAssistant({
         question: `❌ ${errorMsg}`,
+        streaming: false,
+        sqlTokens: [],
         error: errorMsg,
-        timestamp: Date.now(),
-      };
-      setMessages((prev) => [...prev, errMsg]);
+      });
     } finally {
       setLoading(false);
     }
@@ -226,38 +348,42 @@ function App() {
   const handleSelectConversation = useCallback(async (conv: Conversation) => {
     if (!token) return;
     setSessionError("");
-    const history = await fetchConversationMessages(token, conv.id);
-    // 转为 Message 列表
-    const loaded: Message[] = [];
-    history.forEach((h: HistoryMessage) => {
-      loaded.push({
-        id: `hist-${h.id}`,
-        role: h.role,
-        question: h.question || "",
-        sql: h.sql || undefined,
-        columns: h.columns || undefined,
-        rows: h.rows || undefined,
-        chart: h.chart,
-        error: h.error || undefined,
-        timestamp: new Date(h.created_at.replace(" ", "T")).getTime(),
+    try {
+      const history = await fetchConversationMessages(token, conv.id);
+      // 转为 Message 列表
+      const loaded: Message[] = [];
+      history.forEach((h: HistoryMessage) => {
+        loaded.push({
+          id: `hist-${h.id}`,
+          role: h.role,
+          question: h.question || "",
+          sql: h.sql || undefined,
+          columns: h.columns || undefined,
+          rows: h.rows || undefined,
+          chart: h.chart,
+          error: h.error || undefined,
+          timestamp: new Date(h.created_at.replace(" ", "T")).getTime(),
+        });
       });
-    });
-    setMessages(loaded);
-    setActiveConversationId(conv.id);
-    setDomain(conv.domain);
-    setSessionId(newSessionId());
-    setLatestResult(null);
-    setAskResult(null);
-    // 恢复最后一个成功结果到右侧面板
-    const lastAssistant = [...loaded].reverse().find((m) => m.role === "assistant" && m.sql && m.rows);
-    if (lastAssistant) {
-      setLatestResult({
-        sql: lastAssistant.sql || "",
-        columns: lastAssistant.columns || [],
-        rows: lastAssistant.rows || [],
-        chart: lastAssistant.chart || null,
-      });
-      setLastQuestion(lastAssistant.question);
+      setMessages(loaded);
+      setActiveConversationId(conv.id);
+      setDomain(conv.domain);
+      setSessionId(newSessionId());
+      setLatestResult(null);
+      setAskResult(null);
+      // 恢复最后一个成功结果到右侧面板
+      const lastAssistant = [...loaded].reverse().find((m) => m.role === "assistant" && m.sql && m.rows);
+      if (lastAssistant) {
+        setLatestResult({
+          sql: lastAssistant.sql || "",
+          columns: lastAssistant.columns || [],
+          rows: lastAssistant.rows || [],
+          chart: lastAssistant.chart || null,
+        });
+        setLastQuestion(lastAssistant.question);
+      }
+    } catch {
+      setSessionError("加载会话失败");
     }
   }, [token]);
 
@@ -331,24 +457,20 @@ function App() {
           title={theme === "dark" ? "切换为亮色模式" : "切换为暗色模式"}
           onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
         >
-          {theme === "dark" ? <Sun size={15} /> : <Moon size={15} />}
+          <span style={{ display: "inline-flex" }} key={theme}>
+            {theme === "dark" ? <Sun size={15} /> : <Moon size={15} />}
+          </span>
         </button>
         <div className="mode-toggle">
           <button
             className={`mode-btn ${mode === "sql" ? "active" : ""}`}
-            onClick={() => setMode("sql")}
+            onClick={() => handleSetMode("sql")}
           >
             <Database size={14} /> 数据问答
           </button>
           <button
-            className={`mode-btn ${mode === "table" ? "active" : ""}`}
-            onClick={() => setMode("table")}
-          >
-            <Table2 size={14} /> 表格题库
-          </button>
-          <button
             className={`mode-btn ${mode === "metrics" ? "active" : ""}`}
-            onClick={() => setMode("metrics")}
+            onClick={() => handleSetMode("metrics")}
           >
             <Gauge size={14} /> 性能监控
           </button>
@@ -410,7 +532,16 @@ function App() {
         )}
         {mode === "sql" ? (
           <>
-            <div className="chat-section">
+            {messages.length === 0 && !latestResult && !askResult && !loading ? (
+              <div className={`chat-section ${!resultOpen ? "chat-section-full" : ""}`}>
+                <WelcomeDashboard domains={domains} onQuickAsk={handleSend} />
+                <div className="welcome-input-wrap">
+                  <ChatInput onSend={handleSend} loading={loading} domain={domain} />
+                </div>
+              </div>
+            ) : (
+            <>
+            <div className={`chat-section ${!resultOpen ? "chat-section-full" : ""}`}>
               {sessionError && <div className="upload-error">❌ {sessionError}</div>}
               <div className="chat-toolbar">
                 <div className="toolbar-dropdown">
@@ -481,7 +612,19 @@ function App() {
               )}
               <ChatInput onSend={handleSend} loading={loading} domain={domain} />
             </div>
+            </>
+            )}
 
+            {/* 结果面板切换按钮 */}
+            <button
+              className="result-toggle-btn"
+              onClick={() => setResultOpen(!resultOpen)}
+              title={resultOpen ? "收起结果面板" : "展开结果面板"}
+            >
+              {resultOpen ? <PanelRightClose size={16} /> : <PanelRightOpen size={16} />}
+            </button>
+
+            {resultOpen && (
             <div className="result-section">
               {reportError && <div className="upload-error">❌ {reportError}</div>}
               {modelError && <div className="upload-error">❌ {modelError}</div>}
@@ -613,13 +756,21 @@ function App() {
               )}
               {latestResult && (
                 <>
+                  {askResult && (
+                    <ReasoningChain
+                      intent={askResult.intent}
+                      sql={latestResult.sql}
+                      hasSafetyCheck={true}
+                      hasResult={latestResult.rows.length > 0}
+                    />
+                  )}
                   <ReportDisplay
-                    question={lastQuestion}
+                    question={currentQuestion}
                     domain={domain}
                     onError={setReportError}
                   />
                   <ModelDisplay
-                    question={lastQuestion}
+                    question={currentQuestion}
                     domain={domain}
                     onError={setModelError}
                   />
@@ -628,18 +779,37 @@ function App() {
                     <ChartDisplay chart={latestResult.chart} rows={latestResult.rows} />
                   </Suspense>
                   <ResultTable columns={latestResult.columns} rows={latestResult.rows} />
+                  {/* 追问建议 */}
+                  {followUpSuggestions.length > 0 && (
+                    <div className="followup-suggestions">
+                      {followUpSuggestions.map((s, i) => (
+                        <button key={i} className="followup-btn" onClick={() => handleSend(s)} disabled={loading}>
+                          💡 {s}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                  {/* 全屏查看按钮 */}
+                  <button
+                    className="toolbar-btn"
+                    style={{ marginTop: 8 }}
+                    onClick={() => setFullscreen(true)}
+                    title="全屏查看结果"
+                  >
+                    <Maximize2 size={13} /> 全屏查看
+                  </button>
                 </>
               )}
               {!latestResult && !askResult && !loading && (
                 <div className="empty-result">👆 选择行业，输入问题开始分析</div>
               )}
             </div>
+            )}
           </>
-        ) : mode === "table" ? (
-          <div className="tableqa-section">
-            {qaError && <div className="upload-error">❌ {qaError}</div>}
-            <TableQaPanel onError={setQaError} />
-          </div>
+        ) : mode === "admin" ? (
+          <Suspense fallback={<div className="empty-result">管理面板加载中…</div>}>
+            <AdminPanel />
+          </Suspense>
         ) : (
           <Suspense fallback={<div className="empty-result">监控面板加载中…</div>}>
             <MetricsPanel />
@@ -654,6 +824,29 @@ function App() {
           onClose={() => setShowUpload(false)}
           onSuccess={handleUploadSuccess}
         />
+      )}
+
+      {/* 全屏结果展示 */}
+      {fullscreen && latestResult && (
+        <div className="fullscreen-overlay" onClick={() => setFullscreen(false)}>
+          <div className="fullscreen-content" onClick={(e) => e.stopPropagation()}>
+            <button className="fullscreen-close" onClick={() => setFullscreen(false)}>
+              <X size={16} />
+            </button>
+            <h3 style={{ margin: "0 0 16px", fontSize: 16 }}>📊 查询结果</h3>
+            <Suspense fallback={<div className="chart-loading">图表加载中…</div>}>
+              <ChartDisplay chart={latestResult.chart} rows={latestResult.rows} />
+            </Suspense>
+            <ResultTable columns={latestResult.columns} rows={latestResult.rows} />
+          </div>
+        </div>
+      )}
+
+      {/* 技术水印 */}
+      {entered && (
+        <div className="tech-watermark">
+          Powered by <span>DeepSeek</span> | <span>RAG + ChromaDB</span> | <span>React 19</span> | <span>FastAPI</span>
+        </div>
       )}
         </>
       )}

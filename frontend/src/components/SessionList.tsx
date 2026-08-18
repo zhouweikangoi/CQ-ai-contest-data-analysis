@@ -32,9 +32,15 @@ export default function SessionList({
   const sentinelRef = useRef<HTMLDivElement>(null);
 
   const load = async () => {
-    const list = await fetchConversations(token, PAGE_SIZE, 0);
-    setConversations(list);
-    setHasMore(list.length >= PAGE_SIZE);
+    try {
+      const list = await fetchConversations(token, PAGE_SIZE, 0);
+      setConversations(list);
+      setHasMore(list.length >= PAGE_SIZE);
+    } catch {
+      // 网络异常或解析失败时保持空列表
+      setConversations([]);
+      setHasMore(false);
+    }
   };
 
   const loadMore = async () => {
@@ -48,6 +54,9 @@ export default function SessionList({
         return [...prev, ...more.filter((c) => !known.has(c.id))];
       });
       setHasMore(more.length >= PAGE_SIZE);
+    } catch {
+      // 加载更多失败时停止重试
+      setHasMore(false);
     } finally {
       setLoadingMore(false);
     }
@@ -83,18 +92,24 @@ export default function SessionList({
       } else {
         onError(conv?.error || "创建会话失败");
       }
+    } catch {
+      onError("创建会话失败");
     } finally {
       setLoading(false);
     }
   };
 
   const handleDelete = async (id: number) => {
-    const ok = await deleteConversation(token, id);
-    if (ok) {
-      await load();
-      onDeleted();
-      toast("会话已删除");
-    } else {
+    try {
+      const ok = await deleteConversation(token, id);
+      if (ok) {
+        await load();
+        onDeleted();
+        toast("会话已删除");
+      } else {
+        onError("删除失败");
+      }
+    } catch {
       onError("删除失败");
     }
   };

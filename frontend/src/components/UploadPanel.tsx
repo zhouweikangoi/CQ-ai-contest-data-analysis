@@ -218,7 +218,7 @@ export default function UploadPanel({ domains, currentDomain, onClose, onSuccess
                 disabled={!file || uploading || (useCustom && !customName.trim())}
                 onClick={handleFileUpload}
               >
-                {uploading ? (<><Loader2 size={15} className="spin" /> 导入中...</>) : (<><UploadIcon size={15} /> 开始导入</>)}
+                {uploading ? (<span key="loading" style={{ display: "inline-flex", alignItems: "center", gap: 6 }}><Loader2 size={15} className="spin" /> 导入中...</span>) : (<span key="ready" style={{ display: "inline-flex", alignItems: "center", gap: 6 }}><UploadIcon size={15} /> 开始导入</span>)}
               </button>
               {result && <button className="upload-done-btn" onClick={onClose}>完成</button>}
             </div>
@@ -276,7 +276,7 @@ export default function UploadPanel({ domains, currentDomain, onClose, onSuccess
                 disabled={!dbName.trim() || uploading || (useCustom && !customName.trim())}
                 onClick={handleDbImport}
               >
-                {uploading ? (<><Loader2 size={15} className="spin" /> 导入中...</>) : (<><Database size={15} /> 连接并导入</>)}
+                {uploading ? (<span key="loading" style={{ display: "inline-flex", alignItems: "center", gap: 6 }}><Loader2 size={15} className="spin" /> 导入中...</span>) : (<span key="ready" style={{ display: "inline-flex", alignItems: "center", gap: 6 }}><Database size={15} /> 连接并导入</span>)}
               </button>
               {result && <button className="upload-done-btn" onClick={onClose}>完成</button>}
             </div>

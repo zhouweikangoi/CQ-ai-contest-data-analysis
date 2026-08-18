@@ -36,6 +36,12 @@ export interface Message {
   chart?: ChartConfig | null;
   error?: string;
   timestamp: number;
+  /** 流式生成中标记 */
+  streaming?: boolean;
+  /** 流式 SQL 累积 token */
+  sqlTokens?: string[];
+  /** 意图标签（流式返回） */
+  intent?: string;
 }
 
 /** 上传响应 */
@@ -76,7 +82,47 @@ export interface TableQaResponse {
 export interface TableQaTaskInfo {
   task: string;
   label: string;
+  description: string;
+  difficulty: string;
   count: number;
+}
+
+/** 题目分组 */
+export interface QuestionGroup {
+  group_id: string;
+  label: string;
+  count: number;
+  previews: { id: string; question: string }[];
+  question_ids: string[];
+}
+
+/** 分组摘要响应 */
+export interface TaskGroupsResponse {
+  task: string;
+  label: string;
+  total: number;
+  groups: QuestionGroup[];
+}
+
+/** 单题预览响应 */
+export interface QuestionPreviewResponse {
+  id: string;
+  task: string;
+  question: string;
+  table_preview: {
+    columns: string[];
+    rows: (string | number)[][];
+    total_rows: number;
+    raw_preview?: string;
+  };
+}
+
+/** 语义搜索结果项 */
+export interface SearchResultItem {
+  task: string;
+  qid: string;
+  question: string;
+  score: number;
 }
 
 /** 决策报告响应 */
@@ -176,4 +222,14 @@ export interface HistoryMessage {
   chart: ChartConfig | null;
   error: string | null;
   created_at: string;
+}
+
+/** SSE 流式事件回调 */
+export interface StreamCallbacks {
+  onIntent?: (intent: string) => void;
+  onSqlToken?: (token: string) => void;
+  onSqlDone?: (sql: string) => void;
+  onResult?: (data: Record<string, unknown>) => void;
+  onError?: (message: string) => void;
+  onDone?: () => void;
 }

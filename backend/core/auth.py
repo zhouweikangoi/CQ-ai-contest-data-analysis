@@ -329,3 +329,64 @@ def delete_conversation(conversation_id: int, user_id: int) -> bool:
         return True
     finally:
         conn.close()
+
+
+# ── 管理员接口 ────────────────────────────────────────────
+
+def admin_list_conversations(limit: int = 100, offset: int = 0, search: str = "") -> list[dict]:
+    """管理员：所有会话列表（不限用户）"""
+    conn = _get_conn()
+    try:
+        sql = """SELECT c.id, c.user_id, u.username, c.title, c.domain,
+                        c.created_at, c.updated_at,
+                        (SELECT COUNT(*) FROM messages m WHERE m.conversation_id = c.id) AS message_count
+                 FROM conversations c
+                 JOIN users u ON c.user_id = u.id"""
+        params: list = []
+        if search:
+            sql += " WHERE c.title LIKE ? OR u.username LIKE ?"
+            params.extend([f"%{search}%", f"%{search}%"])
+        sql += " ORDER BY c.updated_at DESC LIMIT ? OFFSET ?"
+        params.extend([limit, offset])
+        rows = conn.execute(sql, params).fetchall()
+        return [dict(r) for r in rows]
+    finally:
+        conn.close()
+
+
+def admin_list_users(limit: int = 100) -> list[dict]:
+    """管理员：所有用户列表"""
+    conn = _get_conn()
+    try:
+        rows = conn.execute(
+            """SELECT u.id, u.username, u.created_at,
+                      (SELECT COUNT(*) FROM conversations c WHERE c.user_id = u.id) AS conv_count
+               FROM users u ORDER BY u.created_at DESC LIMIT ?""",
+            (limit,),
+        ).fetchall()
+        return [dict(r) for r in rows]
+    finally:
+        conn.close()
+
+
+def admin_get_messages(conversation_id: int) -> list[dict]:
+    """管理员：获取会话消息（不校验归属）"""
+    conn = _get_conn()
+    try:
+        rows = conn.execute(
+            "SELECT * FROM messages WHERE conversation_id = ? ORDER BY id ASC",
+            (conversation_id,),
+        ).fetchall()
+        result = []
+        for r in rows:
+            item = dict(r)
+            for field in ("columns", "rows", "chart"):
+                if item.get(field):
+                    try:
+                        item[field] = json.loads(item[field])
+                    except (json.JSONDecodeError, TypeError):
+                        item[field] = None
+            result.append(item)
+        return result
+    finally:
+        conn.close()
