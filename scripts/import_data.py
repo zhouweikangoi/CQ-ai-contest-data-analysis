@@ -15,7 +15,7 @@ import argparse
 from pathlib import Path
 
 # 数据源配置
-DATA_DIR = r"E:\吴组\题一数据\结构化数据"
+DATA_DIR = os.path.join(os.path.dirname(__file__), "..", "赛题1：智能数据分析系统", "结构化数据")
 INDUSTRY_FILES = {
     "金融": os.path.join(DATA_DIR, "金融", "financial_asset_management.xlsx"),
     "医疗": os.path.join(DATA_DIR, "医疗", "Healthcare_Analytics_Competition.xlsx"),
