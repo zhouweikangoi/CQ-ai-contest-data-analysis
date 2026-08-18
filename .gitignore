@@ -43,3 +43,4 @@ frontend/playwright-report/
 
 # 评审报告（本地资料，不提交）
 product-review*/
+backend/data/custom_domains.json
