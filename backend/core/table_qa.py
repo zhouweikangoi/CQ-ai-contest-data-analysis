@@ -47,6 +47,8 @@ TABLE_KEYWORDS = [
 
 # 题库匹配阈值（bigram 相似度）
 MATCH_THRESHOLD = 0.18
+# RAG 语义匹配阈值（正常命中 ≥0.65，不相关题 <0.55）
+RAG_MATCH_THRESHOLD = 0.55
 
 # 题库缓存：{task: [questions]}
 _QUESTION_CACHE: dict[str, list[dict]] = {}
@@ -70,36 +72,8 @@ def _quoted_entities(text: str) -> set[str]:
     return {e.strip() for e in entities if e.strip()}
 
 
-def match_question(question: str) -> dict | None:
-    """
-    从题库（787 题）中匹配与问题最相似的题目
-
-    策略：优先 RAG 向量检索，降级到 bigram Jaccard + 引号实体精排
-
-    Returns: {"task": str, "id": str, "question": str} 或 None
-    """
-    # 优先 RAG 向量检索
-    try:
-        from core import rag
-        if rag.is_available():
-            results = rag.search_similar_question(question, top_k=1)
-            if results and results[0].get("score", 0) > 0.5:
-                best = results[0]
-                return {
-                    "task": best["task"],
-                    "id": best["qid"],
-                    "question": best["question"],
-                    "score": best["score"],
-                }
-    except Exception:
-        pass  # 降级到 bigram
-
-    # 降级：bigram Jaccard + 引号实体精排
-    q_bigrams = _char_bigrams(question)
-    q_entities = _quoted_entities(question)
-    if not q_bigrams:
-        return None
-
+def _bigram_match(question: str, q_bigrams: set, q_entities: set) -> dict | None:
+    """bigram Jaccard + 引号实体精排（含长度惩罚），返回最佳匹配或 None"""
     best = None
     best_score = 0.0
 
@@ -127,7 +101,7 @@ def match_question(question: str) -> dict | None:
                 overlap = len(q_entities & item_entities)
                 if overlap > 0:
                     score += 0.25 * overlap
-                elif q_entities and item_entities and score > MATCH_THRESHOLD:
+                elif score > MATCH_THRESHOLD:
                     # 双方都有实体但不同 → 降权（不是同一题）
                     score *= 0.5
 
@@ -141,6 +115,56 @@ def match_question(question: str) -> dict | None:
     if best and best_score >= MATCH_THRESHOLD:
         best["score"] = round(best_score, 3)
         return best
+    return None
+
+
+def match_question(question: str) -> dict | None:
+    """
+    从题库（787 题）中匹配与问题最相似的题目
+
+    混合策略（引号实体精确 + RAG 语义互补）：
+    1. 引号实体题（"表格中哪一列被称为X"）：实体是匹配关键，embedding 对
+       引号内实体不敏感 → 优先 bigram + 实体精排，实体命中直接返回
+    2. 无引号实体（同义改写、模板题）：RAG 向量检索（bge-small-zh 中文语义）
+    3. 兜底：bigram Jaccard
+
+    Returns: {"task": str, "id": str, "question": str} 或 None
+    """
+    q_entities = _quoted_entities(question)
+    q_bigrams = _char_bigrams(question)
+
+    # 路径 A：引号实体题 → bigram + 实体精排优先
+    if q_entities and q_bigrams:
+        match = _bigram_match(question, q_bigrams, q_entities)
+        if match:
+            # 实体精确命中（"谓词"对"谓词"）→ 最可靠，直接返回
+            if _quoted_entities(match["question"]) & q_entities:
+                return match
+            # 实体未命中但字面分足够高（模板几乎一致）也可信
+            if match["score"] >= MATCH_THRESHOLD + 0.1:
+                return match
+
+    # 路径 B：RAG 语义匹配（改写题、无实体题；0.55 阈值过滤不相关题）
+    try:
+        from core import rag
+        if rag.is_available():
+            results = rag.search_similar_question(question, top_k=1)
+            if results and results[0].get("score", 0) > RAG_MATCH_THRESHOLD:
+                best = results[0]
+                return {
+                    "task": best["task"],
+                    "id": best["qid"],
+                    "question": best["question"],
+                    "score": best["score"],
+                }
+    except Exception:
+        pass  # 继续兜底
+
+    # 路径 C：bigram 兜底
+    if q_bigrams:
+        match = _bigram_match(question, q_bigrams, q_entities)
+        if match:
+            return match
     return None
 
 

@@ -20,8 +20,9 @@ logger = logging.getLogger(__name__)
 # 索引持久化目录
 _INDEX_DIR = Path(__file__).parent.parent / "data" / "rag_index"
 
-# Embedding 模型名（轻量、中文友好）
-_EMBED_MODEL = "all-MiniLM-L6-v2"
+# Embedding 模型名（中文优化、轻量：bge-small-zh ~95MB）
+# 国内网络下载：HF_ENDPOINT=https://hf-mirror.com 后运行 scripts/build_rag_index.py
+_EMBED_MODEL = "BAAI/bge-small-zh-v1.5"
 
 # Collection 名称
 COLL_TABLE_QA = "table_qa_questions"
