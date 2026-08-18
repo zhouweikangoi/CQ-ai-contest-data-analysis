@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Bot, ChevronDown, ChevronUp, User } from "lucide-react";
+import { Bot, ChevronDown, ChevronUp, Loader2, User } from "lucide-react";
 import type { Message } from "../types";
 import SqlCode from "./SqlCode";
 
@@ -21,7 +21,7 @@ export default function ChatHistory({ messages }: Props) {
         </div>
       )}
       {messages.map((msg) => (
-        <div key={msg.id} className={`message ${msg.role}`}>
+        <div key={msg.id} className={`message ${msg.role}${msg.streaming ? " streaming" : ""}`}>
           <div className="message-avatar">
             {msg.role === "user" ? <User size={16} /> : <Bot size={16} />}
           </div>
@@ -31,9 +31,21 @@ export default function ChatHistory({ messages }: Props) {
               <span className="message-time">
                 {new Date(msg.timestamp).toLocaleTimeString("zh-CN", { hour: "2-digit", minute: "2-digit" })}
               </span>
+              {msg.streaming && <span className="streaming-badge"><Loader2 size={12} className="spin" /> 生成中…</span>}
+              {msg.intent && !msg.streaming && (
+                <span className="intent-tag">
+                  {msg.intent === "chat" ? "📊 SQL 查询" : msg.intent === "report" ? "📝 决策报告" : msg.intent === "model" ? "🔬 建模分析" : "📋 表格问答"}
+                </span>
+              )}
             </div>
             <div className="message-text">{msg.question}</div>
-            {msg.sql && <InlineSql sql={msg.sql} />}
+            {msg.streaming && msg.sqlTokens && msg.sqlTokens.length > 0 && (
+              <div className="streaming-sql">
+                <code className="streaming-sql-code">{msg.sqlTokens.join("")}</code>
+                <span className="typing-cursor">▊</span>
+              </div>
+            )}
+            {msg.sql && !msg.streaming && <InlineSql sql={msg.sql} />}
           </div>
         </div>
       ))}

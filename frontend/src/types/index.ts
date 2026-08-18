@@ -36,6 +36,12 @@ export interface Message {
   chart?: ChartConfig | null;
   error?: string;
   timestamp: number;
+  /** 流式生成中标记 */
+  streaming?: boolean;
+  /** 流式 SQL 累积 token */
+  sqlTokens?: string[];
+  /** 意图标签（流式返回） */
+  intent?: string;
 }
 
 /** 上传响应 */
@@ -216,4 +222,14 @@ export interface HistoryMessage {
   chart: ChartConfig | null;
   error: string | null;
   created_at: string;
+}
+
+/** SSE 流式事件回调 */
+export interface StreamCallbacks {
+  onIntent?: (intent: string) => void;
+  onSqlToken?: (token: string) => void;
+  onSqlDone?: (sql: string) => void;
+  onResult?: (data: Record<string, unknown>) => void;
+  onError?: (message: string) => void;
+  onDone?: () => void;
 }

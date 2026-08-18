@@ -5,6 +5,7 @@ import type {
   DomainInfo,
   ModelResponse,
   ReportResponse,
+  StreamCallbacks,
   TableQaRequest,
   TableQaResponse,
   TableQaTaskInfo,
@@ -207,4 +208,90 @@ export async function smartAsk(
   }
 
   return resp.json();
+}
+
+/**
+ * SSE 流式智能路由 — 前端打字机效果
+ * 通过 fetch + ReadableStream 读取 text/event-stream
+ */
+export async function smartAskStream(
+  question: string,
+  domain: string,
+  callbacks: StreamCallbacks,
+  sessionId?: string,
+  token?: string,
+  conversationId?: number,
+): Promise<void> {
+  const resp = await fetch(`${API_BASE}/ask/stream`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      question,
+      domain,
+      session_id: sessionId,
+      token,
+      conversation_id: conversationId,
+    }),
+  });
+
+  if (!resp.ok) {
+    const text = await resp.text();
+    throw new Error(`流式请求失败 (${resp.status}): ${text}`);
+  }
+
+  const reader = resp.body?.getReader();
+  if (!reader) throw new Error("ReadableStream 不可用");
+
+  const decoder = new TextDecoder();
+  let buffer = "";
+
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    buffer += decoder.decode(value, { stream: true });
+
+    // 按双换行分割 SSE 事件
+    const parts = buffer.split("\n\n");
+    buffer = parts.pop() || "";
+
+    for (const part of parts) {
+      if (!part.trim()) continue;
+      let eventType = "message";
+      let data = "";
+      for (const line of part.split("\n")) {
+        if (line.startsWith("event: ")) {
+          eventType = line.slice(7).trim();
+        } else if (line.startsWith("data: ")) {
+          data = line.slice(6);
+        }
+      }
+      if (!data) continue;
+
+      try {
+        const parsed = JSON.parse(data);
+        switch (eventType) {
+          case "intent":
+            callbacks.onIntent?.(parsed.intent);
+            break;
+          case "sql_token":
+            callbacks.onSqlToken?.(parsed.token);
+            break;
+          case "sql_done":
+            callbacks.onSqlDone?.(parsed.sql);
+            break;
+          case "result":
+            callbacks.onResult?.(parsed);
+            break;
+          case "error":
+            callbacks.onError?.(parsed.message);
+            break;
+          case "done":
+            callbacks.onDone?.();
+            break;
+        }
+      } catch {
+        // JSON 解析失败，跳过
+      }
+    }
+  }
 }

@@ -5,6 +5,7 @@ Text2SQL 引擎 — 核心链路：
 import json
 import re
 import httpx
+from collections import OrderedDict
 from pathlib import Path
 from typing import Optional
 
@@ -320,6 +321,47 @@ def _build_rag_fewshot(question: str, domain: str, max_examples: int = 3) -> str
         return ""
 
 
+# ── SQL 语义缓存（内存 LRU，避免重复调 DeepSeek）──
+_SQL_CACHE_MAX = 200
+_SQL_CACHE_THRESHOLD = 0.92
+_sql_cache: OrderedDict[str, list[dict]] = OrderedDict()  # domain -> [{question, sql}]
+
+
+def _cache_lookup(question: str, domain: str) -> str | None:
+    """通过 RAG embedding 查找缓存中相似问题，超过阈值直接返回缓存 SQL"""
+    entries = _sql_cache.get(domain)
+    if not entries:
+        return None
+    try:
+        from core import rag
+        if not rag.is_available():
+            return None
+        results = rag.search_similar_sql(question, domain=domain, top_k=1)
+        if not results:
+            return None
+        top = results[0]
+        if top.get("score", 0) >= _SQL_CACHE_THRESHOLD:
+            for e in entries:
+                if e["question"] == top["question"]:
+                    # LRU: 移到最后（最近使用）
+                    _sql_cache[domain].remove(e)
+                    _sql_cache[domain].append(e)
+                    return e["sql"]
+    except Exception:
+        pass
+    return None
+
+
+def _cache_store(question: str, sql: str, domain: str):
+    """存入缓存（LRU 淘汰，上限 200 条/域）"""
+    if domain not in _sql_cache:
+        _sql_cache[domain] = []
+    entries = _sql_cache[domain]
+    entries.append({"question": question, "sql": sql})
+    if len(entries) > _SQL_CACHE_MAX:
+        entries.pop(0)  # 淘汰最旧
+
+
 async def generate_sql(
     question: str,
     domain: str = "finance",
@@ -337,6 +379,12 @@ async def generate_sql(
 
     Returns: {"sql": str, "error": str | None}
     """
+    # 语义缓存命中（仅单轮查询，多轮追问不走缓存）
+    if not history:
+        cached = _cache_lookup(question, domain)
+        if cached:
+            return {"sql": cached, "error": None}
+
     table_context = build_table_context(domain, question)
 
     # RAG 动态 few-shot：从向量索引中检索最相似的历史 SQL 示例
@@ -379,6 +427,9 @@ async def generate_sql(
                 # SQL 完整性检查：缺 FROM 时自动补全
                 if "FROM" not in sql.upper():
                     sql = _auto_fix_missing_from(sql, domain)
+                # 缓存成功生成的 SQL
+                if not history:
+                    _cache_store(question, sql, domain)
                 return {"sql": sql, "error": None}
             else:
                 last_error = "LLM 未返回有效 SQL"
@@ -395,6 +446,58 @@ async def generate_sql(
                 break
 
     return {"sql": "", "error": last_error or "SQL 生成失败"}
+
+
+async def generate_sql_stream(
+    question: str,
+    domain: str = "finance",
+    history: list[dict] | None = None,
+):
+    """
+    流式版 generate_sql：yield ("token", text) 或 ("done", sql) 或 ("error", msg)
+    """
+    from typing import AsyncGenerator
+    table_context = build_table_context(domain, question)
+    rag_fewshot = _build_rag_fewshot(question, domain)
+
+    history_text = ""
+    if history:
+        parts = []
+        for msg in history:
+            role_cn = "用户" if msg["role"] == "user" else "助手"
+            parts.append(f"{role_cn}: {msg['content']}")
+        history_text = "# 历史对话\n" + "\n".join(parts) + "\n\n"
+
+    user_prompt = f"""{table_context}
+
+{FEW_SHOT_EXAMPLES}
+{rag_fewshot}
+{history_text}# 当前问题
+{question}
+
+注意：如果当前问题是历史对话的追问（如“那北京的呢？”“再统计一下”），请结合历史对话理解意图；如果是全新问题，忽略历史。"""
+
+    messages = [
+        {"role": "system", "content": SYSTEM_PROMPT},
+        {"role": "user", "content": user_prompt},
+    ]
+
+    try:
+        from core.llm import call_deepseek_stream
+        collected = []
+        async for token in call_deepseek_stream(messages):
+            collected.append(token)
+            yield ("token", token)
+        raw_sql = "".join(collected)
+        sql = extract_sql(raw_sql).rstrip(";").strip()
+        if sql:
+            if "FROM" not in sql.upper():
+                sql = _auto_fix_missing_from(sql, domain)
+            yield ("done", sql)
+        else:
+            yield ("error", "LLM 未返回有效 SQL")
+    except Exception as e:
+        yield ("error", f"API 调用失败: {str(e)}")
 
 
 async def fix_sql(
