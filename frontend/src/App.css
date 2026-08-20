@@ -1826,3 +1826,70 @@ html.desktop-page, html.desktop-page body {
   border-radius: 8px; font-size: 12px; overflow-x: auto;
   font-family: "Cascadia Code", Consolas, monospace;
 }
+/* ── 悬浮球全屏 overlay 内嵌面板（会话列表 / 用户中心） ── */
+.fa-overlay-actions {
+  display: flex; align-items: center; gap: 6px;
+  margin-left: auto; margin-right: 8px;
+}
+.fa-overlay-scroll {
+  height: 100%; display: flex; flex-direction: column;
+}
+.fa-overlay-scroll .session-list { height: 100%; }
+/* 悬浮球 overlay 内的登录面板：不盖全屏（否则挡住头部关闭按钮），仅占容器 */
+.fa-overlay-scroll .login-overlay {
+  position: static; inset: auto; z-index: auto;
+  background: transparent; overflow: visible;
+  min-height: 100%; flex: 1;
+}
+.fa-overlay-error {
+  margin-bottom: 10px; padding: 8px 12px;
+  background: var(--danger-50, #fef2f2); border: 1px solid var(--danger, #f87171);
+  border-radius: 8px; font-size: 12px; color: var(--danger, #dc2626);
+}
+/* 头部用户首字小头像 */
+.fa-user-avatar {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 18px; height: 18px; border-radius: 50%;
+  background: var(--gradient); color: #fff;
+  font-size: 11px; font-weight: 700; line-height: 1;
+}
+/* 未登录会话空态 */
+.fa-session-guest {
+  flex: 1; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 10px;
+  color: var(--text-3); font-size: 13px; text-align: center;
+}
+.fa-session-guest-icon { opacity: 0.5; }
+/* 用户中心卡片 */
+.fa-user-card {
+  display: flex; flex-direction: column; align-items: center;
+  padding: 32px 16px; gap: 8px;
+}
+.fa-user-avatar-lg {
+  display: flex; align-items: center; justify-content: center;
+  width: 64px; height: 64px; border-radius: 50%;
+  background: var(--gradient); color: #fff;
+  font-size: 26px; font-weight: 700;
+}
+.fa-user-name { font-size: 16px; font-weight: 700; color: var(--text-1); }
+.fa-user-meta { font-size: 12px; color: var(--text-3); }
+.fa-user-logout {
+  margin-top: 12px; display: inline-flex; align-items: center; gap: 6px;
+  padding: 7px 18px; font-size: 13px;
+  background: var(--surface); color: var(--danger, #dc2626);
+  border: 1px solid var(--danger, #f87171); border-radius: 8px; cursor: pointer;
+}
+.fa-user-logout:hover { background: var(--danger-50, #fef2f2); }
+/* ── 打印：只留对话消息区 ── */
+@media print {
+  .floating-ball, .floating-header, .floating-panel .chat-input,
+  .floating-icon-btn, .fa-fullscreen-btn, .qa-options, .fa-overlay-actions,
+  .fa-overlay-scroll, .fa-user-card, .fa-session-guest { display: none !important; }
+  html.desktop-page body, html.desktop-page .desktop-app { background: #fff !important; }
+  .floating-panel {
+    position: static !important; width: 100% !important; height: auto !important;
+    max-height: none !important; border: none !important;
+  }
+  .floating-root, .floating-panel, .floating-messages { overflow: visible !important; }
+  .message { break-inside: avoid; }
+}

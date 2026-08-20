@@ -1,9 +1,14 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
-import { Bot, CornerDownRight, Maximize2, Sparkles, Upload, User, X } from "lucide-react";
-import type { ChartConfig, DomainInfo, Message } from "../types";
+import { Bot, CornerDownRight, FileCode2, FileDown, FileText, History, LogOut, Maximize2, Moon, Printer, Sparkles, Sun, Upload, User, UserRound, X } from "lucide-react";
+import type { ChartConfig, Conversation, DomainInfo, Message, User as AuthUser } from "../types";
 import { fetchDomains, smartAskStream } from "../api/chat";
+import { clearAuth, getStoredUser } from "../api/auth";
+import { downloadDocx, downloadHtml, downloadMarkdown } from "../lib/exportMarkdown";
+import { loadConversationMessages } from "../lib/conversationMessages";
 import ChatInput from "./ChatInput";
+import LoginPanel from "./LoginPanel";
 import ResultTable from "./ResultTable";
+import SessionList from "./SessionList";
 import UploadPanel from "./UploadPanel";
 import { shortcutManager, SHORTCUTS } from "../lib/shortcuts";
 import { networkMonitor, checkBackendHealth } from "../lib/network";
@@ -69,14 +74,24 @@ export default function FloatingAssistant({
   desktop = false, token, domains: domainsProp, domain: domainProp,
   onDomainChange, onUploadSuccess,
 }: Props) {
+  // 登录态（内部管理：props.token 作为初始值，悬浮球内登录后自行更新）
+  const [authToken, setAuthToken] = useState(token);
+  const [user, setUser] = useState<AuthUser | null>(() => getStoredUser());
   // desktop 模式：域列表/当前域由组件内部维护（Electron 窗口无主界面）
   const [domains, setDomains] = useState<DomainInfo[]>(desktop ? DEFAULT_DOMAINS : domainsProp);
   const [domain, setDomain] = useState(desktop ? "finance" : domainProp);
 
+  // 同步网页端顶层登录/登出（悬浮球在 entered 门控外常驻挂载，props.token 会变化；
+  // 悬浮球内部登录/退出由 handleLogin/handleLogout 自行更新）
+  useEffect(() => {
+    setAuthToken(token);
+    setUser(getStoredUser());
+  }, [token]);
+
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState<Message[]>(() => {
     // 会话恢复：桌面球/游客模式从本地恢复最近对话
-    if (desktop || !token) {
+    if (desktop || !authToken) {
       try {
         const saved = localStorage.getItem(STORAGE_KEY);
         if (saved) {
@@ -91,8 +106,18 @@ export default function FloatingAssistant({
   const [showUpload, setShowUpload] = useState(false);
   // 摘要模式下已本地展开完整数据的消息 id
   const [expandedIds, setExpandedIds] = useState<Set<string>>(new Set());
-  // 对话内全屏查看的消息
-  const [fullscreenMsg, setFullscreenMsg] = useState<Message | null>(null);
+  // 全屏 overlay：消息详情 / 会话列表 / 用户中心
+  type OverlayState =
+    | { type: "message"; msg: Message }
+    | { type: "sessions" }
+    | { type: "user" }
+    | null;
+  const [overlay, setOverlay] = useState<OverlayState>(null);
+  // 会话列表刷新信号（新建/删除后重载）
+  const [sessionRefresh, setSessionRefresh] = useState(0);
+  const [sessionErr, setSessionErr] = useState("");
+  // 主题切换后强制刷新按钮图标
+  const [themeTick, setThemeTick] = useState(0);
   // 网页版球的拖动位置（desktop 模式拖动=移动窗口，不记录位置）
   const [ballPos, setBallPos] = useState<{ x: number; y: number } | null>(() => {
     if (desktop) return null;
@@ -117,22 +142,22 @@ export default function FloatingAssistant({
 
   // 恢复会话 id（登录用户续聊同一会话）
   useEffect(() => {
-    if (desktop || !token) {
+    if (desktop || !authToken) {
       try {
         const v = localStorage.getItem(CONV_KEY);
         if (v) convIdRef.current = Number(v);
       } catch { /* ignore */ }
     }
-  }, [desktop, token]);
+  }, [desktop, authToken]);
 
   // 会话持久化（桌面球/游客）
   useEffect(() => {
-    if (desktop || !token) {
+    if (desktop || !authToken) {
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(messages.slice(-60)));
       } catch { /* ignore */ }
     }
-  }, [messages, desktop, token]);
+  }, [messages, desktop, authToken]);
 
   // 球位置持久化（网页版）
   useEffect(() => {
@@ -312,7 +337,7 @@ export default function FloatingAssistant({
           onDone: () => {},
         },
         sessionIdRef.current,
-        token || undefined,
+        authToken || undefined,
         convIdRef.current || undefined
       );
     } catch (e) {
@@ -323,7 +348,7 @@ export default function FloatingAssistant({
     } finally {
       setLoading(false);
     }
-  }, [domain, token]);
+  }, [domain, authToken]);
 
   // 追问选项：查看完整数据 → 本地展开；其余 → 作为新问题发送
   const handleOption = useCallback((msgId: string, opt: string) => {
@@ -336,12 +361,65 @@ export default function FloatingAssistant({
 
   // 对话内全屏：网页版 overlay；桌面版先放大窗口
   const openFullscreen = useCallback((m: Message) => {
-    setFullscreenMsg(m);
+    setOverlay({ type: "message", msg: m });
     window.desktopAPI?.expand();
   }, []);
-  const closeFullscreen = useCallback(() => {
-    setFullscreenMsg(null);
+  const closeOverlay = useCallback(() => {
+    setOverlay(null);
     window.desktopAPI?.restore();
+  }, []);
+
+  // ── 登录 / 退出 ──
+  const handleLogin = useCallback((u: AuthUser, t: string) => {
+    setUser(u);
+    setAuthToken(t);
+    setOverlay(null);
+  }, []);
+  const handleLogout = useCallback(() => {
+    clearAuth();
+    setUser(null);
+    setAuthToken("");
+    setOverlay(null);
+  }, []);
+
+  // ── 暗色主题切换（写 html[data-theme]，悬浮球 CSS 变量自动跟随） ──
+  const toggleTheme = useCallback(() => {
+    const el = document.documentElement;
+    const next = el.dataset.theme === "dark" ? "light" : "dark";
+    el.dataset.theme = next;
+    try { localStorage.setItem("theme", next); } catch { /* ignore */ }
+    setThemeTick((t) => t + 1);
+  }, []);
+
+  // ── 会话列表 ──
+  const handleSelectConv = useCallback(async (conv: Conversation) => {
+    if (!authToken) return;
+    const { messages: loaded, error } = await loadConversationMessages(authToken, conv.id);
+    if (error) {
+      setSessionErr(error);
+      return;
+    }
+    setSessionErr("");
+    setMessages(loaded);
+    setExpandedIds(new Set());
+    setDomain(conv.domain);
+    if (!desktop) onDomainChange(conv.domain);
+    convIdRef.current = conv.id;
+    try { localStorage.setItem(CONV_KEY, String(conv.id)); } catch { /* ignore */ }
+    setOverlay(null);
+  }, [authToken, desktop, onDomainChange]);
+  const handleNewConv = useCallback((conv: Conversation) => {
+    convIdRef.current = conv.id;
+    setMessages([]);
+    setExpandedIds(new Set());
+    setDomain(conv.domain);
+    setSessionRefresh((v) => v + 1);
+  }, []);
+  const handleDelConv = useCallback(() => {
+    // 删除后重置续聊点（下次提问自动新建会话）
+    convIdRef.current = null;
+    try { localStorage.removeItem(CONV_KEY); } catch { /* ignore */ }
+    setSessionRefresh((v) => v + 1);
   }, []);
 
   const handleDomainChange = (d: string) => {
@@ -376,6 +454,26 @@ export default function FloatingAssistant({
             </select>
             <button className="floating-icon-btn" title="上传数据" onClick={() => setShowUpload(true)}>
               <Upload size={14} />
+            </button>
+            <button className="floating-icon-btn" title="历史会话" onClick={() => setOverlay({ type: "sessions" })}>
+              <History size={14} />
+            </button>
+            <button
+              key={themeTick}
+              className="floating-icon-btn"
+              title="切换明暗主题"
+              onClick={toggleTheme}
+            >
+              {document.documentElement.dataset.theme === "dark" ? <Sun size={14} /> : <Moon size={14} />}
+            </button>
+            <button
+              className="floating-icon-btn"
+              title={user ? `用户：${user.username}` : "登录 / 注册"}
+              onClick={() => setOverlay({ type: "user" })}
+            >
+              {user
+                ? <span className="fa-user-avatar" title={user.username}>{user.username.charAt(0)}</span>
+                : <UserRound size={14} />}
             </button>
             <button className="floating-close-btn" title="收起面板" onClick={() => setOpen(false)}>
               <X size={14} />
@@ -503,31 +601,105 @@ export default function FloatingAssistant({
         </button>
       )}
 
-      {/* 对话内全屏查看（覆盖整个窗口/页面） */}
-      {fullscreenMsg && (
-        <div className="fa-fullscreen-overlay" onClick={closeFullscreen}>
+      {/* 全屏 overlay：消息详情（含导出/打印）/ 会话列表 / 用户中心 */}
+      {overlay && (
+        <div className="fa-fullscreen-overlay" onClick={closeOverlay}>
           <div className="fa-fullscreen-content" onClick={(e) => e.stopPropagation()}>
             <div className="fa-fullscreen-header">
-              <span className="fa-fullscreen-title">📊 {fullscreenMsg.question}</span>
-              <button className="floating-icon-btn" title="关闭全屏" onClick={closeFullscreen}>
+              {overlay.type === "message" ? (
+                <>
+                  <span className="fa-fullscreen-title">📊 {overlay.msg.question}</span>
+                  <div className="fa-overlay-actions">
+                    <button className="floating-icon-btn" title="导出 Markdown" onClick={() => downloadMarkdown(messages)}>
+                      <FileText size={13} />
+                    </button>
+                    <button className="floating-icon-btn" title="导出 HTML" onClick={() => downloadHtml(messages)}>
+                      <FileCode2 size={13} />
+                    </button>
+                    <button className="floating-icon-btn" title="导出 Word" onClick={() => void downloadDocx(messages)}>
+                      <FileDown size={13} />
+                    </button>
+                    <button className="floating-icon-btn" title="打印对话" onClick={() => window.print()}>
+                      <Printer size={13} />
+                    </button>
+                  </div>
+                </>
+              ) : (
+                <span className="fa-fullscreen-title">
+                  {overlay.type === "sessions" ? "🗂 历史会话" : "👤 用户中心"}
+                </span>
+              )}
+              <button className="floating-icon-btn" title="关闭" onClick={closeOverlay}>
                 <X size={15} />
               </button>
             </div>
             <div className="fa-fullscreen-body">
-              {fullscreenMsg.summary && (
-                <div className="qa-summary">
-                  <div className="qa-summary-title">📊 简要概括</div>
-                  <div className="qa-summary-text">{fullscreenMsg.summary}</div>
+              {overlay.type === "message" && (
+                <>
+                  {overlay.msg.summary && (
+                    <div className="qa-summary">
+                      <div className="qa-summary-title">📊 简要概括</div>
+                      <div className="qa-summary-text">{overlay.msg.summary}</div>
+                    </div>
+                  )}
+                  {overlay.msg.sql && <div className="fa-fullscreen-sql"><code>{overlay.msg.sql}</code></div>}
+                  {overlay.msg.rows && overlay.msg.rows.length > 0 && (
+                    <ResultTable columns={overlay.msg.columns || []} rows={overlay.msg.rows} />
+                  )}
+                  {overlay.msg.chart && (
+                    <Suspense fallback={<div className="chart-loading">图表加载中…</div>}>
+                      <ChartDisplay chart={overlay.msg.chart} rows={overlay.msg.rows || []} />
+                    </Suspense>
+                  )}
+                </>
+              )}
+              {overlay.type === "sessions" && (
+                <div className="fa-overlay-scroll">
+                  {!authToken ? (
+                    <div className="fa-session-guest">
+                      <div className="fa-session-guest-icon"><History size={28} strokeWidth={1.5} /></div>
+                      <p>登录后可跨设备同步历史会话</p>
+                      <button className="qa-option" onClick={() => setOverlay({ type: "user" })}>
+                        <UserRound size={12} /> 去登录
+                      </button>
+                    </div>
+                  ) : (
+                    <>
+                      {sessionErr && <div className="fa-overlay-error">❌ {sessionErr}</div>}
+                      <SessionList
+                        token={authToken}
+                        currentDomain={domain}
+                        activeId={convIdRef.current}
+                        refreshKey={sessionRefresh}
+                        onSelect={handleSelectConv}
+                        onNew={handleNewConv}
+                        onDeleted={handleDelConv}
+                        onError={setSessionErr}
+                      />
+                    </>
+                  )}
                 </div>
               )}
-              {fullscreenMsg.sql && <div className="fa-fullscreen-sql"><code>{fullscreenMsg.sql}</code></div>}
-              {fullscreenMsg.rows && fullscreenMsg.rows.length > 0 && (
-                <ResultTable columns={fullscreenMsg.columns || []} rows={fullscreenMsg.rows} />
-              )}
-              {fullscreenMsg.chart && (
-                <Suspense fallback={<div className="chart-loading">图表加载中…</div>}>
-                  <ChartDisplay chart={fullscreenMsg.chart} rows={fullscreenMsg.rows || []} />
-                </Suspense>
+              {overlay.type === "user" && (
+                <div className="fa-overlay-scroll">
+                  {user ? (
+                    <div className="fa-user-card">
+                      <div className="fa-user-avatar-lg">{user.username.charAt(0)}</div>
+                      <div className="fa-user-name">{user.username}</div>
+                      <div className="fa-user-meta">
+                        注册于 {new Date(user.created_at.replace(" ", "T")).toLocaleDateString("zh-CN")}
+                      </div>
+                      <button className="fa-user-logout" onClick={handleLogout}>
+                        <LogOut size={14} /> 退出登录
+                      </button>
+                    </div>
+                  ) : (
+                    <LoginPanel
+                      onLogin={handleLogin}
+                      onGuest={() => setOverlay(null)}
+                    />
+                  )}
+                </div>
               )}
             </div>
           </div>

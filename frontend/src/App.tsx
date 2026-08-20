@@ -1,10 +1,10 @@
 import { useState, useCallback, useEffect, lazy, Suspense } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { BarChart3, Database, Table2, Upload, LogOut, FileText, Moon, Sun, Download, Printer, Gauge, ChevronDown, FileCode2, PanelRightClose, PanelRightOpen, Maximize2, X, Bot } from "lucide-react";
-import type { Message, DomainInfo, User, Conversation, HistoryMessage } from "./types";
+import type { Message, DomainInfo, User, Conversation } from "./types";
 import { fetchDomains, smartAskStream } from "./api/chat";
 import { getToken, getStoredUser, clearAuth, logout as apiLogout } from "./api/auth";
-import { fetchConversationMessages } from "./api/conversations";
+import { loadConversationMessages } from "./lib/conversationMessages";
 import { downloadMarkdown, downloadHtml, downloadDocx } from "./lib/exportMarkdown";
 import { toast } from "./lib/toast";
 import ChatInput from "./components/ChatInput";
@@ -361,42 +361,27 @@ function App() {
   const handleSelectConversation = useCallback(async (conv: Conversation) => {
     if (!token) return;
     setSessionError("");
-    try {
-      const history = await fetchConversationMessages(token, conv.id);
-      // 转为 Message 列表
-      const loaded: Message[] = [];
-      history.forEach((h: HistoryMessage) => {
-        loaded.push({
-          id: `hist-${h.id}`,
-          role: h.role,
-          question: h.question || "",
-          sql: h.sql || undefined,
-          columns: h.columns || undefined,
-          rows: h.rows || undefined,
-          chart: h.chart,
-          error: h.error || undefined,
-          timestamp: new Date(h.created_at.replace(" ", "T")).getTime(),
-        });
+    const { messages: loaded, error } = await loadConversationMessages(token, conv.id);
+    if (error) {
+      setSessionError(error);
+      return;
+    }
+    setMessages(loaded);
+    setActiveConversationId(conv.id);
+    setDomain(conv.domain);
+    setSessionId(newSessionId());
+    setLatestResult(null);
+    setAskResult(null);
+    // 恢复最后一个成功结果到右侧面板
+    const lastAssistant = [...loaded].reverse().find((m) => m.role === "assistant" && m.sql && m.rows);
+    if (lastAssistant) {
+      setLatestResult({
+        sql: lastAssistant.sql || "",
+        columns: lastAssistant.columns || [],
+        rows: lastAssistant.rows || [],
+        chart: lastAssistant.chart || null,
       });
-      setMessages(loaded);
-      setActiveConversationId(conv.id);
-      setDomain(conv.domain);
-      setSessionId(newSessionId());
-      setLatestResult(null);
-      setAskResult(null);
-      // 恢复最后一个成功结果到右侧面板
-      const lastAssistant = [...loaded].reverse().find((m) => m.role === "assistant" && m.sql && m.rows);
-      if (lastAssistant) {
-        setLatestResult({
-          sql: lastAssistant.sql || "",
-          columns: lastAssistant.columns || [],
-          rows: lastAssistant.rows || [],
-          chart: lastAssistant.chart || null,
-        });
-        setLastQuestion(lastAssistant.question);
-      }
-    } catch {
-      setSessionError("加载会话失败");
+      setLastQuestion(lastAssistant.question);
     }
   }, [token]);
 

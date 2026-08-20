@@ -119,4 +119,46 @@ test.describe("智能数据分析系统 E2E", () => {
     await page.locator(".floating-icon-btn[title='收起']").click();
     await expect(page.locator(".floating-ball")).toBeVisible();
   });
+
+  test("悬浮球历史会话列表：新建、切换与删除", async ({ page }) => {
+    await registerAndLogin(page);
+    // 打开悬浮球
+    await page.locator(".floating-ball").click();
+    await expect(page.locator(".floating-panel")).toBeVisible();
+    // 打开历史会话（登录态 → 直接显示会话列表；限定在 overlay 内避免与网页端侧边栏冲突）
+    await page.locator(".floating-icon-btn[title='历史会话']").click();
+    const faSessions = page.locator(".fa-fullscreen-overlay .session-list");
+    await expect(page.locator(".fa-fullscreen-overlay")).toBeVisible();
+    await expect(faSessions).toBeVisible();
+    // 新建会话 → 列表出现 1 项
+    await faSessions.locator(".session-new-btn").click();
+    await expect(faSessions.locator(".session-item")).toHaveCount(1);
+    // 点击切换 → overlay 关闭（切换成功）
+    await faSessions.locator(".session-item").first().click();
+    await expect(page.locator(".fa-fullscreen-overlay")).not.toBeVisible();
+    // 删除该会话 → 列表清空
+    await page.locator(".floating-icon-btn[title='历史会话']").click();
+    const faSessions2 = page.locator(".fa-fullscreen-overlay .session-list");
+    await faSessions2.locator(".session-item").first().locator(".session-item-del").click();
+    await expect(faSessions2.locator(".session-item")).toHaveCount(0);
+    // 关闭 overlay（否则盖住头部按钮）
+    await page.locator(".fa-fullscreen-overlay .floating-icon-btn[title='关闭']").click();
+    await expect(page.locator(".fa-fullscreen-overlay")).not.toBeVisible();
+    // 用户中心：显示当前登录用户名 + 可关闭
+    await page.locator(".floating-icon-btn[title^='用户：']").click();
+    await expect(page.locator(".fa-user-name")).toBeVisible();
+    await page.locator(".fa-fullscreen-overlay .floating-icon-btn[title='关闭']").click();
+    await expect(page.locator(".fa-fullscreen-overlay")).not.toBeVisible();
+  });
+
+  test("悬浮球暗色主题切换生效", async ({ page }) => {
+    await registerAndLogin(page);
+    await page.locator(".floating-ball").click();
+    await expect(page.locator(".floating-panel")).toBeVisible();
+    const html = page.locator("html");
+    const initial = (await html.getAttribute("data-theme")) || "light";
+    const next = initial === "dark" ? "light" : "dark";
+    await page.locator(".floating-icon-btn[title='切换明暗主题']").click();
+    await expect(html).toHaveAttribute("data-theme", next);
+  });
 });
