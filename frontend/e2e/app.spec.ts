@@ -115,8 +115,8 @@ test.describe("智能数据分析系统 E2E", () => {
     await expect(page.locator(".floating-panel .result-table").first()).toBeVisible({
       timeout: 60_000,
     });
-    // 收起
-    await page.locator(".floating-icon-btn[title='收起']").click();
+    // 收起（队友版圆形关闭按钮）
+    await page.locator(".floating-close-btn[title='收起面板']").click();
     await expect(page.locator(".floating-ball")).toBeVisible();
   });
 

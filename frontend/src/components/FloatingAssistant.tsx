@@ -173,8 +173,10 @@ export default function FloatingAssistant({
       key: 'Escape',
       description: '关闭面板',
       handler: () => {
-        if (fullscreenMsg) {
-          closeFullscreen();
+        if (overlay) {
+          // 关闭 overlay（内联：该 effect 位于 closeOverlay 声明之前，不能引用）
+          setOverlay(null);
+          window.desktopAPI?.restore();
         } else if (open) {
           setOpen(false);
         }
@@ -193,7 +195,7 @@ export default function FloatingAssistant({
       unregEscape();
       unregToggle();
     };
-  }, [open, fullscreenMsg, closeFullscreen]);
+  }, [open, overlay]);
 
   // ── 网络状态监测 ──
   const [networkStatus, setNetworkStatus] = useState<'online' | 'offline' | 'checking'>(
