@@ -48,6 +48,8 @@ export interface Message {
   options?: string[];
   /** 结果总行数（摘要模式） */
   row_count?: number;
+  /** 匹配到的题库原题（intent=table_qa） */
+  matched_question?: string;
 }
 
 /** 上传响应 */

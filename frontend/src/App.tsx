@@ -1,6 +1,6 @@
 import { useState, useCallback, useEffect, lazy, Suspense } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { BarChart3, Database, Table2, Upload, LogOut, FileText, Moon, Sun, Download, Printer, Gauge, ChevronDown, FileCode2, PanelRightClose, PanelRightOpen, Maximize2, X } from "lucide-react";
+import { BarChart3, Database, Table2, Upload, LogOut, FileText, Moon, Sun, Download, Printer, Gauge, ChevronDown, FileCode2, PanelRightClose, PanelRightOpen, Maximize2, X, Bot } from "lucide-react";
 import type { Message, DomainInfo, User, Conversation, HistoryMessage } from "./types";
 import { fetchDomains, smartAskStream } from "./api/chat";
 import { getToken, getStoredUser, clearAuth, logout as apiLogout } from "./api/auth";
@@ -217,6 +217,7 @@ function App() {
               intent === "report" ? "正在生成决策报告…"
               : intent === "model" ? "正在建模分析…"
               : intent === "table_qa" ? "正在匹配题库…"
+              : intent === "faq" ? "正在回答…"
               : "正在生成 SQL…";
             updateAssistant({ question: label, intent });
           },
@@ -253,7 +254,8 @@ function App() {
             const finalMsg: Partial<Message> = {
               streaming: false,
               sqlTokens: [],
-              question: `✅ ${intentLabel}完成`,
+              // faq/table_qa：直接展示文字回答（不再覆盖成"✅ 完成"状态文案）
+              question: (data.answer as string) || `✅ ${intentLabel}完成`,
               sql: (data.sql as string) || undefined,
               columns: (data.columns as string[]) || undefined,
               rows: (data.rows as (string | number)[][]) || undefined,
@@ -728,6 +730,16 @@ function App() {
                       <span className="stat-value">查询成功</span>
                     </div>
                   </div>
+                </div>
+              )}
+              {askResult && askResult.intent === "faq" && askResult.answer && (
+                <div className="report-content smart-report">
+                  <div className="report-header">
+                    <span className="report-title"><Bot size={15} /> 系统功能说明</span>
+                  </div>
+                  <pre className="smart-report-text" style={{ whiteSpace: "pre-wrap" }}>
+                    {askResult.answer}
+                  </pre>
                 </div>
               )}
               {askResult && askResult.intent === "table_qa" && (

@@ -36,6 +36,34 @@ def test_report(q):
     assert classify_intent(q) == "report"
 
 
+# ── 系统功能咨询/问候（faq）──
+@pytest.mark.parametrize("q", [
+    "你有什么功能",
+    "你能做什么",
+    "系统有哪些功能",
+    "你的主要功能是什么",
+    "怎么使用这个系统",
+    "使用说明",
+    "你是谁",
+    "你好",
+    "您好",
+    "在吗",
+])
+def test_faq(q):
+    assert classify_intent(q) == "faq"
+
+
+# ── faq 不应误伤数据/建模/报告问题 ──
+def test_faq_no_false_positive():
+    # 建模词优先于 faq（"帮助我预测…"含"预测"→ model）
+    assert classify_intent("帮助我预测销售额趋势") == "model"
+    # 报告词优先于 faq（"帮助我生成报告"→ report）
+    assert classify_intent("请帮我生成一份决策报告") == "report"
+    # "产品的功能是什么"是数据查询（无 你/系统 锚定）→ chat
+    assert classify_intent("这个产品的功能是什么") == "chat"
+    assert classify_intent("统计每个功能模块的使用情况") == "chat"
+
+
 # ── 默认 SQL 查询 ──
 @pytest.mark.parametrize("q", [
     "统计各客户类型的数量",

@@ -485,8 +485,25 @@ async def generate_sql_stream(
     try:
         from core.llm import call_deepseek_stream
         collected = []
+        # SQL 正文识别：LLM 可能先输出自然语言前缀（"好的，我来查询…"），
+        # 这些前缀 token 不转发给前端（否则会出现"回答闪现后被结果替换"的观感）
+        started = False            # 是否已进入 SQL 正文
+        prefix_buf = ""            # SQL 开始前的 token 缓冲（跨 token 识别 SQL 关键字）
+        sql_start_pat = re.compile(
+            r"```|(SELECT|WITH|INSERT|UPDATE|DELETE|REPLACE)\b",
+            re.IGNORECASE,
+        )
         async for token in call_deepseek_stream(messages):
             collected.append(token)
+            if not started:
+                prefix_buf += token
+                m = sql_start_pat.search(prefix_buf)
+                if m:
+                    started = True
+                    rest = prefix_buf[m.start():]
+                    if rest:
+                        yield ("token", rest)
+                continue
             yield ("token", token)
         raw_sql = "".join(collected)
         sql = extract_sql(raw_sql).rstrip(";").strip()

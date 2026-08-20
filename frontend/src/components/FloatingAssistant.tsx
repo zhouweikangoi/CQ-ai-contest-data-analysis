@@ -48,6 +48,7 @@ const INTENT_LABEL: Record<string, string> = {
   model: "建模分析",
   report: "决策报告",
   table_qa: "表格问答",
+  faq: "功能咨询",
   chat: "SQL 查询",
 };
 
@@ -205,6 +206,7 @@ export default function FloatingAssistant({
               question: intent === "report" ? "正在生成决策报告…"
                 : intent === "model" ? "正在建模分析…"
                 : intent === "table_qa" ? "正在匹配题库…"
+                : intent === "faq" ? "正在回答…"
                 : "正在生成 SQL…",
               intent,
             }),
@@ -228,8 +230,10 @@ export default function FloatingAssistant({
             update({
               streaming: false,
               sqlTokens: [],
-              question: `✅ ${INTENT_LABEL[intent] || "分析"}完成`,
+              // faq/table_qa：直接展示文字回答（不再覆盖成"✅ 完成"状态文案）
+              question: (data.answer as string) || `✅ ${INTENT_LABEL[intent] || "分析"}完成`,
               intent,
+              matched_question: (data.matched_question as string) || undefined,
               sql: (data.sql as string) || undefined,
               columns: (data.columns as string[]) || undefined,
               rows: (data.rows as (string | number)[][]) || undefined,
@@ -343,6 +347,9 @@ export default function FloatingAssistant({
                         <code className="streaming-sql-code">{m.sqlTokens.join("")}</code>
                         <span className="typing-cursor">▊</span>
                       </div>
+                    )}
+                    {m.matched_question && !m.streaming && (
+                      <div className="qa-match-question">📋 匹配题目：{m.matched_question}</div>
                     )}
                     {/* 层次化回答：摘要 + 追问选项 */}
                     {m.summary && !m.streaming && (

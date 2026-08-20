@@ -3,9 +3,10 @@
 
 意图类型：
 - table_qa → 非结构化表格问答（命中表格特征词，从题库匹配）
-- chat    → 结构化 SQL 查询（默认）
-- report  → 决策报告生成
-- model   → 自动数据建模
+- model    → 自动数据建模
+- report   → 决策报告生成
+- faq      → 系统功能咨询/问候（直接文字回答，不执行 SQL）
+- chat     → 结构化 SQL 查询（默认）
 
 优化点：规则优先（零成本），不需要每次调用 LLM 分类
 """
@@ -28,6 +29,20 @@ MODEL_KEYWORDS = [
 REPORT_KEYWORDS = [
     "报告", "建议", "决策", "汇报", "总结", "洞察",
     "分析报告", "行动项", "改进方案",
+]
+
+# 系统功能咨询/问候（命中后直接文字回答，不执行 SQL）
+# 注意：带 你|系统|助手 等锚定词，避免误伤数据问题
+# （如"产品的功能是什么"是数据查询，不应命中）
+FAQ_PATTERNS = [
+    # 能力类："你有什么功能" / "你能做什么" / "系统有哪些功能"
+    re.compile(r"(你|系统|助手|软件|应用|平台).{0,6}(功能|能做什么|会什么|能干什么|做什么|有什么)"),
+    # 用法类："怎么用" / "怎么使用" / "如何使用" / "使用说明"
+    re.compile(r"(怎么用|怎么使用|如何使用|使用说明|操作指南|帮助中心|教程)"),
+    # 身份类："你是谁" / "你叫什么"
+    re.compile(r"^(你|系统|助手)(是|叫)(谁|什么)"),
+    # 问候类："你好" / "您好" / "hello"
+    re.compile(r"^(你好|您好|嗨|哈喽|hello|hi|在吗|在不在|早上好|中午好|下午好|晚上好)"),
 ]
 
 # ─── 问题粒度（层次化回答）────────────────────────────────
@@ -77,9 +92,9 @@ def classify_granularity(question: str) -> str:
 
 def classify_intent(question: str) -> str:
     """
-    规则分类：返回 table_qa / model / report / chat
+    规则分类：返回 table_qa / model / report / faq / chat
 
-    优先级：table_qa > model > report > chat
+    优先级：table_qa > model > report > faq > chat
     """
     q = question.strip()
     if not q:
@@ -96,5 +111,9 @@ def classify_intent(question: str) -> str:
     # 报告
     if any(k in q for k in REPORT_KEYWORDS):
         return "report"
+
+    # 系统功能咨询/问候（"你有什么功能"等 → 文字回答，不走 SQL）
+    if any(p.search(q) for p in FAQ_PATTERNS):
+        return "faq"
 
     return "chat"

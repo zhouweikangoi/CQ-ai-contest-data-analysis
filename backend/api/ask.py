@@ -45,6 +45,18 @@ BASE_SUMMARY_OPTIONS = [
 # 日期列关键词（规则生成"时间趋势"选项）
 _DATE_COLUMN_KEYWORDS = ("date", "time", "月份", "日期", "年份", "季度", "时间")
 
+# 系统功能咨询固定回答（intent=faq，纯规则零 API 成本）
+FAQ_ANSWER = (
+    "我是智能数据分析助手，支持以下能力：\n"
+    "① 自然语言查询：直接提问即可自动生成 SQL 并返回结果（如「各城市销售额排名」）；\n"
+    "② 智能图表：根据查询结果自动匹配适合的图表；\n"
+    "③ 层次化回答：结果较多时先给概括和追问选项；\n"
+    "④ 数据建模：预测趋势、异常检测、回归分析（如「销售额趋势预测」）；\n"
+    "⑤ 决策报告：生成分析报告与建议（如「生成一份客户分析决策报告」）；\n"
+    "⑥ 多数据域：finance / healthcare / telecom 三个数据域，也可以上传自己的数据。\n"
+    "你可以直接提问，比如「各城市销售额排名」或「预测下季度销售趋势」。"
+)
+
 
 def _build_rule_options(columns: list[str], rows: list[list]) -> list[str]:
     """按结果列类型生成规则选项（分类维度/时间趋势/异常检测/完整数据）"""
@@ -84,13 +96,13 @@ class AskRequest(BaseModel):
 
 
 class AskResponse(BaseModel):
-    intent: str = "chat"  # chat / report / model / table_qa
+    intent: str = "chat"  # chat / report / model / table_qa / faq
     report: str = ""      # 报告文本（intent=report）
     summary: str = ""     # 建模解读（intent=model）或查询摘要（intent=chat 摘要模式）
     options: list[str] = []   # 追问选项（intent=chat 摘要模式）
     row_count: int = 0        # 结果总行数（摘要模式展示"共 N 行"）
     modeling: dict = {}   # 建模指标
-    answer: str = ""      # 表格题答案（intent=table_qa）
+    answer: str = ""      # 表格题答案（intent=table_qa）或功能咨询回答（intent=faq）
     matched_question: str = ""  # 匹配到的题库原题
     sql: str = ""
     columns: list[str] = []
@@ -142,6 +154,15 @@ async def ask(req: AskRequest):
         conv_history = get_history(req.session_id) if req.session_id else []
 
     intent = classify_intent(req.question)
+
+    # ── 系统功能咨询/问候：直接文字回答，不执行 SQL ──
+    if intent == "faq":
+        resp = AskResponse(intent="faq", answer=FAQ_ANSWER)
+        if user:
+            resp.conversation_id = _save_turn(
+                user, req.conversation_id, req.domain, req.question,
+                {"question": resp.answer})
+        return resp
 
     # ── 表格题意图：从题库匹配并作答 ──
     if intent == "table_qa":
@@ -372,6 +393,15 @@ async def ask_stream(req: AskRequest):
                 "columns": result.get("columns", []),
                 "rows": result.get("rows", []),
                 "error": friendly_error(result.get("error")),
+            })
+            yield _sse_event("done", {})
+            return
+
+        # ── 系统功能咨询/问候：直接文字回答，不执行 SQL ──
+        if intent == "faq":
+            yield _sse_event("result", {
+                "intent": "faq",
+                "answer": FAQ_ANSWER,
             })
             yield _sse_event("done", {})
             return
