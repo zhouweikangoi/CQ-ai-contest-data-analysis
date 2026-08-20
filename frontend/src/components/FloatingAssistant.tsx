@@ -1,5 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
-import { Bot, ChevronDown, CornerDownRight, Maximize2, Upload, User, X } from "lucide-react";
+import { Bot, ChevronDown, CornerDownRight, Maximize2, Sparkles, Upload, User, X } from "lucide-react";
 import type { ChartConfig, DomainInfo, Message } from "../types";
 import { fetchDomains, smartAskStream } from "../api/chat";
 import ChatInput from "./ChatInput";
@@ -303,7 +303,10 @@ export default function FloatingAssistant({
       {open && (
         <div className="floating-panel">
           <div className="floating-header">
-            <span className="floating-title"><Bot size={15} /> 数据分析助手</span>
+            <div className="floating-header-left">
+              <span className="floating-header-icon"><Bot size={18} /></span>
+              <span className="floating-title">数据分析助手</span>
+            </div>
             <select
               className="floating-domain"
               value={domain}
@@ -316,8 +319,8 @@ export default function FloatingAssistant({
             <button className="floating-icon-btn" title="上传数据" onClick={() => setShowUpload(true)}>
               <Upload size={14} />
             </button>
-            <button className="floating-icon-btn" title="收起" onClick={() => setOpen(false)}>
-              <ChevronDown size={14} />
+            <button className="floating-close-btn" title="收起面板" onClick={() => setOpen(false)}>
+              <X size={14} />
             </button>
             {desktop && (
               <button className="floating-icon-btn" title="退出桌面助手" onClick={() => window.close()}>
@@ -328,9 +331,19 @@ export default function FloatingAssistant({
 
           <div className="floating-messages">
             {messages.length === 0 && (
-              <div className="empty-state">
-                <div className="empty-state-icon"><Bot size={32} strokeWidth={1.5} /></div>
-                输入问题开始分析，或点击右上角上传数据
+              <div className="fp-empty-state">
+                <div className="fp-empty-orb">
+                  <Bot size={36} strokeWidth={1.5} />
+                </div>
+                <p className="fp-empty-title">智能数据分析助手</p>
+                <p className="fp-empty-hint">输入问题或选择下方快速开始</p>
+                <div className="fp-quick-start">
+                  {(["统计客户数量", "找出异常数据", "列出所有产品"] as const).map((q) => (
+                    <button key={q} className="fp-quick-btn" onClick={() => handleSend(q)}>
+                      <Sparkles size={12} /> {q}
+                    </button>
+                  ))}
+                </div>
               </div>
             )}
             {messages.map((m) => {
@@ -418,7 +431,15 @@ export default function FloatingAssistant({
           onPointerDown={handleBallPointerDown}
           title="打开数据分析助手"
         >
-          <Bot size={22} />
+          {/* 外圈脉冲光环 */}
+          <span className="ball-ring" />
+          <span className="ball-ring ball-ring-2" />
+          {/* 内层高光 */}
+          <span className="ball-shine" />
+          {/* 图标 */}
+          <Bot size={28} strokeWidth={2} />
+          {/* 底部标签 */}
+          <span className="ball-label">AI 助手</span>
         </button>
       )}
 
