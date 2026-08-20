@@ -1,5 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
-import { Bot, ChevronDown, CornerDownRight, Upload, User, X } from "lucide-react";
+import { Bot, ChevronDown, CornerDownRight, Maximize2, Upload, User, X } from "lucide-react";
 import type { ChartConfig, DomainInfo, Message } from "../types";
 import { fetchDomains, smartAskStream } from "../api/chat";
 import ChatInput from "./ChatInput";
@@ -26,6 +26,18 @@ const DEFAULT_DOMAINS: DomainInfo[] = [
   { key: "telecom", label: "通信", is_custom: false, table_count: 0, total_rows: 0 },
 ];
 
+// Electron 桌面桥接（preload 注入）
+interface DesktopAPI {
+  moveBy: (dx: number, dy: number) => void;
+  expand: () => void;
+  restore: () => void;
+}
+declare global {
+  interface Window {
+    desktopAPI?: DesktopAPI;
+  }
+}
+
 let faMsgId = 0;
 
 function newSessionId(): string {
@@ -39,10 +51,16 @@ const INTENT_LABEL: Record<string, string> = {
   chat: "SQL 查询",
 };
 
+/** 本地会话恢复键（游客/桌面球） */
+const STORAGE_KEY = "fa_messages_v1";
+const POS_KEY = "fa_ball_pos_v1";
+const CONV_KEY = "fa_conversation_v1";
+
 /**
  * 悬浮球数据分析助手：右下角呼出的小窗交互界面
  * - 自绘消息流（摘要 + 追问选项 + 表格/图表结果）
  * - 复用 ChatInput（补全）/ ResultTable / UploadPanel / 懒加载图表
+ * - 支持：球拖动记忆、对话内全屏、最近会话恢复、处理中状态
  */
 export default function FloatingAssistant({
   desktop = false, token, domains: domainsProp, domain: domainProp,
@@ -52,18 +70,113 @@ export default function FloatingAssistant({
   const [domains, setDomains] = useState<DomainInfo[]>(desktop ? DEFAULT_DOMAINS : domainsProp);
   const [domain, setDomain] = useState(desktop ? "finance" : domainProp);
 
+  const [open, setOpen] = useState(false);
+  const [messages, setMessages] = useState<Message[]>(() => {
+    // 会话恢复：桌面球/游客模式从本地恢复最近对话
+    if (desktop || !token) {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (Array.isArray(parsed) && parsed.length > 0) return parsed as Message[];
+        }
+      } catch { /* ignore */ }
+    }
+    return [];
+  });
+  const [loading, setLoading] = useState(false);
+  const [showUpload, setShowUpload] = useState(false);
+  // 摘要模式下已本地展开完整数据的消息 id
+  const [expandedIds, setExpandedIds] = useState<Set<string>>(new Set());
+  // 对话内全屏查看的消息
+  const [fullscreenMsg, setFullscreenMsg] = useState<Message | null>(null);
+  // 网页版球的拖动位置（desktop 模式拖动=移动窗口，不记录位置）
+  const [ballPos, setBallPos] = useState<{ x: number; y: number } | null>(() => {
+    if (desktop) return null;
+    try {
+      const saved = localStorage.getItem(POS_KEY);
+      if (saved) return JSON.parse(saved) as { x: number; y: number };
+    } catch { /* ignore */ }
+    return null;
+  });
+
+  const sessionIdRef = useRef(newSessionId());
+  const convIdRef = useRef<number | null>(null);
+  const dragRef = useRef<{ startX: number; startY: number; baseX: number; baseY: number } | null>(null);
+  // 拖动结束标记（抑制随后的 click 误开面板）
+  const draggedRef = useRef(false);
+
   useEffect(() => {
     if (desktop) {
       fetchDomains().then(setDomains).catch(() => {});
     }
   }, [desktop]);
-  const [open, setOpen] = useState(false);
-  const [messages, setMessages] = useState<Message[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [showUpload, setShowUpload] = useState(false);
-  // 摘要模式下已本地展开完整数据的消息 id
-  const [expandedIds, setExpandedIds] = useState<Set<string>>(new Set());
-  const sessionIdRef = useRef(newSessionId());
+
+  // 恢复会话 id（登录用户续聊同一会话）
+  useEffect(() => {
+    if (desktop || !token) {
+      try {
+        const v = localStorage.getItem(CONV_KEY);
+        if (v) convIdRef.current = Number(v);
+      } catch { /* ignore */ }
+    }
+  }, [desktop, token]);
+
+  // 会话持久化（桌面球/游客）
+  useEffect(() => {
+    if (desktop || !token) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(messages.slice(-60)));
+      } catch { /* ignore */ }
+    }
+  }, [messages, desktop, token]);
+
+  // 球位置持久化（网页版）
+  useEffect(() => {
+    if (!desktop && ballPos) {
+      try { localStorage.setItem(POS_KEY, JSON.stringify(ballPos)); } catch { /* ignore */ }
+    }
+  }, [ballPos, desktop]);
+
+  // ── 球拖动（网页版：更新位置；桌面版：移动 Electron 窗口） ──
+  const handleBallPointerDown = useCallback((e: React.PointerEvent) => {
+    if (desktop) {
+      // 桌面版：拖动 = 移动窗口（IPC）
+      const startX = e.clientX, startY = e.clientY;
+      const onMove = (ev: PointerEvent) => {
+        window.desktopAPI?.moveBy(ev.clientX - startX, ev.clientY - startY);
+      };
+      const onUp = () => {
+        window.removeEventListener("pointermove", onMove);
+        window.removeEventListener("pointerup", onUp);
+      };
+      window.addEventListener("pointermove", onMove);
+      window.addEventListener("pointerup", onUp);
+      return;
+    }
+    // 网页版：拖动球位置
+    e.preventDefault();
+    const base = ballPos ?? { x: window.innerWidth - 76, y: window.innerHeight - 76 };
+    dragRef.current = { startX: e.clientX, startY: e.clientY, baseX: base.x, baseY: base.y };
+    let moved = false;
+    const onMove = (ev: PointerEvent) => {
+      if (!dragRef.current) return;
+      const dx = ev.clientX - dragRef.current.startX;
+      const dy = ev.clientY - dragRef.current.startY;
+      if (Math.abs(dx) + Math.abs(dy) > 4) moved = true;
+      const nx = Math.max(0, Math.min(window.innerWidth - 60, dragRef.current.baseX + dx));
+      const ny = Math.max(0, Math.min(window.innerHeight - 60, dragRef.current.baseY + dy));
+      setBallPos({ x: nx, y: ny });
+    };
+    const onUp = () => {
+      dragRef.current = null;
+      draggedRef.current = moved;
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+    };
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+  }, [desktop, ballPos]);
 
   const handleSend = useCallback(async (question: string) => {
     const userMsg: Message = {
@@ -125,13 +238,20 @@ export default function FloatingAssistant({
               options: (data.options as string[]) || undefined,
               row_count: (data.row_count as number) || undefined,
             });
+            // 记录会话 id（登录用户续聊同一会话）
+            const convId = data.conversation_id as number | undefined;
+            if (convId) {
+              convIdRef.current = convId;
+              try { localStorage.setItem(CONV_KEY, String(convId)); } catch { /* ignore */ }
+            }
           },
           onError: (message) =>
             update({ question: `❌ ${message}`, streaming: false, sqlTokens: [], error: message }),
           onDone: () => {},
         },
         sessionIdRef.current,
-        token || undefined
+        token || undefined,
+        convIdRef.current || undefined
       );
     } catch (e) {
       update({
@@ -152,6 +272,16 @@ export default function FloatingAssistant({
     handleSend(opt);
   }, [handleSend]);
 
+  // 对话内全屏：网页版 overlay；桌面版先放大窗口
+  const openFullscreen = useCallback((m: Message) => {
+    setFullscreenMsg(m);
+    window.desktopAPI?.expand();
+  }, []);
+  const closeFullscreen = useCallback(() => {
+    setFullscreenMsg(null);
+    window.desktopAPI?.restore();
+  }, []);
+
   const handleDomainChange = (d: string) => {
     setDomain(d);
     if (!desktop) onDomainChange(d);
@@ -159,6 +289,9 @@ export default function FloatingAssistant({
     setExpandedIds(new Set());
     sessionIdRef.current = newSessionId();
   };
+
+  // 球样式：拖动后使用 left/top；默认 CSS 定位
+  const ballStyle = ballPos ? { left: ballPos.x, top: ballPos.y, right: "auto" as const, bottom: "auto" as const } : undefined;
 
   return (
     <div className={`floating-root${desktop ? " desktop-app" : ""}`}>
@@ -238,10 +371,15 @@ export default function FloatingAssistant({
                     )}
                     {/* 结果：默认预览 5 行，展开后全量（ResultTable 内分页） */}
                     {m.rows && m.rows.length > 0 && !m.streaming && (
-                      <ResultTable
-                        columns={m.columns || []}
-                        rows={expanded ? m.rows : m.rows.slice(0, 5)}
-                      />
+                      <div className="fa-result-block">
+                        <ResultTable
+                          columns={m.columns || []}
+                          rows={expanded ? m.rows : m.rows.slice(0, 5)}
+                        />
+                        <button className="fa-fullscreen-btn" onClick={() => openFullscreen(m)} title="全屏查看">
+                          <Maximize2 size={12} /> 全屏
+                        </button>
+                      </div>
                     )}
                     {m.chart && !m.streaming && (
                       <Suspense fallback={<div className="chart-loading">图表加载中…</div>}>
@@ -258,11 +396,54 @@ export default function FloatingAssistant({
         </div>
       )}
 
-      {/* 悬浮球 */}
+      {/* 悬浮球（拖动 + 处理中状态） */}
       {!open && (
-        <button className="floating-ball" onClick={() => setOpen(true)} title="打开数据分析助手">
+        <button
+          className={`floating-ball${loading ? " floating-loading" : ""}`}
+          style={ballStyle}
+          onClick={() => {
+            if (draggedRef.current) {
+              draggedRef.current = false; // 拖动结束的 click 不展开
+              return;
+            }
+            setOpen(true);
+          }}
+          onPointerDown={handleBallPointerDown}
+          title="打开数据分析助手"
+        >
           <Bot size={22} />
         </button>
+      )}
+
+      {/* 对话内全屏查看（覆盖整个窗口/页面） */}
+      {fullscreenMsg && (
+        <div className="fa-fullscreen-overlay" onClick={closeFullscreen}>
+          <div className="fa-fullscreen-content" onClick={(e) => e.stopPropagation()}>
+            <div className="fa-fullscreen-header">
+              <span className="fa-fullscreen-title">📊 {fullscreenMsg.question}</span>
+              <button className="floating-icon-btn" title="关闭全屏" onClick={closeFullscreen}>
+                <X size={15} />
+              </button>
+            </div>
+            <div className="fa-fullscreen-body">
+              {fullscreenMsg.summary && (
+                <div className="qa-summary">
+                  <div className="qa-summary-title">📊 简要概括</div>
+                  <div className="qa-summary-text">{fullscreenMsg.summary}</div>
+                </div>
+              )}
+              {fullscreenMsg.sql && <div className="fa-fullscreen-sql"><code>{fullscreenMsg.sql}</code></div>}
+              {fullscreenMsg.rows && fullscreenMsg.rows.length > 0 && (
+                <ResultTable columns={fullscreenMsg.columns || []} rows={fullscreenMsg.rows} />
+              )}
+              {fullscreenMsg.chart && (
+                <Suspense fallback={<div className="chart-loading">图表加载中…</div>}>
+                  <ChartDisplay chart={fullscreenMsg.chart} rows={fullscreenMsg.rows || []} />
+                </Suspense>
+              )}
+            </div>
+          </div>
+        </div>
       )}
 
       {/* 上传面板（全屏 overlay，复用现有组件） */}

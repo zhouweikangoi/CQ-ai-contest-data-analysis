@@ -1561,3 +1561,56 @@ html.desktop-page, html.desktop-page body {
   border-radius: 0; border: none;
   animation: none;
 }
+
+/* ── 悬浮球增强：拖动/loading/全屏 ── */
+.floating-ball { touch-action: none; cursor: grab; }
+.floating-ball:active { cursor: grabbing; }
+.floating-loading {
+  animation: ball-pulse 1.2s ease-in-out infinite;
+  box-shadow: 0 8px 24px rgba(79, 70, 229, 0.55);
+}
+@keyframes ball-pulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.12); }
+}
+.floating-root .floating-ball:not(.desktop-app .floating-ball) { z-index: 2101; }
+
+/* 结果块 + 全屏按钮 */
+.fa-result-block { position: relative; }
+.fa-fullscreen-btn {
+  position: absolute; top: 8px; right: 8px;
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 3px 8px; font-size: 11px;
+  background: var(--surface); color: var(--brand-600);
+  border: 1px solid var(--border); border-radius: 6px;
+  cursor: pointer; opacity: 0.85; transition: all 0.15s;
+  z-index: 5;
+}
+.fa-fullscreen-btn:hover { opacity: 1; border-color: var(--brand-500); }
+
+/* 对话内全屏 overlay */
+.fa-fullscreen-overlay {
+  position: fixed; inset: 0; z-index: 2200;
+  background: var(--surface);
+  display: flex; flex-direction: column;
+  animation: float-in 0.18s ease;
+}
+.fa-fullscreen-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 12px 16px; border-bottom: 1px solid var(--border);
+  background: linear-gradient(135deg, var(--brand-50), var(--accent-50));
+  flex-shrink: 0;
+}
+.fa-fullscreen-title {
+  font-size: 14px; font-weight: 700; color: var(--brand-700);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.fa-fullscreen-body {
+  flex: 1; overflow-y: scroll; padding: 16px; min-height: 0;
+}
+.fa-fullscreen-sql {
+  margin: 10px 0; padding: 10px 14px;
+  background: var(--code-bg); color: #e2e8f0;
+  border-radius: 8px; font-size: 12px; overflow-x: auto;
+  font-family: "Cascadia Code", Consolas, monospace;
+}

@@ -15,7 +15,7 @@ from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 
 from core.router import classify_intent, classify_granularity
-from core.summary import generate_summary
+from core.summary import generate_summary_and_options
 from core.text2sql import generate_sql, generate_sql_stream, fix_sql
 from core.safety import validate_sql
 from core.db import execute_query
@@ -35,13 +35,44 @@ MAX_HISTORY_TURNS = 3
 # 层次化回答：结果行数超过该阈值即进入摘要模式（宽泛问题兜底）
 SUMMARY_ROW_THRESHOLD = 20
 # 摘要模式追问选项（点击选项 = 普通追问，纯对话闭环）
-SUMMARY_OPTIONS = [
-    "查看完整数据",
-    "按主要维度分组统计",
+# 基础选项 + 按结果列类型动态生成（规则）+ LLM 个性化补充，最多 6 个
+BASE_SUMMARY_OPTIONS = [
     "图表可视化",
     "数据建模/趋势预测",
     "决策建议报告",
 ]
+
+# 日期列关键词（规则生成"时间趋势"选项）
+_DATE_COLUMN_KEYWORDS = ("date", "time", "月份", "日期", "年份", "季度", "时间")
+
+
+def _build_rule_options(columns: list[str], rows: list[list]) -> list[str]:
+    """按结果列类型生成规则选项（分类维度/时间趋势/异常检测/完整数据）"""
+    options: list[str] = []
+    # 行数多 → 提供"查看完整数据"
+    if len(rows) > SUMMARY_ROW_THRESHOLD:
+        options.append("查看完整数据")
+    # 列类型识别（列名关键词 + 首行值形态）
+    has_date = any(any(k in str(c).lower() for k in _DATE_COLUMN_KEYWORDS) for c in columns)
+    first_row = rows[0] if rows else []
+    string_cols = []
+    for i, c in enumerate(columns):
+        if has_date and any(k in str(c).lower() for k in _DATE_COLUMN_KEYWORDS):
+            continue
+        v = first_row[i] if i < len(first_row) else None
+        if v is None:
+            continue
+        sv = str(v)
+        if not sv.replace(".", "").replace("-", "").isdigit():
+            string_cols.append(c)
+    if has_date:
+        options.append("按时间趋势分析")
+    if string_cols:
+        col = str(string_cols[0]).replace("_", " ")
+        options.append(f"按{col}维度分组统计")
+    if len(columns) >= 2:
+        options.append("异常检测")
+    return options
 
 
 class AskRequest(BaseModel):
@@ -219,9 +250,14 @@ async def ask(req: AskRequest):
         options: list[str] = []
         broad = classify_granularity(req.question) == "broad" or len(rows) > SUMMARY_ROW_THRESHOLD
         if broad and rows:
-            summary = await generate_summary(req.question, columns, rows)
+            summary, extra_options = await generate_summary_and_options(req.question, columns, rows)
             if summary:
-                options = SUMMARY_OPTIONS
+                # 规则选项（按列类型）+ LLM 个性化补充，去重后最多 6 个
+                options = _build_rule_options(columns, rows) + BASE_SUMMARY_OPTIONS
+                for o in extra_options:
+                    if o not in options:
+                        options.append(o)
+                options = options[:6]
 
         # 记录对话轮次（游客内存 / 登录用户落库）
         if user:
@@ -392,9 +428,13 @@ async def ask_stream(req: AskRequest):
             options: list[str] = []
             broad = classify_granularity(req.question) == "broad" or len(rows) > SUMMARY_ROW_THRESHOLD
             if broad and rows:
-                summary = await generate_summary(req.question, columns, rows)
+                summary, extra_options = await generate_summary_and_options(req.question, columns, rows)
                 if summary:
-                    options = SUMMARY_OPTIONS
+                    options = _build_rule_options(columns, rows) + BASE_SUMMARY_OPTIONS
+                    for o in extra_options:
+                        if o not in options:
+                            options.append(o)
+                    options = options[:6]
 
             # 持久化
             conv_id = None
