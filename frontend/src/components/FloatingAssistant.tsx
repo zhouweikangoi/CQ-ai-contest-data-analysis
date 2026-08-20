@@ -1,10 +1,12 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
-import { Bot, ChevronDown, CornerDownRight, Maximize2, Sparkles, Upload, User, X } from "lucide-react";
+import { Bot, CornerDownRight, Maximize2, Sparkles, Upload, User, X } from "lucide-react";
 import type { ChartConfig, DomainInfo, Message } from "../types";
 import { fetchDomains, smartAskStream } from "../api/chat";
 import ChatInput from "./ChatInput";
 import ResultTable from "./ResultTable";
 import UploadPanel from "./UploadPanel";
+import { shortcutManager, SHORTCUTS } from "../lib/shortcuts";
+import { networkMonitor, checkBackendHealth } from "../lib/network";
 
 // 图表懒加载（与主页面共享同一 chunk）
 const ChartDisplay = lazy(() => import("./ChartDisplay"));
@@ -138,6 +140,62 @@ export default function FloatingAssistant({
       try { localStorage.setItem(POS_KEY, JSON.stringify(ballPos)); } catch { /* ignore */ }
     }
   }, [ballPos, desktop]);
+
+  // ── 键盘快捷键注册 ──
+  useEffect(() => {
+    // Escape: 关闭面板/全屏
+    const unregEscape = shortcutManager.register(SHORTCUTS.ESCAPE, {
+      key: 'Escape',
+      description: '关闭面板',
+      handler: () => {
+        if (fullscreenMsg) {
+          closeFullscreen();
+        } else if (open) {
+          setOpen(false);
+        }
+      },
+    });
+
+    // Ctrl+K: 切换面板显示
+    const unregToggle = shortcutManager.register(SHORTCUTS.TOGGLE_PANEL, {
+      key: 'k',
+      ctrl: true,
+      description: '切换面板显示',
+      handler: () => setOpen(prev => !prev),
+    });
+
+    return () => {
+      unregEscape();
+      unregToggle();
+    };
+  }, [open, fullscreenMsg, closeFullscreen]);
+
+  // ── 网络状态监测 ──
+  const [networkStatus, setNetworkStatus] = useState<'online' | 'offline' | 'checking'>(
+    () => networkMonitor.getStatus() as 'online' | 'offline'
+  );
+
+  useEffect(() => {
+    const unsubscribe = networkMonitor.onChange((status) => {
+      setNetworkStatus(status as 'online' | 'offline');
+    });
+    return unsubscribe;
+  }, []);
+
+  // 定期检查后端健康状态
+  useEffect(() => {
+    const checkHealth = async () => {
+      const healthy = await checkBackendHealth(3000);
+      setNetworkStatus(healthy ? 'online' : 'offline');
+    };
+
+    // 初始检查
+    checkHealth();
+
+    // 每 30 秒检查一次
+    const interval = setInterval(checkHealth, 30000);
+    return () => clearInterval(interval);
+  }, []);
 
   // ── 球拖动（网页版：更新位置；桌面版：移动 Electron 窗口） ──
   const handleBallPointerDown = useCallback((e: React.PointerEvent) => {
@@ -419,7 +477,7 @@ export default function FloatingAssistant({
       {/* 悬浮球（拖动 + 处理中状态） */}
       {!open && (
         <button
-          className={`floating-ball${loading ? " floating-loading" : ""}`}
+          className={`floating-ball${loading ? " floating-loading" : ""}${networkStatus === 'offline' ? ' floating-offline' : ''}`}
           style={ballStyle}
           onClick={() => {
             if (draggedRef.current) {
@@ -429,7 +487,7 @@ export default function FloatingAssistant({
             setOpen(true);
           }}
           onPointerDown={handleBallPointerDown}
-          title="打开数据分析助手"
+          title={networkStatus === 'offline' ? '后端服务未连接' : '打开数据分析助手'}
         >
           {/* 外圈脉冲光环 */}
           <span className="ball-ring" />
@@ -438,8 +496,10 @@ export default function FloatingAssistant({
           <span className="ball-shine" />
           {/* 图标 */}
           <Bot size={28} strokeWidth={2} />
+          {/* 网络状态指示器 */}
+          {networkStatus === 'offline' && <span className="ball-status-dot offline" title="后端未连接" />}
           {/* 底部标签 */}
-          <span className="ball-label">AI 助手</span>
+          <span className="ball-label">{networkStatus === 'offline' ? '服务离线' : 'AI 助手'}</span>
         </button>
       )}
 
