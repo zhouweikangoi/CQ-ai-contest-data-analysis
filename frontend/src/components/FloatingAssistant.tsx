@@ -194,15 +194,12 @@ export default function FloatingAssistant({
 
   // ── 键盘快捷键注册 ──
   useEffect(() => {
-    // Escape: 关闭面板/全屏/overlay
+    // Escape: 关闭面板/overlay
     const unregEscape = shortcutManager.register(SHORTCUTS.ESCAPE, {
       key: 'Escape',
-      description: '关闭面板/全屏',
+      description: '关闭面板/overlay',
       handler: () => {
-        if (fullscreenMsg) {
-          setFullscreenMsg(null);
-          window.desktopAPI?.restore();
-        } else if (overlay) {
+        if (overlay) {
           setOverlay(null);
           window.desktopAPI?.restore();
         } else if (open) {
@@ -224,7 +221,7 @@ export default function FloatingAssistant({
       unregEscape();
       unregToggle();
     };
-  }, [open, overlay, fullscreenMsg]);
+  }, [open, overlay]);
 
   // ── 网络状态监测 ──
   const [networkStatus, setNetworkStatus] = useState<'online' | 'offline' | 'checking'>(
