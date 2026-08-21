@@ -1828,8 +1828,15 @@ html.desktop-page, html.desktop-page body {
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
 .fa-fullscreen-body {
-  flex: 1; overflow-y: scroll; padding: 16px; min-height: 0;
+  flex: 1; overflow-y: auto; padding: 16px; min-height: 0;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(139, 92, 246, 0.35) transparent;
 }
+.fa-fullscreen-body::-webkit-scrollbar { width: 6px; }
+.fa-fullscreen-body::-webkit-scrollbar-thumb {
+  background: rgba(139, 92, 246, 0.35); border-radius: 3px;
+}
+.fa-fullscreen-body::-webkit-scrollbar-thumb:hover { background: rgba(139, 92, 246, 0.55); }
 .fa-fullscreen-sql {
   margin: 10px 0; padding: 10px 14px;
   background: var(--code-bg); color: #e2e8f0;

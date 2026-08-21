@@ -5,6 +5,8 @@ interface Props {
   onSend: (question: string) => void;
   loading: boolean;
   domain: string;
+  /** 挂载后自动聚焦（悬浮球面板打开时使用） */
+  autoFocus?: boolean;
 }
 
 interface Suggestion {
@@ -64,12 +66,17 @@ async function getSchemaSuggestions(domain: string): Promise<Suggestion[]> {
   }
 }
 
-export default function ChatInput({ onSend, loading, domain }: Props) {
+export default function ChatInput({ onSend, loading, domain, autoFocus = false }: Props) {
   const [input, setInput] = useState("");
   const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
   const [showList, setShowList] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const debounceRef = useRef<number | null>(null);
+
+  // 挂载后自动聚焦（面板每次打开都重新挂载本组件）
+  useEffect(() => {
+    if (autoFocus) inputRef.current?.focus();
+  }, [autoFocus]);
 
   // 切换数据域时清空建议
   useEffect(() => {

@@ -98,7 +98,24 @@ export default function FloatingAssistant({
         const saved = localStorage.getItem(STORAGE_KEY);
         if (saved) {
           const parsed = JSON.parse(saved);
-          if (Array.isArray(parsed) && parsed.length > 0) return parsed as Message[];
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            // 恢复后推进 id 计数器，避免新消息 id 与历史冲突（React key 重复）；
+            // 同时清理旧版遗留的重复 id（模块级计数器在刷新时重置导致）
+            const seen = new Set<string>();
+            const fixed = parsed.map((m: Message) => {
+              const id = String(m.id || "");
+              if (seen.has(id)) {
+                const fresh = `fa-${++faMsgId}`;
+                seen.add(fresh);
+                return { ...m, id: fresh };
+              }
+              seen.add(id);
+              const n = parseInt(id.replace(/^fa-/, ""), 10);
+              if (Number.isFinite(n) && n > faMsgId) faMsgId = n;
+              return m;
+            });
+            return fixed as Message[];
+          }
         }
       } catch { /* ignore */ }
     }
@@ -194,6 +211,31 @@ export default function FloatingAssistant({
       try { localStorage.setItem(PANEL_POS_KEY, JSON.stringify(panelPos)); } catch { /* ignore */ }
     }
   }, [panelPos, desktop]);
+
+  // 窗口缩放时修正球/面板位置（防止保存的位置超出新视口后找不到）
+  useEffect(() => {
+    if (desktop) return;
+    const fix = () => {
+      setBallPos((prev) => prev ? {
+        x: Math.min(prev.x, Math.max(0, window.innerWidth - 68)),
+        y: Math.min(prev.y, Math.max(0, window.innerHeight - 68)),
+      } : prev);
+      setPanelPos((prev) => prev ? {
+        x: Math.min(prev.x, Math.max(0, window.innerWidth - 200)),
+        y: Math.min(prev.y, Math.max(0, window.innerHeight - 100)),
+      } : prev);
+    };
+    window.addEventListener("resize", fix);
+    return () => window.removeEventListener("resize", fix);
+  }, [desktop]);
+
+  // 打开面板时直接定位到底部（恢复会话/新对话都看最新内容）
+  useEffect(() => {
+    if (open) {
+      const el = messagesRef.current;
+      if (el) el.scrollTop = el.scrollHeight;
+    }
+  }, [open]);
 
   // 新消息自动滚动到底部（仅当用户已靠近底部时跟随，向上翻阅不打扰）
   useEffect(() => {
@@ -307,6 +349,13 @@ export default function FloatingAssistant({
     window.addEventListener("pointerup", onUp);
   }, [desktop, panelPos]);
 
+  // 双击 header 恢复面板默认位置（右下角）
+  const handleHeaderDoubleClick = useCallback(() => {
+    if (desktop) return;
+    setPanelPos(null);
+    try { localStorage.removeItem(PANEL_POS_KEY); } catch { /* ignore */ }
+  }, [desktop]);
+
   const handleSend = useCallback(async (question: string) => {
     const userMsg: Message = {
       id: `fa-${++faMsgId}`, role: "user", question, timestamp: Date.now(),
@@ -324,6 +373,23 @@ export default function FloatingAssistant({
     const update = (patch: Partial<Message>) =>
       setMessages((prev) => prev.map((m) => (m.id === assistantId ? { ...m, ...patch } : m)));
 
+    // 流式 SQL token 批量刷新：rAF 合并累积的 token 一次性写入，避免每 token 一次重渲染
+    let sqlBuf: string[] = [];
+    let sqlFlushTimer: number | null = null;
+    const flushSql = () => {
+      if (sqlFlushTimer !== null) { cancelAnimationFrame(sqlFlushTimer); sqlFlushTimer = null; }
+      if (sqlBuf.length === 0) return;
+      const tokens = sqlBuf;
+      sqlBuf = [];
+      setMessages((prev) =>
+        prev.map((m) =>
+          m.id === assistantId
+            ? { ...m, sqlTokens: [...(m.sqlTokens || []), ...tokens] }
+            : m
+        )
+      );
+    };
+
     try {
       await smartAskStream(
         question,
@@ -338,15 +404,14 @@ export default function FloatingAssistant({
                 : "正在生成 SQL…",
               intent,
             }),
-          onSqlToken: (token) =>
-            setMessages((prev) =>
-              prev.map((m) =>
-                m.id === assistantId
-                  ? { ...m, sqlTokens: [...(m.sqlTokens || []), token] }
-                  : m
-              )
-            ),
-          onSqlDone: (sql) => update({ question: "SQL 生成完成，正在执行查询…", sql }),
+          onSqlToken: (token) => {
+            sqlBuf.push(token);
+            if (sqlFlushTimer === null) sqlFlushTimer = requestAnimationFrame(flushSql);
+          },
+          onSqlDone: (sql) => {
+            flushSql();
+            update({ question: "SQL 生成完成，正在执行查询…", sql });
+          },
           onResult: (data) => {
             const intent = (data.intent as string) || "chat";
             if (data.error) {
@@ -520,7 +585,7 @@ export default function FloatingAssistant({
       {/* 展开面板 */}
       {open && (
         <div className="floating-panel" style={panelStyle}>
-          <div className="floating-header" onPointerDown={handleHeaderPointerDown}>
+          <div className="floating-header" onPointerDown={handleHeaderPointerDown} onDoubleClick={handleHeaderDoubleClick} title="拖拽移动 · 双击恢复默认位置">
             <div className="floating-header-left">
               <span className="floating-header-icon"><Bot size={18} /></span>
               <span className="floating-title">数据分析助手</span>
@@ -650,7 +715,7 @@ export default function FloatingAssistant({
             })}
           </div>
 
-          <ChatInput onSend={handleSend} loading={loading} domain={domain} />
+          <ChatInput onSend={handleSend} loading={loading} domain={domain} autoFocus />
         </div>
       )}
 
