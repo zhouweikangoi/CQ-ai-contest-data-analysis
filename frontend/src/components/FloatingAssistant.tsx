@@ -62,13 +62,14 @@ const INTENT_LABEL: Record<string, string> = {
 /** 本地会话恢复键（游客/桌面球） */
 const STORAGE_KEY = "fa_messages_v1";
 const POS_KEY = "fa_ball_pos_v1";
+const PANEL_POS_KEY = "fa_panel_pos_v1";
 const CONV_KEY = "fa_conversation_v1";
 
 /**
  * 悬浮球数据分析助手：右下角呼出的小窗交互界面
  * - 自绘消息流（摘要 + 追问选项 + 表格/图表结果）
  * - 复用 ChatInput（补全）/ ResultTable / UploadPanel / 懒加载图表
- * - 支持：球拖动记忆、对话内全屏、最近会话恢复、处理中状态
+ * - 支持：球/面板拖动记忆、对话全屏 overlay、最近会话恢复、处理中状态、网络监测
  */
 export default function FloatingAssistant({
   desktop = false, token, domains: domainsProp, domain: domainProp,
@@ -132,7 +133,7 @@ export default function FloatingAssistant({
   const [panelPos, setPanelPos] = useState<{ x: number; y: number } | null>(() => {
     if (desktop) return null;
     try {
-      const saved = localStorage.getItem("fa_panel_pos_v1");
+      const saved = localStorage.getItem(PANEL_POS_KEY);
       if (saved) return JSON.parse(saved) as { x: number; y: number };
     } catch { /* ignore */ }
     return null;
@@ -143,6 +144,8 @@ export default function FloatingAssistant({
   const dragRef = useRef<{ startX: number; startY: number; baseX: number; baseY: number } | null>(null);
   // 拖动结束标记（抑制随后的 click 误开面板）
   const draggedRef = useRef(false);
+  // 消息区滚动容器（新消息自动滚到底）
+  const messagesRef = useRef<HTMLDivElement>(null);
 
   // 面板打开时兜底恢复窗口尺寸：全屏查看后若未 restore（如 Esc 时机、
   // 快捷键关面板等路径），窗口停留在 expand 尺寸，点球开面板会铺满整个
@@ -188,40 +191,25 @@ export default function FloatingAssistant({
   // 面板位置持久化（网页版）
   useEffect(() => {
     if (!desktop && panelPos) {
-      try { localStorage.setItem("fa_panel_pos_v1", JSON.stringify(panelPos)); } catch { /* ignore */ }
+      try { localStorage.setItem(PANEL_POS_KEY, JSON.stringify(panelPos)); } catch { /* ignore */ }
     }
   }, [panelPos, desktop]);
 
-  // ── 键盘快捷键注册 ──
+  // 新消息自动滚动到底部（仅当用户已靠近底部时跟随，向上翻阅不打扰）
   useEffect(() => {
-    // Escape: 关闭面板/overlay
-    const unregEscape = shortcutManager.register(SHORTCUTS.ESCAPE, {
-      key: 'Escape',
-      description: '关闭面板/overlay',
-      handler: () => {
-        if (overlay) {
-          setOverlay(null);
-          window.desktopAPI?.restore();
-        } else if (open) {
-          setOpen(false);
-          window.desktopAPI?.restore();
-        }
-      },
-    });
+    const el = messagesRef.current;
+    if (!el) return;
+    const nearBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 120;
+    if (nearBottom) el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
+  }, [messages]);
 
-    // Ctrl+K: 切换面板显示
-    const unregToggle = shortcutManager.register(SHORTCUTS.TOGGLE_PANEL, {
-      key: 'k',
-      ctrl: true,
-      description: '切换面板显示',
-      handler: () => setOpen(prev => !prev),
-    });
-
-    return () => {
-      unregEscape();
-      unregToggle();
-    };
-  }, [open, overlay]);
+  // 回复完成时兜底滚到底（大结果一次性渲染会打断 smooth 动画，用 auto 收尾）
+  useEffect(() => {
+    if (!loading) {
+      const el = messagesRef.current;
+      if (el) el.scrollTo({ top: el.scrollHeight, behavior: "auto" });
+    }
+  }, [loading]);
 
   // ── 网络状态监测 ──
   const [networkStatus, setNetworkStatus] = useState<'online' | 'offline' | 'checking'>(
@@ -290,19 +278,25 @@ export default function FloatingAssistant({
     window.addEventListener("pointerup", onUp);
   }, [desktop, ballPos]);
 
-  // ── 面板拖拽（网页版：拖动整个小窗） ──
+  // ── 面板拖拽（网页版：拖动整个小窗；点在按钮/下拉框上不触发） ──
   const handleHeaderPointerDown = useCallback((e: React.PointerEvent) => {
     if (desktop) return;
+    // header 内的可交互控件（上传/历史/主题/用户/收起/域名下拉）不启动拖拽
+    if ((e.target as HTMLElement).closest("button, select, input")) return;
     e.preventDefault();
     const base = panelPos ?? { x: window.innerWidth - 480 - 24, y: window.innerHeight - 740 - 24 };
     dragRef.current = { startX: e.clientX, startY: e.clientY, baseX: base.x, baseY: base.y };
+    let moved = false;
     const onMove = (ev: PointerEvent) => {
       if (!dragRef.current) return;
       const dx = ev.clientX - dragRef.current.startX;
       const dy = ev.clientY - dragRef.current.startY;
-      const nx = Math.max(0, Math.min(window.innerWidth - 200, dragRef.current.baseX + dx));
-      const ny = Math.max(0, Math.min(window.innerHeight - 100, dragRef.current.baseY + dy));
-      setPanelPos({ x: nx, y: ny });
+      if (Math.abs(dx) + Math.abs(dy) > 4) moved = true;
+      if (moved) {
+        const nx = Math.max(0, Math.min(window.innerWidth - 200, dragRef.current.baseX + dx));
+        const ny = Math.max(0, Math.min(window.innerHeight - 100, dragRef.current.baseY + dy));
+        setPanelPos({ x: nx, y: ny });
+      }
     };
     const onUp = () => {
       dragRef.current = null;
@@ -420,7 +414,37 @@ export default function FloatingAssistant({
     window.desktopAPI?.restore();
   }, []);
 
-// ── 登录 / 退出 ──
+  // ── 键盘快捷键注册（需在 closeOverlay 定义后，避免 TDZ） ──
+  useEffect(() => {
+    // Escape: 关闭 overlay / 面板
+    const unregEscape = shortcutManager.register(SHORTCUTS.ESCAPE, {
+      key: 'Escape',
+      description: '关闭 overlay / 面板',
+      handler: () => {
+        if (overlay) {
+          closeOverlay();
+        } else if (open) {
+          setOpen(false);
+          window.desktopAPI?.restore();
+        }
+      },
+    });
+
+    // Ctrl+K: 切换面板显示
+    const unregToggle = shortcutManager.register(SHORTCUTS.TOGGLE_PANEL, {
+      key: 'k',
+      ctrl: true,
+      description: '切换面板显示',
+      handler: () => setOpen(prev => !prev),
+    });
+
+    return () => {
+      unregEscape();
+      unregToggle();
+    };
+  }, [open, overlay, closeOverlay]);
+
+  // ── 登录 / 退出 ──
   const handleLogin = useCallback((u: AuthUser, t: string) => {
     setUser(u);
     setAuthToken(t);
@@ -543,7 +567,7 @@ export default function FloatingAssistant({
             )}
           </div>
 
-          <div className="floating-messages">
+          <div className="floating-messages" ref={messagesRef}>
             {messages.length === 0 && (
               <div className="fp-empty-state">
                 <div className="fp-empty-orb">
