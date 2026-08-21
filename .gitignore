@@ -1,3 +1,5 @@
+# electron-builder 泄漏的临时产物目录
+smart-data-assistant/
 # Python 后端
 __pycache__/
 *.pyc

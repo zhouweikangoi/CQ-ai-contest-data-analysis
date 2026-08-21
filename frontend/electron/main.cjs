@@ -165,6 +165,9 @@ ipcMain.on("window-move-by", (_e, dx, dy) => {
 });
 
 // ── IPC：对话内全屏（放大/还原窗口） ──
+// 窗口是否处于"全屏查看"放大状态（restore 后清除；呼出时兜底恢复）
+let windowExpanded = false;
+
 ipcMain.on("window-expand", () => {
   if (!win) return;
   const { workArea } = screen.getPrimaryDisplay();
@@ -174,6 +177,7 @@ ipcMain.on("window-expand", () => {
     width: workArea.width,
     height: workArea.height,
   });
+  windowExpanded = true;
 });
 ipcMain.on("window-restore", () => {
   if (!win) return;
@@ -182,6 +186,7 @@ ipcMain.on("window-restore", () => {
   const x = saved ? saved.x : workArea.x + workArea.width - WIN_W - 8;
   const y = saved ? saved.y : workArea.y + Math.round((workArea.height - WIN_H) / 2);
   win.setBounds({ x, y, width: WIN_W, height: WIN_H });
+  windowExpanded = false;
 });
 
 // ── 全局快捷键：Ctrl+Alt+Space 呼出/隐藏 ──
@@ -190,6 +195,15 @@ function registerShortcut() {
     if (!win) return;
     if (win.isVisible()) win.hide();
     else {
+      // 兜底：若残留放大状态（如渲染层 Esc 未同步），呼出时恢复小窗
+      if (windowExpanded) {
+        const { workArea } = screen.getPrimaryDisplay();
+        const saved = loadPos();
+        const x = saved ? saved.x : workArea.x + workArea.width - WIN_W - 8;
+        const y = saved ? saved.y : workArea.y + Math.round((workArea.height - WIN_H) / 2);
+        win.setBounds({ x, y, width: WIN_W, height: WIN_H });
+        windowExpanded = false;
+      }
       win.show();
       win.focus();
     }

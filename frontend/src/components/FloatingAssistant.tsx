@@ -134,6 +134,15 @@ export default function FloatingAssistant({
   // 拖动结束标记（抑制随后的 click 误开面板）
   const draggedRef = useRef(false);
 
+  // 面板打开时兜底恢复窗口尺寸：全屏查看后若未 restore（如 Esc 时机、
+  // 快捷键关面板等路径），窗口停留在 expand 尺寸，点球开面板会铺满整个
+  // 屏幕形成"白屏"且球被隐藏 —— 每次打开面板都 restore（440x700 时幂等）
+  useEffect(() => {
+    if (desktop && open) {
+      window.desktopAPI?.restore();
+    }
+  }, [desktop, open]);
+
   useEffect(() => {
     if (desktop) {
       fetchDomains().then(setDomains).catch(() => {});
@@ -179,6 +188,8 @@ export default function FloatingAssistant({
           window.desktopAPI?.restore();
         } else if (open) {
           setOpen(false);
+          // 面板关闭时同步恢复窗口（防 expand 残留）
+          window.desktopAPI?.restore();
         }
       },
     });
