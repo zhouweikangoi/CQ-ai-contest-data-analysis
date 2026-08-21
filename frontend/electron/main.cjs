@@ -42,6 +42,29 @@ function savePos(x, y) {
 
 // 后端进程（打包后自动拉起）
 let backendProc = null;
+
+/**
+ * 定位后端入口 backend/main.py
+ * 打包版 asar 内不含 backend（files 仅 electron/dist/package.json），
+ * 需从 app 根向上逐级查找（覆盖 win-unpacked 位于仓库内的场景），
+ * 或用环境变量 SMART_QA_BACKEND 显式指定。
+ */
+function findBackendMain() {
+  if (process.env.SMART_QA_BACKEND) {
+    const p = path.join(process.env.SMART_QA_BACKEND, "main.py");
+    if (fs.existsSync(p)) return p;
+  }
+  let dir = path.dirname(app.getAppPath()); // <app>/resources
+  for (let i = 0; i < 8; i++) {
+    const cand = path.join(dir, "backend", "main.py");
+    if (fs.existsSync(cand)) return cand;
+    const parent = path.dirname(dir);
+    if (parent === dir) break;
+    dir = parent;
+  }
+  return null;
+}
+
 function ensureBackend() {
   if (isDev) return; // 开发模式由外部启动
   // 检测 8000 端口
@@ -50,15 +73,18 @@ function ensureBackend() {
   sock.on("connect", () => sock.destroy());
   sock.on("error", () => {
     // 未启动 → spawn 后端（要求系统装有 python + 依赖）
-    const mainPy = path.join(__dirname, "..", "..", "backend", "main.py");
-    if (fs.existsSync(mainPy)) {
-      backendProc = spawn("python", [mainPy], {
-        cwd: path.dirname(mainPy),
-        stdio: "ignore",
-        detached: true,
-      });
-      backendProc.unref();
+    const mainPy = findBackendMain();
+    if (!mainPy) {
+      console.warn("[backend] 未找到 backend/main.py，请手动启动后端或设置 SMART_QA_BACKEND");
+      return;
     }
+    backendProc = spawn("python", [mainPy], {
+      cwd: path.dirname(mainPy),
+      stdio: "ignore",
+      detached: true,
+    });
+    backendProc.on("error", (err) => console.warn("[backend] spawn 失败:", err.message));
+    backendProc.unref();
   });
 }
 

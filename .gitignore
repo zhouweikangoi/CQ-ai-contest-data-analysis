@@ -61,5 +61,6 @@ output/
 **/Healthcare_Analytics_Competition.xlsx
 frontend/shots/
 frontend/release/
+frontend/release2/
 # 打包临时产物目录（与 release/win-unpacked 同源，不入库）
 frontend_tmp/
