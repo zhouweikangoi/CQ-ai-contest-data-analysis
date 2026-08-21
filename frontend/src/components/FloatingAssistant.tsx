@@ -1,5 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
-import { Bot, CornerDownRight, FileCode2, FileDown, FileText, History, LogOut, Maximize2, Moon, Printer, Sparkles, Sun, Upload, User, UserRound, X } from "lucide-react";
+import { Bot, CornerDownRight, FileCode2, FileDown, FileText, History, LogOut, Maximize2, Moon, Printer, Sparkles, Sun, Trash2, Upload, User, UserRound, X } from "lucide-react";
 import type { ChartConfig, Conversation, DomainInfo, Message, User as AuthUser } from "../types";
 import { fetchDomains, smartAskStream } from "../api/chat";
 import { clearAuth, getStoredUser } from "../api/auth";
@@ -90,8 +90,9 @@ export default function FloatingAssistant({
 
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState<Message[]>(() => {
-    // 会话恢复：桌面球/游客模式从本地恢复最近对话
-    if (desktop || !authToken) {
+    // 会话恢复：仅未登录（游客/桌面球）从本地恢复最近对话；
+    // 登录后走后端会话（避免本地记录与后端双写、重启恢复出重复）
+    if (!authToken) {
       try {
         const saved = localStorage.getItem(STORAGE_KEY);
         if (saved) {
@@ -151,22 +152,22 @@ export default function FloatingAssistant({
 
   // 恢复会话 id（登录用户续聊同一会话）
   useEffect(() => {
-    if (desktop || !authToken) {
+    if (!authToken) {
       try {
         const v = localStorage.getItem(CONV_KEY);
         if (v) convIdRef.current = Number(v);
       } catch { /* ignore */ }
     }
-  }, [desktop, authToken]);
+  }, [authToken]);
 
-  // 会话持久化（桌面球/游客）
+  // 会话持久化（仅游客/未登录；登录后走后端会话落库）
   useEffect(() => {
-    if (desktop || !authToken) {
+    if (!authToken) {
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(messages.slice(-60)));
       } catch { /* ignore */ }
     }
-  }, [messages, desktop, authToken]);
+  }, [messages, authToken]);
 
   // 球位置持久化（网页版）
   useEffect(() => {
@@ -386,6 +387,9 @@ export default function FloatingAssistant({
   const handleLogin = useCallback((u: AuthUser, t: string) => {
     setUser(u);
     setAuthToken(t);
+    // 登录后清空本地游客消息（走后端会话，避免与恢复记录混淆）
+    setMessages([]);
+    setExpandedIds(new Set());
     setOverlay(null);
   }, []);
   const handleLogout = useCallback(() => {
@@ -707,10 +711,29 @@ export default function FloatingAssistant({
                       </button>
                     </div>
                   ) : (
-                    <LoginPanel
-                      onLogin={handleLogin}
-                      onGuest={() => setOverlay(null)}
-                    />
+                    <>
+                      <LoginPanel
+                        onLogin={handleLogin}
+                        onGuest={() => setOverlay(null)}
+                      />
+                      {/* 游客本地记录自助清理（无登录态无法管理 localStorage 会话） */}
+                      <div className="fa-guest-clear">
+                        <button
+                          className="fa-user-logout"
+                          onClick={() => {
+                            try {
+                              localStorage.removeItem(STORAGE_KEY);
+                              localStorage.removeItem(CONV_KEY);
+                            } catch { /* ignore */ }
+                            setMessages([]);
+                            setExpandedIds(new Set());
+                            setOverlay(null);
+                          }}
+                        >
+                          <Trash2 size={13} /> 清空本地会话记录
+                        </button>
+                      </div>
+                    </>
                   )}
                 </div>
               )}

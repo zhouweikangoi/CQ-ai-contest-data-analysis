@@ -210,6 +210,21 @@ function registerShortcut() {
   });
 }
 
+// 单实例锁：防止多开（多个实例并发写同一 userData 的 localStorage，
+// 会导致游客会话记录互相污染/重复）
+const gotLock = app.requestSingleInstanceLock();
+if (!gotLock) {
+  app.quit();
+} else {
+  app.on("second-instance", () => {
+    // 已有实例运行 → 聚焦其窗口
+    if (win) {
+      if (!win.isVisible()) win.show();
+      win.focus();
+    }
+  });
+}
+
 // 注册 app:// 为特权协议（支持 fetch，须在 ready 之前）
 protocol.registerSchemesAsPrivileged([
   { scheme: "app", privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true } },

@@ -1880,6 +1880,18 @@ html.desktop-page, html.desktop-page body {
   border: 1px solid var(--danger, #f87171); border-radius: 8px; cursor: pointer;
 }
 .fa-user-logout:hover { background: var(--danger-50, #fef2f2); }
+/* 游客本地会话清理按钮（登录面板下方） */
+.fa-guest-clear {
+  margin-top: -8px; display: flex; justify-content: center;
+}
+.fa-guest-clear .fa-user-logout {
+  margin-top: 0; font-size: 12px; padding: 5px 14px;
+  color: var(--text-3); border-color: var(--border);
+}
+.fa-guest-clear .fa-user-logout:hover {
+  color: var(--danger, #dc2626); border-color: var(--danger, #f87171);
+  background: var(--danger-50, #fef2f2);
+}
 /* ── 打印：只留对话消息区 ── */
 @media print {
   .floating-ball, .floating-header, .floating-panel .chat-input,
