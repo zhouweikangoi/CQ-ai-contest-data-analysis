@@ -42,6 +42,12 @@ const COMMON_TOOLTIP = {
   extraCssText: "box-shadow: 0 4px 20px rgba(0,0,0,0.08); border-radius: 10px; padding: 10px 14px;",
 };
 
+/* ── 共享网格与图例 ── */
+const COMMON_GRID = { left: "3%", right: "4%", bottom: "10%", top: "8%", containLabel: true };
+const COMMON_GRID_MANY = { left: "3%", right: "4%", bottom: "14%", top: "8%", containLabel: true };
+const COMMON_LEGEND = { textStyle: { color: "#64748b", fontSize: 12 }, itemWidth: 12, itemHeight: 8 };
+const COMMON_LEGEND_CIRCLE = { ...COMMON_LEGEND, icon: "circle" as const, itemWidth: 8, itemHeight: 8, itemGap: 16 };
+
 export default function ChartDisplay({ chart, rows }: Props) {
   const chartRef = useRef<ReactECharts>(null);
 
@@ -111,8 +117,8 @@ function buildBarChart(config: Record<string, unknown>, rows: (string | number)[
   return {
     color: PALETTE,
     tooltip: { ...COMMON_TOOLTIP, trigger: "axis" as const, confine: true, axisPointer: { type: "shadow" as const, shadowStyle: { color: "rgba(99,102,241,0.04)" } } },
-    legend: { bottom: 0, textStyle: { color: "#64748b", fontSize: 12 }, icon: "roundRect", itemWidth: 12, itemHeight: 8 },
-    grid: { left: "3%", right: "4%", bottom: rows.length > 6 ? "14%" : "10%", top: "8%", containLabel: true },
+    legend: { ...COMMON_LEGEND, icon: "roundRect", bottom: 0 },
+    grid: rows.length > 6 ? COMMON_GRID_MANY : COMMON_GRID,
     xAxis: {
       type: "category" as const,
       data: rows.map((r) => r[0] as string),
@@ -155,8 +161,8 @@ function buildLineChart(config: Record<string, unknown>, rows: (string | number)
       confine: true,
       axisPointer: { type: "line" as const, lineStyle: { color: "#6366f1", width: 1, type: "dashed" as const } },
     },
-    legend: { bottom: 0, textStyle: { color: "#64748b", fontSize: 12 }, icon: "circle", itemWidth: 8, itemHeight: 8, itemGap: 16 },
-    grid: { left: "3%", right: "4%", bottom: rows.length > 6 ? "14%" : "10%", top: "8%", containLabel: true },
+    legend: { ...COMMON_LEGEND_CIRCLE, bottom: 0 },
+    grid: rows.length > 6 ? COMMON_GRID_MANY : COMMON_GRID,
     xAxis: {
       type: "category" as const,
       boundaryGap: false,
