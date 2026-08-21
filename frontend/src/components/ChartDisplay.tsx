@@ -52,6 +52,8 @@ export default function ChartDisplay({ chart, rows }: Props) {
   const handleExport = () => {
     const instance = chartRef.current?.getEchartsInstance();
     if (!instance) return;
+    // 动画未完成时导出的 PNG 会缺失数据内容（只剩坐标轴）：先强制结束动画到最终帧
+    try { instance.getZr().animation.finish(); } catch { /* ignore */ }
     const url = instance.getDataURL({
       type: "png",
       pixelRatio: 2,

@@ -114,8 +114,8 @@ button { font-family: inherit; }
 }
 .mode-btn:hover { color: var(--text-1); background: var(--hover-overlay); }
 .mode-btn.active {
-  background: var(--surface); color: var(--brand-600);
-  font-weight: 600; box-shadow: var(--shadow-sm);
+  background: var(--gradient); color: #fff;
+  font-weight: 600; box-shadow: 0 2px 8px rgba(79, 70, 229, 0.3);
 }
 
 /* ── Domain Select ── */
@@ -225,9 +225,10 @@ button { font-family: inherit; }
 }
 .session-item:hover { background: var(--bg); }
 .session-item.active {
-  background: var(--brand-50);
+  background: linear-gradient(135deg, var(--brand-50), var(--accent-50));
   box-shadow: inset 3px 0 0 var(--brand-500);
 }
+.session-item.active .session-item-title { color: var(--brand-700); font-weight: 600; }
 .session-item-icon { color: var(--text-3); flex-shrink: 0; }
 .session-item.active .session-item-icon { color: var(--brand-600); }
 .session-item-main { flex: 1; min-width: 0; }
@@ -432,15 +433,23 @@ button { font-family: inherit; }
   transform: translateY(-1px); box-shadow: var(--shadow-md);
 }
 .overview-main {
-  background: linear-gradient(135deg, var(--brand-50), var(--accent-50));
-  border-color: var(--brand-100);
+  background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 55%, #ec4899 120%);
+  border-color: transparent; color: #fff;
   position: relative; overflow: hidden;
+  box-shadow: 0 4px 16px rgba(124, 58, 237, 0.22);
+}
+.overview-main::before {
+  content: ""; position: absolute; top: -30px; right: -30px;
+  width: 90px; height: 90px; border-radius: 50%;
+  background: rgba(255, 255, 255, 0.14);
 }
 .overview-main::after {
-  content: ""; position: absolute; top: -20px; right: -20px;
-  width: 60px; height: 60px; border-radius: 50%;
-  background: rgba(99,102,241,0.06);
+  content: ""; position: absolute; bottom: -24px; left: 28%;
+  width: 56px; height: 56px; border-radius: 50%;
+  background: rgba(255, 255, 255, 0.09);
 }
+.overview-main .overview-label { color: rgba(255, 255, 255, 0.78); }
+.overview-main .overview-value { color: #fff; }
 .overview-label {
   display: flex; align-items: center; gap: 5px;
   font-size: 11px; color: var(--text-3); margin-bottom: 5px;
@@ -450,7 +459,6 @@ button { font-family: inherit; }
   display: block; font-size: 17px; font-weight: 750; color: var(--text-1);
   letter-spacing: -0.01em;
 }
-.overview-main .overview-value { color: var(--brand-600); }
 
 /* ── Result Stat Cards ── */
 .result-stat-cards {
@@ -474,6 +482,11 @@ button { font-family: inherit; }
   display: flex; align-items: center; justify-content: center;
   flex-shrink: 0;
 }
+/* 统计卡片图标按位次区分色相（靛 → 紫 → 粉 → 绿） */
+.stat-card:nth-child(1) .stat-icon { background: linear-gradient(135deg, #eef2ff, #e0e7ff); color: #4f46e5; }
+.stat-card:nth-child(2) .stat-icon { background: linear-gradient(135deg, #f5f3ff, #ede9fe); color: #7c3aed; }
+.stat-card:nth-child(3) .stat-icon { background: linear-gradient(135deg, #fdf2f8, #fce7f3); color: #db2777; }
+.stat-card:nth-child(4) .stat-icon { background: linear-gradient(135deg, #ecfdf5, #d1fae5); color: #059669; }
 .stat-body { display: flex; flex-direction: column; }
 .stat-label { font-size: 11px; color: var(--text-3); font-weight: 500; }
 .stat-value { font-size: 16px; font-weight: 750; color: var(--text-1); letter-spacing: -0.01em; }
@@ -674,9 +687,15 @@ button { font-family: inherit; }
 .model-card {
   background: var(--bg); border: 1px solid var(--border);
   border-radius: var(--radius-md); padding: 12px; text-align: center;
+  position: relative; overflow: hidden;
   transition: transform 0.2s, box-shadow 0.2s;
 }
-.model-card:hover { transform: translateY(-1px); box-shadow: var(--shadow-sm); }
+.model-card::before {
+  content: ""; position: absolute; top: 0; left: 0; right: 0; height: 3px;
+  background: var(--gradient); opacity: 0; transition: opacity 0.2s;
+}
+.model-card:hover { transform: translateY(-1px); box-shadow: var(--shadow-md); }
+.model-card:hover::before { opacity: 1; }
 .model-label { display: block; font-size: 11px; color: var(--text-3); margin-bottom: 5px; font-weight: 500; }
 .model-value { display: block; font-size: 15px; font-weight: 700; color: var(--text-1); }
 .model-trend { margin-top: 8px; }
@@ -895,14 +914,50 @@ button { font-family: inherit; }
 /* ── Login Panel ── */
 .login-overlay {
   position: fixed; inset: 0; z-index: 2000;
-  background: linear-gradient(135deg, #4338ca 0%, #6d28d9 50%, #7c3aed 100%);
+  background:
+    radial-gradient(1200px 600px at 15% -10%, rgba(99, 102, 241, 0.55), transparent 60%),
+    radial-gradient(900px 500px at 110% 20%, rgba(236, 72, 153, 0.4), transparent 55%),
+    radial-gradient(700px 700px at 50% 120%, rgba(168, 85, 247, 0.45), transparent 60%),
+    linear-gradient(135deg, #4338ca 0%, #6d28d9 50%, #7c3aed 100%);
   display: flex; align-items: center; justify-content: center;
   overflow-y: auto;
 }
+/* 浮动光斑装饰（呼吸动画） */
+.login-overlay::before,
+.login-overlay::after {
+  content: ""; position: absolute; border-radius: 50%;
+  filter: blur(60px); pointer-events: none;
+  animation: login-orb 9s ease-in-out infinite alternate;
+}
+.login-overlay::before {
+  width: 300px; height: 300px; top: 12%; left: 10%;
+  background: rgba(99, 102, 241, 0.35);
+}
+.login-overlay::after {
+  width: 260px; height: 260px; bottom: 10%; right: 8%;
+  background: rgba(236, 72, 153, 0.3);
+  animation-delay: -4.5s;
+}
+@keyframes login-orb {
+  from { transform: translateY(-16px) scale(1); }
+  to { transform: translateY(22px) scale(1.12); }
+}
 .login-panel {
-  background: var(--surface); border-radius: 18px; width: 400px;
+  background: var(--surface); border-radius: 22px; width: 400px;
   box-shadow: 0 24px 80px rgba(0,0,0,0.35); padding: 36px 32px;
   margin: 20px;
+  position: relative; overflow: hidden;
+  animation: login-card-in 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+/* 卡片顶部渐变条 */
+.login-panel::before {
+  content: ""; position: absolute; top: 0; left: 0; right: 0;
+  height: 4px;
+  background: linear-gradient(90deg, #6366f1, #a855f7, #ec4899);
+}
+@keyframes login-card-in {
+  from { opacity: 0; transform: translateY(18px) scale(0.96); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
 }
 .login-brand { text-align: center; margin-bottom: 24px; }
 .login-logo {
@@ -924,8 +979,8 @@ button { font-family: inherit; }
   border-radius: 8px; transition: all 0.15s;
 }
 .login-tab.active {
-  background: var(--surface); color: var(--brand-600);
-  font-weight: 600; box-shadow: var(--shadow-sm);
+  background: var(--gradient); color: #fff;
+  font-weight: 600; box-shadow: 0 2px 8px rgba(79, 70, 229, 0.3);
 }
 .login-form { display: flex; flex-direction: column; gap: 10px; }
 .login-input {
