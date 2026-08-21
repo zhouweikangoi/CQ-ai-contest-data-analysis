@@ -128,6 +128,15 @@ export default function FloatingAssistant({
     } catch { /* ignore */ }
     return null;
   });
+  // 面板拖动位置
+  const [panelPos, setPanelPos] = useState<{ x: number; y: number } | null>(() => {
+    if (desktop) return null;
+    try {
+      const saved = localStorage.getItem("fa_panel_pos_v1");
+      if (saved) return JSON.parse(saved) as { x: number; y: number };
+    } catch { /* ignore */ }
+    return null;
+  });
 
   const sessionIdRef = useRef(newSessionId());
   const convIdRef = useRef<number | null>(null);
@@ -176,20 +185,28 @@ export default function FloatingAssistant({
     }
   }, [ballPos, desktop]);
 
+  // 面板位置持久化（网页版）
+  useEffect(() => {
+    if (!desktop && panelPos) {
+      try { localStorage.setItem("fa_panel_pos_v1", JSON.stringify(panelPos)); } catch { /* ignore */ }
+    }
+  }, [panelPos, desktop]);
+
   // ── 键盘快捷键注册 ──
   useEffect(() => {
-    // Escape: 关闭面板/全屏
+    // Escape: 关闭面板/全屏/overlay
     const unregEscape = shortcutManager.register(SHORTCUTS.ESCAPE, {
       key: 'Escape',
-      description: '关闭面板',
+      description: '关闭面板/全屏',
       handler: () => {
-        if (overlay) {
-          // 关闭 overlay（内联：该 effect 位于 closeOverlay 声明之前，不能引用）
+        if (fullscreenMsg) {
+          setFullscreenMsg(null);
+          window.desktopAPI?.restore();
+        } else if (overlay) {
           setOverlay(null);
           window.desktopAPI?.restore();
         } else if (open) {
           setOpen(false);
-          // 面板关闭时同步恢复窗口（防 expand 残留）
           window.desktopAPI?.restore();
         }
       },
@@ -207,7 +224,7 @@ export default function FloatingAssistant({
       unregEscape();
       unregToggle();
     };
-  }, [open, overlay]);
+  }, [open, overlay, fullscreenMsg]);
 
   // ── 网络状态监测 ──
   const [networkStatus, setNetworkStatus] = useState<'online' | 'offline' | 'checking'>(
@@ -275,6 +292,29 @@ export default function FloatingAssistant({
     window.addEventListener("pointermove", onMove);
     window.addEventListener("pointerup", onUp);
   }, [desktop, ballPos]);
+
+  // ── 面板拖拽（网页版：拖动整个小窗） ──
+  const handleHeaderPointerDown = useCallback((e: React.PointerEvent) => {
+    if (desktop) return;
+    e.preventDefault();
+    const base = panelPos ?? { x: window.innerWidth - 480 - 24, y: window.innerHeight - 740 - 24 };
+    dragRef.current = { startX: e.clientX, startY: e.clientY, baseX: base.x, baseY: base.y };
+    const onMove = (ev: PointerEvent) => {
+      if (!dragRef.current) return;
+      const dx = ev.clientX - dragRef.current.startX;
+      const dy = ev.clientY - dragRef.current.startY;
+      const nx = Math.max(0, Math.min(window.innerWidth - 200, dragRef.current.baseX + dx));
+      const ny = Math.max(0, Math.min(window.innerHeight - 100, dragRef.current.baseY + dy));
+      setPanelPos({ x: nx, y: ny });
+    };
+    const onUp = () => {
+      dragRef.current = null;
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+    };
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+  }, [desktop, panelPos]);
 
   const handleSend = useCallback(async (question: string) => {
     const userMsg: Message = {
@@ -383,7 +423,7 @@ export default function FloatingAssistant({
     window.desktopAPI?.restore();
   }, []);
 
-  // ── 登录 / 退出 ──
+// ── 登录 / 退出 ──
   const handleLogin = useCallback((u: AuthUser, t: string) => {
     setUser(u);
     setAuthToken(t);
@@ -449,13 +489,17 @@ export default function FloatingAssistant({
 
   // 球样式：拖动后使用 left/top；默认 CSS 定位
   const ballStyle = ballPos ? { left: ballPos.x, top: ballPos.y, right: "auto" as const, bottom: "auto" as const } : undefined;
+  // 面板样式：拖动后使用 left/top（相对浏览器窗口），右对齐；默认 CSS 右下角
+  const panelStyle = panelPos
+    ? { left: panelPos.x, top: panelPos.y, right: "auto" as const, bottom: "auto" as const }
+    : undefined;
 
   return (
     <div className={`floating-root${desktop ? " desktop-app" : ""}`}>
       {/* 展开面板 */}
       {open && (
-        <div className="floating-panel">
-          <div className="floating-header">
+        <div className="floating-panel" style={panelStyle}>
+          <div className="floating-header" onPointerDown={handleHeaderPointerDown}>
             <div className="floating-header-left">
               <span className="floating-header-icon"><Bot size={18} /></span>
               <span className="floating-title">数据分析助手</span>

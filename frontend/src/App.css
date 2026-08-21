@@ -1577,7 +1577,10 @@ button { font-family: inherit; }
   background: linear-gradient(135deg, #6366f1 0%, #a855f7 50%, #ec4899 100%);
   flex-shrink: 0;
   border-bottom: none;
+  cursor: grab;
+  user-select: none;
 }
+.floating-header:active { cursor: grabbing; }
 .floating-header-left {
   display: flex; align-items: center; gap: 8px;
 }
