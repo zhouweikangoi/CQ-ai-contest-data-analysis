@@ -321,12 +321,21 @@ export default function FloatingAssistant({
   // ── 球拖动（网页版：更新位置；桌面版：移动 Electron 窗口） ──
   const handleBallPointerDown = useCallback((e: React.PointerEvent) => {
     if (desktop) {
-      // 桌面版：拖动 = 移动窗口（IPC）
+      // 桌面版：拖动 = 移动窗口（IPC）。注意：moveBy 是增量移动
+      // （窗口当前位置 + delta），必须传"本次与上次的差值"；
+      // 若传相对起点的总位移，窗口会逐帧累加位移而飞走
       const startX = e.clientX, startY = e.clientY;
+      let lastX = startX, lastY = startY;
       let moved = false;
       const onMove = (ev: PointerEvent) => {
         if (Math.abs(ev.clientX - startX) + Math.abs(ev.clientY - startY) > 4) moved = true;
-        window.desktopAPI?.moveBy(ev.clientX - startX, ev.clientY - startY);
+        const dx = ev.clientX - lastX;
+        const dy = ev.clientY - lastY;
+        lastX = ev.clientX;
+        lastY = ev.clientY;
+        if (dx !== 0 || dy !== 0) {
+          window.desktopAPI?.moveBy(dx, dy);
+        }
       };
       const onUp = () => {
         // 拖动结束标记：抑制松手后浏览器补发的 click（否则会重开面板盖住上传页等）
@@ -789,9 +798,6 @@ export default function FloatingAssistant({
           onPointerDown={handleBallPointerDown}
           title={networkStatus === 'offline' ? '后端服务未连接' : '打开数据分析助手'}
         >
-          {/* 外圈脉冲光环 */}
-          <span className="ball-ring" />
-          <span className="ball-ring ball-ring-2" />
           {/* 内层高光 */}
           <span className="ball-shine" />
           {/* 图标 */}

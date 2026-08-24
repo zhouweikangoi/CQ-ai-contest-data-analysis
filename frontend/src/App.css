@@ -1542,22 +1542,6 @@ button { font-family: inherit; }
     inset 0 -3px 6px rgba(0,0,0,0.15);
 }
 
-/* 外圈脉冲光环 1 */
-.ball-ring {
-  position: absolute; inset: -8px;
-  border-radius: 50%;
-  border: 2.5px solid rgba(168, 85, 247, 0.5);
-  animation: ring-expand 2.4s ease-out infinite;
-  pointer-events: none;
-}
-.ball-ring-2 {
-  animation-delay: 1.2s;
-}
-@keyframes ring-expand {
-  0% { transform: scale(0.85); opacity: 1; }
-  100% { transform: scale(1.6); opacity: 0; }
-}
-
 /* 内层高光反射 */
 .ball-shine {
   position: absolute;
@@ -1619,10 +1603,6 @@ button { font-family: inherit; }
     0 0 60px rgba(75, 85, 99, 0.2),
     inset 0 -3px 6px rgba(0,0,0,0.2) !important;
 }
-.floating-offline .ball-ring {
-  border-color: rgba(107, 114, 128, 0.4) !important;
-}
-
 .floating-panel {
   position: fixed; right: 24px; bottom: 24px; z-index: 2101;
   width: 480px; height: min(85vh, 740px);
@@ -1841,10 +1821,6 @@ html.desktop-page, html.desktop-page body {
   transform: translateY(-50%);
 }
 .desktop-app .floating-ball:hover { transform: translateY(-50%) scale(1.08); }
-/* 桌面模式波纹：以球右缘为锚向左扩展，避免右侧超出窗口边界被裁切 */
-.desktop-app .ball-ring {
-  transform-origin: right center;
-}
 /* 面板：占满整个透明窗口 */
 .desktop-app .floating-panel {
   right: 0; bottom: 0;
