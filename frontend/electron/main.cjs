@@ -167,9 +167,23 @@ ipcMain.on("window-move-by", (_e, dx, dy) => {
 // ── IPC：透明区域鼠标穿透 ──
 // 渲染层检测鼠标是否在交互元素（球/面板/遮罩）上，
 // 其余透明区域点击直达桌面（transparent 窗口矩形默认拦截鼠标）
+// 注意：forward: true 仅 macOS 生效，Windows 穿透后窗口收不到任何
+// 鼠标事件，渲染层需轮询 get-cursor-pos 判断光标是否移回交互元素
 ipcMain.on("set-ignore-mouse", (_e, ignore) => {
   if (!win) return;
   win.setIgnoreMouseEvents(Boolean(ignore), { forward: true });
+});
+
+// ── IPC：查询全局光标位置（同步，供渲染层穿透恢复轮询） ──
+// Windows 上穿透期间 mousemove 不转发，渲染层以固定间隔查询光标；
+// 光标进入窗口矩形且命中交互元素 → 渲染层调 set-ignore-mouse(false)
+ipcMain.on("get-cursor-pos", (e) => {
+  try {
+    const p = screen.getCursorScreenPoint();
+    e.returnValue = { x: p.x, y: p.y };
+  } catch {
+    e.returnValue = null;
+  }
 });
 
 // ── IPC：对话内全屏（放大/还原窗口） ──

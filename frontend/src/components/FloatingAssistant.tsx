@@ -39,6 +39,7 @@ interface DesktopAPI {
   expand: () => void;
   restore: () => void;
   setIgnoreMouseEvents: (ignore: boolean) => void;
+  getCursorPos: () => { x: number; y: number } | null;
 }
 declare global {
   interface Window {
@@ -46,7 +47,9 @@ declare global {
   }
 }
 
-let faMsgId = 0;
+// 消息 id 计数器：初始化为时间戳派生的大数，避免 HMR 模块重载归零后
+// 重新生成 fa-1/fa-2 与热更新前 state 中保留的旧 id 冲突（React key 重复）
+let faMsgId = Date.now() % 1000000;
 
 function newSessionId(): string {
   return `fa-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
@@ -65,6 +68,12 @@ const STORAGE_KEY = "fa_messages_v1";
 const POS_KEY = "fa_ball_pos_v1";
 const PANEL_POS_KEY = "fa_panel_pos_v1";
 const CONV_KEY = "fa_conversation_v1";
+
+// 桌面穿透判定：窗口内可交互的根元素选择器（命中则不穿透）
+const INTERACTIVE =
+  ".floating-ball, .floating-panel, .upload-overlay, .fa-fullscreen-overlay, .login-overlay";
+// Windows 穿透恢复轮询间隔：forward 不生效时靠它发现光标移回交互元素
+const CURSOR_POLL_MS = 120;
 
 /**
  * 悬浮球数据分析助手：右下角呼出的小窗交互界面
@@ -178,36 +187,59 @@ export default function FloatingAssistant({
   // transparent 窗口矩形默认拦截鼠标（即使 DOM 透明），导致窗口内除球外的
   // 区域挡住桌面点击。这里检测鼠标是否在交互元素上：球/面板/上传遮罩/全屏
   // overlay/登录面板内 → 正常交互；其余透明区域 → setIgnoreMouseEvents 穿透
-  // （forward:true 仍转发 mousemove，便于移回交互元素时恢复）
+  // （forward:true 仍转发 mousemove，便于移回交互元素时恢复；但 forward 仅
+  // macOS 生效，Windows 穿透后窗口收不到任何鼠标事件，因此额外轮询主进程
+  // 的全局光标位置：光标进入窗口矩形且命中交互元素时立即恢复交互）
   useEffect(() => {
     if (!desktop) return;
     let ignoring = false;
     let raf = 0;
     let lastX = 0, lastY = 0;
-    const INTERACTIVE =
-      ".floating-ball, .floating-panel, .upload-overlay, .fa-fullscreen-overlay, .login-overlay";
+    let timer = 0;
+
+    const setIgnore = (v: boolean) => {
+      if (v !== ignoring) {
+        ignoring = v;
+        window.desktopAPI?.setIgnoreMouseEvents(v);
+      }
+    };
+
+    // 在给定窗口内坐标处判定是否需要穿透（mousemove 与全局光标轮询共用）
+    const evaluateAt = (x: number, y: number) => {
+      const el = document.elementFromPoint(x, y);
+      const interactive = !!el && !!el.closest(INTERACTIVE);
+      // 面板/遮罩打开时整个窗口都需交互，禁止穿透
+      setIgnore(!interactive && !open && !showUpload && !overlay);
+    };
+
     const apply = () => {
       raf = 0;
-      const el = document.elementFromPoint(lastX, lastY);
-      const interactive = !!el && !!el.closest(INTERACTIVE);
-      const next = !interactive && !open && !showUpload && !overlay;
-      if (next !== ignoring) {
-        ignoring = next;
-        window.desktopAPI?.setIgnoreMouseEvents(next);
-      }
+      evaluateAt(lastX, lastY);
     };
     const onMove = (ev: MouseEvent) => {
       lastX = ev.clientX;
       lastY = ev.clientY;
       if (!raf) raf = requestAnimationFrame(apply);
     };
+    // Windows：穿透期间收不到 mousemove，轮询全局光标位置补上恢复检测
+    const poll = () => {
+      const pos = window.desktopAPI?.getCursorPos();
+      if (!pos) return;
+      const rx = pos.x - window.screenX;
+      const ry = pos.y - window.screenY;
+      if (rx < 0 || ry < 0 || rx >= window.outerWidth || ry >= window.outerHeight) return;
+      evaluateAt(rx, ry);
+    };
+
     window.addEventListener("mousemove", onMove, true);
     // 面板/遮罩状态变化时立即重新评估（无需等待鼠标移动）
     if (!raf) raf = requestAnimationFrame(apply);
+    timer = window.setInterval(poll, CURSOR_POLL_MS);
     return () => {
       window.removeEventListener("mousemove", onMove, true);
       if (raf) cancelAnimationFrame(raf);
-      window.desktopAPI?.setIgnoreMouseEvents(false);
+      window.clearInterval(timer);
+      setIgnore(false);
     };
   }, [desktop, open, showUpload, overlay]);
 
