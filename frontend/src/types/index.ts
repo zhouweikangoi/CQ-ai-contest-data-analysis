@@ -178,7 +178,7 @@ export interface ModelResponse {
 
 /** 智能路由响应 */
 export interface AskResponse {
-  intent: "chat" | "report" | "model" | "table_qa";
+  intent: "chat" | "report" | "model" | "table_qa" | "faq";
   report: string;
   summary: string;
   modeling: ModelResponse["modeling"] | null;

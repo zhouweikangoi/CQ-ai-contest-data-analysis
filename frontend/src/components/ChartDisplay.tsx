@@ -59,7 +59,8 @@ export default function ChartDisplay({ chart, rows }: Props) {
     const instance = chartRef.current?.getEchartsInstance();
     if (!instance) return;
     // 动画未完成时导出的 PNG 会缺失数据内容（只剩坐标轴）：先强制结束动画到最终帧
-    try { instance.getZr().animation.finish(); } catch { /* ignore */ }
+    // zrender 的 Animation.finish 未在类型中暴露，运行时存在，故用类型断言
+    try { (instance.getZr().animation as unknown as { finish: () => void }).finish(); } catch { /* ignore */ }
     const url = instance.getDataURL({
       type: "png",
       pixelRatio: 2,
