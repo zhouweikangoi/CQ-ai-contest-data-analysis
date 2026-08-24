@@ -711,7 +711,7 @@ button { font-family: inherit; }
 
 /* ── Upload Overlay ── */
 .upload-overlay {
-  position: fixed; inset: 0; z-index: 1000;
+  position: fixed; inset: 0; z-index: 2300; /* 高于悬浮球面板 2101 / 全屏 2200 */
   background: rgba(15, 23, 42, 0.45);
   backdrop-filter: blur(3px);
   display: flex; align-items: center; justify-content: center;
@@ -1841,6 +1841,10 @@ html.desktop-page, html.desktop-page body {
   transform: translateY(-50%);
 }
 .desktop-app .floating-ball:hover { transform: translateY(-50%) scale(1.08); }
+/* 桌面模式波纹：以球右缘为锚向左扩展，避免右侧超出窗口边界被裁切 */
+.desktop-app .ball-ring {
+  transform-origin: right center;
+}
 /* 面板：占满整个透明窗口 */
 .desktop-app .floating-panel {
   right: 0; bottom: 0;

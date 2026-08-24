@@ -164,6 +164,14 @@ ipcMain.on("window-move-by", (_e, dx, dy) => {
   win.setPosition(wx + Math.round(dx), wy + Math.round(dy));
 });
 
+// ── IPC：透明区域鼠标穿透 ──
+// 渲染层检测鼠标是否在交互元素（球/面板/遮罩）上，
+// 其余透明区域点击直达桌面（transparent 窗口矩形默认拦截鼠标）
+ipcMain.on("set-ignore-mouse", (_e, ignore) => {
+  if (!win) return;
+  win.setIgnoreMouseEvents(Boolean(ignore), { forward: true });
+});
+
 // ── IPC：对话内全屏（放大/还原窗口） ──
 // 窗口是否处于"全屏查看"放大状态（restore 后清除；呼出时兜底恢复）
 let windowExpanded = false;

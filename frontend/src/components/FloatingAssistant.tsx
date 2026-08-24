@@ -38,6 +38,7 @@ interface DesktopAPI {
   moveBy: (dx: number, dy: number) => void;
   expand: () => void;
   restore: () => void;
+  setIgnoreMouseEvents: (ignore: boolean) => void;
 }
 declare global {
   interface Window {
@@ -173,6 +174,43 @@ export default function FloatingAssistant({
     }
   }, [desktop, open]);
 
+  // ── 桌面模式：透明区域鼠标穿透 ──
+  // transparent 窗口矩形默认拦截鼠标（即使 DOM 透明），导致窗口内除球外的
+  // 区域挡住桌面点击。这里检测鼠标是否在交互元素上：球/面板/上传遮罩/全屏
+  // overlay/登录面板内 → 正常交互；其余透明区域 → setIgnoreMouseEvents 穿透
+  // （forward:true 仍转发 mousemove，便于移回交互元素时恢复）
+  useEffect(() => {
+    if (!desktop) return;
+    let ignoring = false;
+    let raf = 0;
+    let lastX = 0, lastY = 0;
+    const INTERACTIVE =
+      ".floating-ball, .floating-panel, .upload-overlay, .fa-fullscreen-overlay, .login-overlay";
+    const apply = () => {
+      raf = 0;
+      const el = document.elementFromPoint(lastX, lastY);
+      const interactive = !!el && !!el.closest(INTERACTIVE);
+      const next = !interactive && !open && !showUpload && !overlay;
+      if (next !== ignoring) {
+        ignoring = next;
+        window.desktopAPI?.setIgnoreMouseEvents(next);
+      }
+    };
+    const onMove = (ev: MouseEvent) => {
+      lastX = ev.clientX;
+      lastY = ev.clientY;
+      if (!raf) raf = requestAnimationFrame(apply);
+    };
+    window.addEventListener("mousemove", onMove, true);
+    // 面板/遮罩状态变化时立即重新评估（无需等待鼠标移动）
+    if (!raf) raf = requestAnimationFrame(apply);
+    return () => {
+      window.removeEventListener("mousemove", onMove, true);
+      if (raf) cancelAnimationFrame(raf);
+      window.desktopAPI?.setIgnoreMouseEvents(false);
+    };
+  }, [desktop, open, showUpload, overlay]);
+
   useEffect(() => {
     if (desktop) {
       fetchDomains().then(setDomains).catch(() => {});
@@ -285,10 +323,14 @@ export default function FloatingAssistant({
     if (desktop) {
       // 桌面版：拖动 = 移动窗口（IPC）
       const startX = e.clientX, startY = e.clientY;
+      let moved = false;
       const onMove = (ev: PointerEvent) => {
+        if (Math.abs(ev.clientX - startX) + Math.abs(ev.clientY - startY) > 4) moved = true;
         window.desktopAPI?.moveBy(ev.clientX - startX, ev.clientY - startY);
       };
       const onUp = () => {
+        // 拖动结束标记：抑制松手后浏览器补发的 click（否则会重开面板盖住上传页等）
+        draggedRef.current = moved;
         window.removeEventListener("pointermove", onMove);
         window.removeEventListener("pointerup", onUp);
       };
@@ -500,7 +542,12 @@ export default function FloatingAssistant({
       key: 'k',
       ctrl: true,
       description: '切换面板显示',
-      handler: () => setOpen(prev => !prev),
+      handler: () => setOpen((prev) => {
+        const next = !prev;
+        // 关闭面板时同步恢复窗口（防 expand 残留导致上传页在放大窗口中变大）
+        if (!next) window.desktopAPI?.restore();
+        return next;
+      }),
     });
 
     return () => {
@@ -622,7 +669,15 @@ export default function FloatingAssistant({
                 ? <span className="fa-user-avatar" title={user.username}>{user.username.charAt(0)}</span>
                 : <UserRound size={14} />}
             </button>
-            <button className="floating-close-btn" title="收起面板" onClick={() => setOpen(false)}>
+            <button
+              className="floating-close-btn"
+              title="收起面板"
+              onClick={() => {
+                setOpen(false);
+                // 收起时同步恢复窗口（防 expand 残留）
+                window.desktopAPI?.restore();
+              }}
+            >
               <X size={14} />
             </button>
             {desktop && (

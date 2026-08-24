@@ -69,6 +69,27 @@ def _infer_sqlite_type(values: list) -> str:
 
 # ─── 通用表创建 + 插入逻辑 ────────────────────────────────────
 
+def _dedupe_headers(headers: list[str]) -> list[str]:
+    """
+    表头列名去重：Excel/CSV 可能出现重复列名（如两个"补考"），
+    SQLite 建表不允许同名列（duplicate column name）。
+    重复列追加序号且避开已占用名：补考 → 补考_2、补考_3
+    （若原表头已有"补考_2"，则下一个重复列顺延为"补考_3"）
+    """
+    taken: set[str] = set()
+    result: list[str] = []
+    for h in headers:
+        name = h
+        if name in taken:
+            i = 2
+            while f"{h}_{i}" in taken:
+                i += 1
+            name = f"{h}_{i}"
+        taken.add(name)
+        result.append(name)
+    return result
+
+
 def _create_and_insert(
     conn: sqlite3.Connection,
     table_name: str,
@@ -80,6 +101,9 @@ def _create_and_insert(
     progress_callback(rows_in_table) 可选，每批插入后调用。
     """
     cursor = conn.cursor()
+
+    # 列名去重（Excel/CSV 两条导入路径都经过此处收口）
+    headers = _dedupe_headers(headers)
 
     # 采样前 100 行推断类型
     sample_values = {h: [] for h in headers}
@@ -229,7 +253,8 @@ def import_csv(file_path: str, domain: str, table_name: str | None = None, progr
     try:
         reader = csv.reader(f)
         headers = next(reader)
-        headers = [h.strip() for h in headers if h.strip()]
+        # 空表头补 col_N（与 Excel 一致，避免表头缺失导致数据错位）
+        headers = [h.strip() if h and h.strip() else f"col_{i}" for i, h in enumerate(headers)]
         if not headers:
             return {"tables": [], "error": "CSV 文件无有效表头"}
 
