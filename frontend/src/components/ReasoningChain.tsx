@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { ChevronDown, ChevronUp } from "lucide-react";
+import { INTENT_LABEL } from "../lib/intents";
 
 interface Props {
   intent: string;
@@ -8,20 +9,13 @@ interface Props {
   hasResult?: boolean;
 }
 
-const INTENT_LABELS: Record<string, string> = {
-  chat: "SQL 查询",
-  report: "决策报告",
-  model: "数据建模",
-  table_qa: "表格问答",
-};
-
 export default function ReasoningChain({ intent, sql, hasSafetyCheck = true, hasResult = false }: Props) {
   const [expanded, setExpanded] = useState(false);
 
   const steps = [
     {
       label: "意图识别",
-      detail: `${INTENT_LABELS[intent] || intent}`,
+      detail: INTENT_LABEL[intent] || intent || "智能问答",
       done: true,
     },
     {

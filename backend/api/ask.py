@@ -285,7 +285,8 @@ async def ask(req: AskRequest):
             conv_id = _save_turn(
                 user, req.conversation_id, req.domain, req.question,
                 {"sql": sql, "columns": columns, "rows": rows,
-                 "row_count": len(rows), "chart": chart})
+                 "row_count": len(rows), "chart": chart,
+                 "summary": summary, "options": options})
             return AskResponse(
                 intent="chat",
                 sql=sql,
@@ -356,14 +357,25 @@ async def ask_stream(req: AskRequest):
         if intent == "table_qa":
             matched = match_question(req.question)
             if not matched:
+                if user:
+                    _save_turn(user, req.conversation_id, req.domain, req.question,
+                               {"error": "未在题库中找到匹配的题目"})
                 yield _sse_event("error", {"message": "未在题库中找到匹配的题目"})
                 return
             result = await answer_question(matched["task"], matched["id"], matched["question"])
+            # 登录用户落库（与 /ask 非流式行为一致，保证会话列表完整）
+            conv_id = None
+            if user:
+                conv_id = _save_turn(
+                    user, req.conversation_id, req.domain, req.question,
+                    {"question": result.get("answer", ""),
+                     "error": result.get("error") or ""})
             yield _sse_event("result", {
                 "intent": "table_qa",
                 "answer": result.get("answer", ""),
                 "matched_question": matched["question"],
                 "error": result.get("error"),
+                "conversation_id": conv_id,
             })
             yield _sse_event("done", {})
             return
@@ -371,6 +383,15 @@ async def ask_stream(req: AskRequest):
         # ── 建模 ──
         if intent == "model":
             result = await analyze(req.question, domain=req.domain)
+            conv_id = None
+            if user:
+                conv_id = _save_turn(
+                    user, req.conversation_id, req.domain, req.question,
+                    {"sql": result.get("sql", ""),
+                     "columns": result.get("columns", []),
+                     "rows": result.get("rows", []),
+                     "row_count": len(result.get("rows", [])),
+                     "error": friendly_error(result.get("error")) or ""})
             yield _sse_event("result", {
                 "intent": "model",
                 "summary": result.get("summary", ""),
@@ -379,6 +400,7 @@ async def ask_stream(req: AskRequest):
                 "columns": result.get("columns", []),
                 "rows": result.get("rows", []),
                 "error": friendly_error(result.get("error")),
+                "conversation_id": conv_id,
             })
             yield _sse_event("done", {})
             return
@@ -386,6 +408,15 @@ async def ask_stream(req: AskRequest):
         # ── 报告 ──
         if intent == "report":
             result = await generate_report(req.question, domain=req.domain)
+            conv_id = None
+            if user:
+                conv_id = _save_turn(
+                    user, req.conversation_id, req.domain, req.question,
+                    {"sql": result.get("sql", ""),
+                     "columns": result.get("columns", []),
+                     "rows": result.get("rows", []),
+                     "row_count": len(result.get("rows", [])),
+                     "error": friendly_error(result.get("error")) or ""})
             yield _sse_event("result", {
                 "intent": "report",
                 "report": result.get("report", ""),
@@ -393,15 +424,22 @@ async def ask_stream(req: AskRequest):
                 "columns": result.get("columns", []),
                 "rows": result.get("rows", []),
                 "error": friendly_error(result.get("error")),
+                "conversation_id": conv_id,
             })
             yield _sse_event("done", {})
             return
 
         # ── 系统功能咨询/问候：直接文字回答，不执行 SQL ──
         if intent == "faq":
+            conv_id = None
+            if user:
+                conv_id = _save_turn(
+                    user, req.conversation_id, req.domain, req.question,
+                    {"question": FAQ_ANSWER})
             yield _sse_event("result", {
                 "intent": "faq",
                 "answer": FAQ_ANSWER,
+                "conversation_id": conv_id,
             })
             yield _sse_event("done", {})
             return
@@ -423,6 +461,10 @@ async def ask_stream(req: AskRequest):
                 return
 
         if not final_sql:
+            # 失败也落库（与非流式 /ask 一致，保证会话记录完整）
+            if user:
+                _save_turn(user, req.conversation_id, req.domain, req.question,
+                           {"error": "SQL 生成失败"})
             yield _sse_event("error", {"message": "SQL 生成失败"})
             return
 
@@ -443,6 +485,10 @@ async def ask_stream(req: AskRequest):
             ok, err_msg = validate_sql(sql, domain=req.domain)
 
         if not ok:
+            # 校验失败也落库（与非流式 /ask 一致）
+            if user:
+                _save_turn(user, req.conversation_id, req.domain, req.question,
+                           {"sql": sql, "error": friendly_error(f"SQL 安全校验未通过: {err_msg}")})
             yield _sse_event("error", {"message": friendly_error(f"SQL 安全校验未通过: {err_msg}")})
             return
 
@@ -473,7 +519,8 @@ async def ask_stream(req: AskRequest):
                     user, req.conversation_id, req.domain, req.question,
                     {"sql": sql, "columns": columns,
                      "rows": rows, "row_count": len(rows),
-                     "chart": chart})
+                     "chart": chart,
+                     "summary": summary, "options": options})
             elif req.session_id:
                 add_turn(req.session_id, req.question, sql)
 
@@ -490,6 +537,10 @@ async def ask_stream(req: AskRequest):
             })
             yield _sse_event("done", {})
         except Exception as e:
+            # 执行异常也落库（与非流式 /ask 一致）
+            if user:
+                _save_turn(user, req.conversation_id, req.domain, req.question,
+                           {"sql": sql, "error": friendly_error(f"查询执行失败: {str(e)}")})
             yield _sse_event("error", {"message": friendly_error(f"查询执行失败: {str(e)}")})
 
     return StreamingResponse(event_generator(), media_type="text/event-stream")

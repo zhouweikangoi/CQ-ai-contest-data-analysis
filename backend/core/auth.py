@@ -71,12 +71,25 @@ def _init_schema(conn: sqlite3.Connection) -> None:
         row_count INTEGER DEFAULT 0,
         chart TEXT,
         error TEXT,
+        summary TEXT,
+        options TEXT,
         created_at TEXT NOT NULL
     );
     CREATE INDEX IF NOT EXISTS idx_tokens_user ON tokens(user_id);
     CREATE INDEX IF NOT EXISTS idx_conv_user ON conversations(user_id, updated_at);
     CREATE INDEX IF NOT EXISTS idx_msg_conv ON messages(conversation_id);
     """)
+    _migrate_messages(conn)
+
+
+def _migrate_messages(conn: sqlite3.Connection) -> None:
+    """旧库升级：messages 表补充 summary/options 列（幂等）"""
+    cols = {r[1] for r in conn.execute("PRAGMA table_info(messages)")}
+    if "summary" not in cols:
+        conn.execute("ALTER TABLE messages ADD COLUMN summary TEXT")
+    if "options" not in cols:
+        conn.execute("ALTER TABLE messages ADD COLUMN options TEXT")
+    conn.commit()
 
 
 # ─── 密码哈希 ─────────────────────────────────────────────────
@@ -243,21 +256,24 @@ def update_conversation(conversation_id: int, title: str | None = None, domain: 
 
 def save_message(conversation_id: int, role: str, question: str = "", sql: str = "",
                  columns: list | None = None, rows: list | None = None,
-                 row_count: int = 0, chart: dict | None = None, error: str = "") -> None:
+                 row_count: int = 0, chart: dict | None = None, error: str = "",
+                 summary: str = "", options: list | None = None) -> None:
     """保存一条消息（结果只存前 50 行摘要）"""
     conn = _get_conn()
     try:
         now = time.strftime("%Y-%m-%d %H:%M:%S")
         conn.execute(
             """INSERT INTO messages
-               (conversation_id, role, question, sql, columns, rows, row_count, chart, error, created_at)
-               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+               (conversation_id, role, question, sql, columns, rows, row_count, chart, error, summary, options, created_at)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
             (conversation_id, role, question, sql,
              json.dumps(columns, ensure_ascii=False) if columns is not None else None,
              json.dumps(rows[:50], ensure_ascii=False) if rows is not None else None,
              row_count,
              json.dumps(chart, ensure_ascii=False) if chart is not None else None,
-             error, now),
+             error, summary,
+             json.dumps(options, ensure_ascii=False) if options is not None else None,
+             now),
         )
         # 更新会话时间
         conn.execute("UPDATE conversations SET updated_at = ? WHERE id = ?", (now, conversation_id))
@@ -301,7 +317,7 @@ def get_conversation_messages(conversation_id: int, user_id: int) -> list[dict] 
         for r in rows:
             item = dict(r)
             # JSON 字段反序列化
-            for field in ("columns", "rows", "chart"):
+            for field in ("columns", "rows", "chart", "options"):
                 if item.get(field):
                     try:
                         item[field] = json.loads(item[field])
@@ -380,7 +396,7 @@ def admin_get_messages(conversation_id: int) -> list[dict]:
         result = []
         for r in rows:
             item = dict(r)
-            for field in ("columns", "rows", "chart"):
+            for field in ("columns", "rows", "chart", "options"):
                 if item.get(field):
                     try:
                         item[field] = json.loads(item[field])

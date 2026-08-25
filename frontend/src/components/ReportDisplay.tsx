@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { FileText, Loader2, RefreshCw } from "lucide-react";
 import type { ReportResponse } from "../types";
 import { generateReport } from "../api/chat";
@@ -28,6 +28,12 @@ function inline(s: string): string {
 export default function ReportDisplay({ question, domain, onError }: Props) {
   const [loading, setLoading] = useState(false);
   const [report, setReport] = useState<ReportResponse | null>(null);
+
+  // 问题/数据域变化时清空旧报告（避免展示与当前问题不匹配的上一份内容）
+  useEffect(() => {
+    setReport(null);
+    setLoading(false);
+  }, [question, domain]);
 
   const handleGenerate = async () => {
     setLoading(true);

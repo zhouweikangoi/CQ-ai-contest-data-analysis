@@ -5,7 +5,7 @@ import { fetchDomains, smartAskStream } from "../api/chat";
 import { clearAuth, getStoredUser } from "../api/auth";
 import { downloadDocx, downloadHtml, downloadMarkdown } from "../lib/exportMarkdown";
 import { loadConversationMessages } from "../lib/conversationMessages";
-import { INTENT_LABEL } from "../lib/intents";
+import { INTENT_LABEL, INTENT_PENDING_LABEL } from "../lib/intents";
 import { EXAMPLES } from "../lib/examples";
 import ChatInput from "./ChatInput";
 import LoginPanel from "./LoginPanel";
@@ -139,8 +139,10 @@ export default function FloatingAssistant({
   // 会话列表刷新信号（新建/删除后重载）
   const [sessionRefresh, setSessionRefresh] = useState(0);
   const [sessionErr, setSessionErr] = useState("");
-  // 主题切换后强制刷新按钮图标
-  const [themeTick, setThemeTick] = useState(0);
+  // 主题 state（读 html[data-theme] 非响应式，用 state 驱动图标）
+  const [theme, setTheme] = useState<"light" | "dark">(() =>
+    document.documentElement.dataset.theme === "dark" ? "dark" : "light"
+  );
   // 网页版球的拖动位置（desktop 模式拖动=移动窗口，不记录位置）
   const [ballPos, setBallPos] = useState<{ x: number; y: number } | null>(() => {
     if (desktop) return null;
@@ -474,11 +476,7 @@ export default function FloatingAssistant({
         {
           onIntent: (intent) =>
             update({
-              question: intent === "report" ? "正在生成决策报告…"
-                : intent === "model" ? "正在建模分析…"
-                : intent === "table_qa" ? "正在匹配题库…"
-                : intent === "faq" ? "正在回答…"
-                : "正在生成 SQL…",
+              question: INTENT_PENDING_LABEL[intent] || "正在生成 SQL…",
               intent,
             }),
           onSqlToken: (token) => {
@@ -607,13 +605,25 @@ export default function FloatingAssistant({
     setOverlay(null);
   }, []);
 
-  // ── 暗色主题切换（写 html[data-theme]，悬浮球 CSS 变量自动跟随） ──
+  // ── 暗色主题切换（写 html[data-theme]，悬浮球 CSS 变量自动跟随）──
+  // 派发 app-theme-change 事件：网页版顶栏（App.tsx）监听后反向同步图标
   const toggleTheme = useCallback(() => {
     const el = document.documentElement;
     const next = el.dataset.theme === "dark" ? "light" : "dark";
     el.dataset.theme = next;
     try { localStorage.setItem("theme", next); } catch { /* ignore */ }
-    setThemeTick((t) => t + 1);
+    setTheme(next);
+    window.dispatchEvent(new CustomEvent("app-theme-change", { detail: next }));
+  }, []);
+
+  // 网页版顶栏主题切换（App.tsx 派发事件）→ 同步悬浮球图标
+  useEffect(() => {
+    const onThemeChange = (e: Event) => {
+      const next = (e as CustomEvent<string>).detail;
+      if (next === "dark" || next === "light") setTheme(next);
+    };
+    window.addEventListener("app-theme-change", onThemeChange);
+    return () => window.removeEventListener("app-theme-change", onThemeChange);
   }, []);
 
   // ── 会话列表 ──
@@ -688,12 +698,11 @@ export default function FloatingAssistant({
               <History size={14} />
             </button>
             <button
-              key={themeTick}
               className="floating-icon-btn"
               title="切换明暗主题"
               onClick={toggleTheme}
             >
-              {document.documentElement.dataset.theme === "dark" ? <Sun size={14} /> : <Moon size={14} />}
+              {theme === "dark" ? <Sun size={14} /> : <Moon size={14} />}
             </button>
             <button
               className="floating-icon-btn"

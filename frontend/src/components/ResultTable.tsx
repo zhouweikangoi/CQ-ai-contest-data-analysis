@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 interface Props {
   columns: string[];
@@ -9,6 +9,11 @@ const PAGE_SIZE = 50;
 
 export default function ResultTable({ columns, rows }: Props) {
   const [page, setPage] = useState(0);
+
+  // 新查询结果到达时回到第一页（避免停留在旧结果的页码）
+  useEffect(() => {
+    setPage(0);
+  }, [rows]);
 
   if (!columns.length) return null;
 

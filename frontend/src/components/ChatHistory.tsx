@@ -37,7 +37,7 @@ export default function ChatHistory({ messages, onOptionClick }: Props) {
               {msg.streaming && <span className="streaming-badge"><Loader2 size={12} className="spin" /> 生成中…</span>}
               {msg.intent && !msg.streaming && (
                 <span className="intent-tag">
-                  {INTENT_ICON_LABEL[msg.intent] || "📋 表格问答"}
+                  {INTENT_ICON_LABEL[msg.intent] || "💬 智能问答"}
                 </span>
               )}
             </div>

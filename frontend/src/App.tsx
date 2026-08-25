@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect, lazy, Suspense } from "react";
+import { useState, useCallback, useEffect, useMemo, lazy, Suspense } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { BarChart3, Database, Table2, Upload, LogOut, FileText, Moon, Sun, Download, Printer, Gauge, ChevronDown, FileCode2, PanelRightClose, PanelRightOpen, Maximize2, X, Bot } from "lucide-react";
 import type { Message, DomainInfo, User, Conversation } from "./types";
@@ -8,7 +8,7 @@ import { loadConversationMessages } from "./lib/conversationMessages";
 import { downloadMarkdown, downloadHtml, downloadDocx } from "./lib/exportMarkdown";
 import { toast } from "./lib/toast";
 import { EXAMPLES, domainLabel } from "./lib/examples";
-import { INTENT_LABEL } from "./lib/intents";
+import { INTENT_LABEL, INTENT_PENDING_LABEL } from "./lib/intents";
 import { formatNum } from "./lib/format";
 import ChatInput from "./components/ChatInput";
 import ChatHistory from "./components/ChatHistory";
@@ -97,22 +97,31 @@ function App() {
   const [fullscreen, setFullscreen] = useState(false);
 
   // 从 messages 中提取最后一个用户问题（比 lastQuestion 状态更可靠）
-  const currentQuestion = lastQuestion || (() => {
+  const currentQuestion = useMemo(() => {
+    if (lastQuestion) return lastQuestion;
     for (let i = messages.length - 1; i >= 0; i--) {
       if (messages[i].role === "user" && messages[i].question) return messages[i].question;
     }
     return "";
-  })();
+  }, [lastQuestion, messages]);
 
-  // 追问建议（基于当前查询结果自动生成）
-  const followUpSuggestions: string[] = (() => {
+  // 追问建议（基于当前查询结果的列动态生成，与结果内容相关）
+  const followUpSuggestions: string[] = useMemo(() => {
     if (!latestResult || !currentQuestion) return [];
+    const cols = latestResult.columns;
     const suggestions: string[] = [];
-    suggestions.push("按地区细分统计");
-    suggestions.push("对比上月变化");
-    suggestions.push("找出异常数据");
-    return suggestions;
-  })();
+    // 结果含分类维度列（地区/类型/产品…）→ 按维度细分
+    const dimCol = cols.find((c) =>
+      /(region|city|province|area|type|category|dept|department|product|customer|client|status|地区|城市|省|区域|类型|类别|部门|产品|客户|状态)/i.test(c)
+    );
+    if (dimCol) suggestions.push(`按${dimCol.replace(/_/g, " ")}细分统计`);
+    // 结果含时间列 → 时间趋势
+    if (cols.some((c) => /(date|time|month|year|月|日|年|季度|时间)/i.test(c))) {
+      suggestions.push("按时间趋势分析");
+    }
+    suggestions.push("对比上月变化", "找出异常数据");
+    return suggestions.slice(0, 3);
+  }, [latestResult, currentQuestion]);
 
   // mode 变化时同步 URL
   const handleSetMode = useCallback((m: "sql" | "table" | "metrics" | "admin") => {
@@ -138,11 +147,22 @@ function App() {
     if (isDesktop) document.documentElement.classList.add("desktop-page");
   }, [isDesktop]);
 
-  // 主题应用到 <html> 并持久化
+  // 主题应用到 <html> 并持久化（派发事件供悬浮球等组件同步图标）
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
     localStorage.setItem("theme", theme);
+    window.dispatchEvent(new CustomEvent("app-theme-change", { detail: theme }));
   }, [theme]);
+
+  // 悬浮球内切主题（派发 app-theme-change）→ 反向同步顶栏图标
+  useEffect(() => {
+    const onThemeChange = (e: Event) => {
+      const next = (e as CustomEvent<string>).detail;
+      if (next === "dark" || next === "light") setTheme(next);
+    };
+    window.addEventListener("app-theme-change", onThemeChange);
+    return () => window.removeEventListener("app-theme-change", onThemeChange);
+  }, []);
 
   const refreshDomains = useCallback(async () => {
     try {
@@ -183,6 +203,23 @@ function App() {
         prev.map((m) => (m.id === assistantId ? { ...m, ...patch } : m))
       );
     };
+
+    // 流式 SQL token 批量刷新：rAF 合并累积的 token 一次性写入，避免每 token 一次重渲染
+    let sqlBuf: string[] = [];
+    let sqlFlushTimer: number | null = null;
+    const flushSql = () => {
+      if (sqlFlushTimer !== null) { cancelAnimationFrame(sqlFlushTimer); sqlFlushTimer = null; }
+      if (sqlBuf.length === 0) return;
+      const tokens = sqlBuf;
+      sqlBuf = [];
+      setMessages((prev) =>
+        prev.map((m) =>
+          m.id === assistantId
+            ? { ...m, sqlTokens: [...(m.sqlTokens || []), ...tokens] }
+            : m
+        )
+      );
+    };
   
     try {
       await smartAskStream(
@@ -190,24 +227,14 @@ function App() {
         domain,
         {
           onIntent: (intent) => {
-            const label =
-              intent === "report" ? "正在生成决策报告…"
-              : intent === "model" ? "正在建模分析…"
-              : intent === "table_qa" ? "正在匹配题库…"
-              : intent === "faq" ? "正在回答…"
-              : "正在生成 SQL…";
-            updateAssistant({ question: label, intent });
+            updateAssistant({ question: INTENT_PENDING_LABEL[intent] || "正在生成 SQL…", intent });
           },
           onSqlToken: (token) => {
-            setMessages((prev) =>
-              prev.map((m) =>
-                m.id === assistantId
-                  ? { ...m, sqlTokens: [...(m.sqlTokens || []), token] }
-                  : m
-              )
-            );
+            sqlBuf.push(token);
+            if (sqlFlushTimer === null) sqlFlushTimer = requestAnimationFrame(flushSql);
           },
           onSqlDone: (sql) => {
+            flushSql();
             updateAssistant({ question: "SQL 生成完成，正在执行查询…", sql });
           },
           onResult: (data) => {
@@ -234,6 +261,11 @@ function App() {
               rows: (data.rows as (string | number)[][]) || undefined,
               chart: (data.chart as import("./types").ChartConfig) || undefined,
               intent,
+              // 层次化回答：摘要 + 追问选项 + 总行数（会话历史消息内展示）
+              summary: (data.summary as string) || undefined,
+              options: (data.options as string[]) || undefined,
+              row_count: (data.row_count as number) || undefined,
+              matched_question: (data.matched_question as string) || undefined,
             };
             updateAssistant(finalMsg);
   
@@ -249,6 +281,8 @@ function App() {
               columns: (data.columns as string[]) || [],
               rows: (data.rows as (string | number)[][]) || [],
               chart: (data.chart as import("./types").ChartConfig) || null,
+              options: (data.options as string[]) || [],
+              row_count: (data.row_count as number) || 0,
               conversation_id: (data.conversation_id as number) || null,
               error: null,
             };
@@ -439,7 +473,7 @@ function App() {
           title={theme === "dark" ? "切换为亮色模式" : "切换为暗色模式"}
           onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
         >
-          <span style={{ display: "inline-flex" }} key={theme}>
+          <span className="theme-toggle-icon" key={theme}>
             {theme === "dark" ? <Sun size={15} /> : <Moon size={15} />}
           </span>
         </button>
@@ -578,7 +612,15 @@ function App() {
                   <Printer size={13} /> 打印
                 </button>
               </div>
-              <ChatHistory messages={messages} />
+              <ChatHistory
+                messages={messages}
+                onOptionClick={(opt) => {
+                  // "查看完整数据"在主界面无意义（右侧结果面板已全量展示）→ 忽略；
+                  // 其余选项作为新问题继续分析
+                  if (opt === "查看完整数据") return;
+                  handleSend(opt);
+                }}
+              />
               {examples.length > 0 && (
                 <div className="examples-bar">
                   {examples.map((q, i) => (
@@ -687,7 +729,7 @@ function App() {
                       <span className="report-subquery-label">
                         已匹配题库题目：
                       </span>
-                      <p className="report-p" style={{ marginTop: 6 }}>
+                      <p className="report-p report-p-matched">
                         {askResult.matched_question}
                       </p>
                     </div>
@@ -786,8 +828,7 @@ function App() {
                   )}
                   {/* 全屏查看按钮 */}
                   <button
-                    className="toolbar-btn"
-                    style={{ marginTop: 8 }}
+                    className="toolbar-btn fullscreen-btn"
                     onClick={() => setFullscreen(true)}
                     title="全屏查看结果"
                   >
@@ -833,7 +874,7 @@ function App() {
             <button className="fullscreen-close" onClick={() => setFullscreen(false)}>
               <X size={16} />
             </button>
-            <h3 style={{ margin: "0 0 16px", fontSize: 16 }}>📊 查询结果</h3>
+            <h3 className="fullscreen-title">📊 查询结果</h3>
             <Suspense fallback={<div className="chart-loading">图表加载中…</div>}>
               <ChartDisplay chart={latestResult.chart} rows={latestResult.rows} />
             </Suspense>

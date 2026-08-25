@@ -362,6 +362,27 @@ def _cache_store(question: str, sql: str, domain: str):
         entries.pop(0)  # 淘汰最旧
 
 
+def _build_user_prompt(question: str, domain: str, history: list[dict] | None = None) -> str:
+    """构建 LLM 用户提示：表结构 + few-shot + RAG 动态示例 + 多轮历史 + 当前问题"""
+    table_context = build_table_context(domain, question)
+    rag_fewshot = _build_rag_fewshot(question, domain)
+    history_text = ""
+    if history:
+        parts = []
+        for msg in history:
+            role_cn = "用户" if msg["role"] == "user" else "助手"
+            parts.append(f"{role_cn}: {msg['content']}")
+        history_text = "# 历史对话\n" + "\n".join(parts) + "\n\n"
+    return f"""{table_context}
+
+{FEW_SHOT_EXAMPLES}
+{rag_fewshot}
+{history_text}# 当前问题
+{question}
+
+注意：如果当前问题是历史对话的追问（如"那北京的呢？""再统计一下"），请结合历史对话理解意图；如果是全新问题，忽略历史。"""
+
+
 async def generate_sql(
     question: str,
     domain: str = "finance",
@@ -385,28 +406,7 @@ async def generate_sql(
         if cached:
             return {"sql": cached, "error": None}
 
-    table_context = build_table_context(domain, question)
-
-    # RAG 动态 few-shot：从向量索引中检索最相似的历史 SQL 示例
-    rag_fewshot = _build_rag_fewshot(question, domain)
-
-    # 多轮对话上下文：历史在前，当前问题在后
-    history_text = ""
-    if history:
-        parts = []
-        for msg in history:
-            role_cn = "用户" if msg["role"] == "user" else "助手"
-            parts.append(f"{role_cn}: {msg['content']}")
-        history_text = "# 历史对话\n" + "\n".join(parts) + "\n\n"
-
-    user_prompt = f"""{table_context}
-
-{FEW_SHOT_EXAMPLES}
-{rag_fewshot}
-{history_text}# 当前问题
-{question}
-
-注意：如果当前问题是历史对话的追问（如"那北京的呢？""再统计一下"），请结合历史对话理解意图；如果是全新问题，忽略历史。"""
+    user_prompt = _build_user_prompt(question, domain, history)
 
     messages = [
         {"role": "system", "content": SYSTEM_PROMPT},
@@ -457,25 +457,7 @@ async def generate_sql_stream(
     流式版 generate_sql：yield ("token", text) 或 ("done", sql) 或 ("error", msg)
     """
     from typing import AsyncGenerator
-    table_context = build_table_context(domain, question)
-    rag_fewshot = _build_rag_fewshot(question, domain)
-
-    history_text = ""
-    if history:
-        parts = []
-        for msg in history:
-            role_cn = "用户" if msg["role"] == "user" else "助手"
-            parts.append(f"{role_cn}: {msg['content']}")
-        history_text = "# 历史对话\n" + "\n".join(parts) + "\n\n"
-
-    user_prompt = f"""{table_context}
-
-{FEW_SHOT_EXAMPLES}
-{rag_fewshot}
-{history_text}# 当前问题
-{question}
-
-注意：如果当前问题是历史对话的追问（如“那北京的呢？”“再统计一下”），请结合历史对话理解意图；如果是全新问题，忽略历史。"""
+    user_prompt = _build_user_prompt(question, domain, history)
 
     messages = [
         {"role": "system", "content": SYSTEM_PROMPT},

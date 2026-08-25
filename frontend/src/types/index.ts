@@ -231,6 +231,10 @@ export interface HistoryMessage {
   row_count: number;
   chart: ChartConfig | null;
   error: string | null;
+  /** 查询结果摘要（层次化回答） */
+  summary: string | null;
+  /** 追问选项（摘要模式） */
+  options: string[] | null;
   created_at: string;
 }
 

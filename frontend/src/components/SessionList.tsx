@@ -150,7 +150,7 @@ export default function SessionList({
 
       {filtered.length === 0 && (
         <div className="session-empty">
-          <MessageSquare size={24} strokeWidth={1.5} style={{ marginBottom: 6, opacity: 0.5 }} />
+          <MessageSquare size={24} strokeWidth={1.5} className="session-empty-icon" />
           <br />
           {kw ? "未找到匹配的会话" : "暂无历史会话"}
           <br />

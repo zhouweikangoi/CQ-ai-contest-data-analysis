@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Activity, Loader2, RefreshCw } from "lucide-react";
 import type { ModelResponse } from "../types";
 import { runModel } from "../api/chat";
@@ -13,6 +13,12 @@ interface Props {
 export default function ModelDisplay({ question, domain, onError }: Props) {
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<ModelResponse | null>(null);
+
+  // 问题/数据域变化时清空旧结果（避免展示与当前问题不匹配的上一份分析）
+  useEffect(() => {
+    setResult(null);
+    setLoading(false);
+  }, [question, domain]);
 
   const handleRun = async () => {
     setLoading(true);

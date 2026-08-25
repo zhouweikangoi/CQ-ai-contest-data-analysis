@@ -25,6 +25,10 @@ export async function loadConversationMessages(
       rows: h.rows || undefined,
       chart: h.chart,
       error: h.error || undefined,
+      // 摘要模式：恢复摘要与追问选项（后端 messages 表落库）
+      summary: h.summary || undefined,
+      options: h.options || undefined,
+      row_count: h.row_count || undefined,
       timestamp: new Date(h.created_at.replace(" ", "T")).getTime(),
     }));
     return { messages: loaded, error: null };

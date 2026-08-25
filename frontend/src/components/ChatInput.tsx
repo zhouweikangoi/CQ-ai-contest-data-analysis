@@ -72,16 +72,19 @@ export default function ChatInput({ onSend, loading, domain, autoFocus = false }
   const [showList, setShowList] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const debounceRef = useRef<number | null>(null);
+  // 域切换序号：异步补全回调完成后校验，丢弃过期域的匹配结果（防串域建议）
+  const domainSeqRef = useRef(0);
 
   // 挂载后自动聚焦（面板每次打开都重新挂载本组件）
   useEffect(() => {
     if (autoFocus) inputRef.current?.focus();
   }, [autoFocus]);
 
-  // 切换数据域时清空建议
+  // 切换数据域时清空建议（序号 +1 使在途的异步匹配结果失效）
   useEffect(() => {
     setSuggestions([]);
     setShowList(false);
+    domainSeqRef.current += 1;
   }, [domain]);
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -102,8 +105,11 @@ export default function ChatInput({ onSend, loading, domain, autoFocus = false }
       return;
     }
     debounceRef.current = window.setTimeout(async () => {
+      const seq = domainSeqRef.current;
       const kw = value.toLowerCase();
       const schema = await getSchemaSuggestions(domain);
+      // 等待期间切换了数据域 → 丢弃过期建议
+      if (seq !== domainSeqRef.current) return;
       const matchedSchema = schema
         .filter(
           (s) =>
@@ -186,7 +192,7 @@ export default function ChatInput({ onSend, loading, domain, autoFocus = false }
         className="send-btn"
         onMouseEnter={() => void import("../components/ChartDisplay")}
       >
-        <span style={{ display: "inline-flex" }} key={loading ? "loading" : "ready"}>
+        <span className="send-btn-icon" key={loading ? "loading" : "ready"}>
           {loading ? <Loader2 size={16} className="spin" /> : <Send size={16} />}
         </span>
       </button>
