@@ -7,6 +7,9 @@ import { getToken, getStoredUser, clearAuth, logout as apiLogout } from "./api/a
 import { loadConversationMessages } from "./lib/conversationMessages";
 import { downloadMarkdown, downloadHtml, downloadDocx } from "./lib/exportMarkdown";
 import { toast } from "./lib/toast";
+import { EXAMPLES, domainLabel } from "./lib/examples";
+import { INTENT_LABEL } from "./lib/intents";
+import { formatNum } from "./lib/format";
 import ChatInput from "./components/ChatInput";
 import ChatHistory from "./components/ChatHistory";
 import Toast from "./components/Toast";
@@ -29,38 +32,19 @@ import WelcomeDashboard from "./components/WelcomeDashboard";
 import ReasoningChain from "./components/ReasoningChain";
 import "./App.css";
 
-const EXAMPLES: Record<string, string[]> = {
-  finance: [
-    "统计不同类型的客户数量",
-    "列出所有姓王的客户信息",
-    "找出总资产超过1000万的客户",
-    "显示每个客户经理管理的客户数量",
-  ],
-  healthcare: [
-    "查下咱医院有多少个科室",
-    "列出所有姓张的患者名字和手机号",
-    "统计各科室的就诊人数",
-    "查出库存不足的药品",
-  ],
-  telecom: [
-    "找出所有在北京的用户",
-    "列出所有欠费的用户",
-    "统计各类产品的订购数量",
-    "显示本月通话时长前10的用户",
-  ],
-};
-
-const DOMAIN_ICONS: Record<string, string> = {
-  finance: "💰",
-  healthcare: "🏥",
-  telecom: "📡",
-};
-
 let msgId = 0;
 
 /** 生成会话 ID（多轮对话用） */
 function newSessionId(): string {
   return `sess-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+}
+
+/** 从 URL 路径解析当前模式 */
+function pathToMode(path: string): "sql" | "table" | "metrics" | "admin" {
+  if (path.startsWith("/table-qa")) return "table";
+  if (path.startsWith("/metrics")) return "metrics";
+  if (path.startsWith("/admin")) return "admin";
+  return "sql";
 }
 
 function App() {
@@ -69,13 +53,6 @@ function App() {
   const location = useLocation();
   const navigate = useNavigate();
 
-  // 从 URL 路径同步 mode
-  const pathToMode = (path: string): "sql" | "table" | "metrics" | "admin" => {
-    if (path.startsWith("/table-qa")) return "table";
-    if (path.startsWith("/metrics")) return "metrics";
-    if (path.startsWith("/admin")) return "admin";
-    return "sql";
-  };
   const [mode, setMode] = useState<"sql" | "table" | "metrics" | "admin">(() => pathToMode(location.pathname));
   // 结果面板展开/收起
   const [resultOpen, setResultOpen] = useState(true);
@@ -235,11 +212,7 @@ function App() {
           },
           onResult: (data) => {
             const intent = data.intent as string;
-            const intentLabel =
-              intent === "model" ? "建模分析"
-              : intent === "report" ? "决策报告"
-              : intent === "table_qa" ? "表格问答"
-              : "SQL 查询";
+            const intentLabel = INTENT_LABEL[intent] || "SQL 查询";
   
             if (data.error) {
               updateAssistant({
@@ -324,25 +297,27 @@ function App() {
   }, [domain, sessionId, token, user, activeConversationId]);
 
   // ── 登录/登出 ──
-  const handleLogin = useCallback((u: User, t: string) => {
-    setUser(u);
-    setToken(t);
-    setEntered(true);
+  // 重置会话（清空消息/结果并换新 sessionId，登录、登出、切换域等共用）
+  const resetConversation = useCallback(() => {
     setMessages([]);
     setLatestResult(null);
     setAskResult(null);
     setSessionId(newSessionId());
   }, []);
 
+  const handleLogin = useCallback((u: User, t: string) => {
+    setUser(u);
+    setToken(t);
+    setEntered(true);
+    resetConversation();
+  }, [resetConversation]);
+
   const handleGuest = useCallback(() => {
     setUser(null);
     setToken("");
     setEntered(true);
-    setMessages([]);
-    setLatestResult(null);
-    setAskResult(null);
-    setSessionId(newSessionId());
-  }, []);
+    resetConversation();
+  }, [resetConversation]);
 
   const handleLogout = useCallback(async () => {
     if (token) await apiLogout(token);
@@ -350,12 +325,9 @@ function App() {
     setUser(null);
     setToken("");
     setEntered(false);
-    setMessages([]);
-    setLatestResult(null);
-    setAskResult(null);
     setActiveConversationId(null);
-    setSessionId(newSessionId());
-  }, [token]);
+    resetConversation();
+  }, [token, resetConversation]);
 
   // ── 历史会话 ──
   const handleSelectConversation = useCallback(async (conv: Conversation) => {
@@ -366,12 +338,11 @@ function App() {
       setSessionError(error);
       return;
     }
+    // 先重置（清空旧消息/结果），再载入历史会话
+    resetConversation();
     setMessages(loaded);
     setActiveConversationId(conv.id);
     setDomain(conv.domain);
-    setSessionId(newSessionId());
-    setLatestResult(null);
-    setAskResult(null);
     // 恢复最后一个成功结果到右侧面板
     const lastAssistant = [...loaded].reverse().find((m) => m.role === "assistant" && m.sql && m.rows);
     if (lastAssistant) {
@@ -383,51 +354,33 @@ function App() {
       });
       setLastQuestion(lastAssistant.question);
     }
-  }, [token]);
+  }, [token, resetConversation]);
 
   const handleNewConversation = useCallback((conv: Conversation) => {
     setActiveConversationId(conv.id);
-    setMessages([]);
-    setLatestResult(null);
-    setAskResult(null);
+    resetConversation();
     setDomain(conv.domain);
-    setSessionId(newSessionId());
-  }, []);
+  }, [resetConversation]);
 
   const handleSessionDeleted = useCallback(() => {
     // 当前会话被删除 → 清空
     setActiveConversationId(null);
-    setMessages([]);
-    setLatestResult(null);
-    setAskResult(null);
-    setSessionId(newSessionId());
-  }, []);
+    resetConversation();
+  }, [resetConversation]);
 
   const handleUploadSuccess = useCallback(async (uploadedDomain: string) => {
     await refreshDomains();
     // 自动切到上传的域
     if (uploadedDomain !== domain) {
       setDomain(uploadedDomain);
-      setMessages([]);
-      setLatestResult(null);
-      setAskResult(null);
-      setSessionId(newSessionId());
+      resetConversation();
     }
-  }, [domain, refreshDomains]);
+  }, [domain, refreshDomains, resetConversation]);
 
   // 当前域的示例问题（自定义域无示例）
   const examples = EXAMPLES[domain] || [];
-  const domainLabel = (d: DomainInfo) =>
-    `${DOMAIN_ICONS[d.key] || "📂"} ${d.label}`;
   const currentDomain = domains.find((d) => d.key === domain) || {
     key: domain, label: domain, is_custom: true, table_count: 0, total_rows: 0,
-  };
-
-  /** 格式化大数字（1.34M） */
-  const formatRows = (n: number): string => {
-    if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(2)}M`;
-    if (n >= 1_000) return `${(n / 1_000).toFixed(1)}K`;
-    return String(n);
   };
 
   // ── 桌面悬浮球模式（Electron）：只渲染助手小窗 ──
@@ -517,10 +470,7 @@ function App() {
               value={domain}
               onChange={(e) => {
                 setDomain(e.target.value);
-                setMessages([]);
-                setLatestResult(null);
-                setAskResult(null);
-                setSessionId(newSessionId()); // 切换域 = 新会话
+                resetConversation(); // 切换域 = 新会话
               }}
             >
               {domains.map((d) => (
@@ -676,7 +626,7 @@ function App() {
                 </div>
                 <div className="overview-card">
                   <span className="overview-label">数据总量</span>
-                  <span className="overview-value">{formatRows(currentDomain.total_rows)} 行</span>
+                  <span className="overview-value">{formatNum(currentDomain.total_rows)} 行</span>
                 </div>
                 <div className="overview-card">
                   <span className="overview-label">分析能力</span>
@@ -722,9 +672,9 @@ function App() {
                   <div className="report-header">
                     <span className="report-title"><Bot size={15} /> 系统功能说明</span>
                   </div>
-                  <pre className="smart-report-text" style={{ whiteSpace: "pre-wrap" }}>
-                    {askResult.answer}
-                  </pre>
+                  <pre className="smart-report-text">
+                  {askResult.answer}
+                </pre>
                 </div>
               )}
               {askResult && askResult.intent === "table_qa" && (

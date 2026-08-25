@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Bot, ChevronDown, ChevronUp, CornerDownRight, Loader2, User } from "lucide-react";
 import type { Message } from "../types";
+import { INTENT_ICON_LABEL } from "../lib/intents";
 import SqlCode from "./SqlCode";
 
 interface Props {
@@ -36,7 +37,7 @@ export default function ChatHistory({ messages, onOptionClick }: Props) {
               {msg.streaming && <span className="streaming-badge"><Loader2 size={12} className="spin" /> 生成中…</span>}
               {msg.intent && !msg.streaming && (
                 <span className="intent-tag">
-                  {msg.intent === "chat" ? "📊 SQL 查询" : msg.intent === "report" ? "📝 决策报告" : msg.intent === "model" ? "🔬 建模分析" : "📋 表格问答"}
+                  {INTENT_ICON_LABEL[msg.intent] || "📋 表格问答"}
                 </span>
               )}
             </div>

@@ -5,6 +5,8 @@ import { fetchDomains, smartAskStream } from "../api/chat";
 import { clearAuth, getStoredUser } from "../api/auth";
 import { downloadDocx, downloadHtml, downloadMarkdown } from "../lib/exportMarkdown";
 import { loadConversationMessages } from "../lib/conversationMessages";
+import { INTENT_LABEL } from "../lib/intents";
+import { EXAMPLES } from "../lib/examples";
 import ChatInput from "./ChatInput";
 import LoginPanel from "./LoginPanel";
 import ResultTable from "./ResultTable";
@@ -54,14 +56,6 @@ let faMsgId = Date.now() % 1000000;
 function newSessionId(): string {
   return `fa-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 }
-
-const INTENT_LABEL: Record<string, string> = {
-  model: "建模分析",
-  report: "决策报告",
-  table_qa: "表格问答",
-  faq: "功能咨询",
-  chat: "SQL 查询",
-};
 
 /** 本地会话恢复键（游客/桌面球） */
 const STORAGE_KEY = "fa_messages_v1";
@@ -737,7 +731,8 @@ export default function FloatingAssistant({
                 <p className="fp-empty-title">智能数据分析助手</p>
                 <p className="fp-empty-hint">输入问题或选择下方快速开始</p>
                 <div className="fp-quick-start">
-                  {(["统计客户数量", "找出异常数据", "列出所有产品"] as const).map((q) => (
+                  {/* 共享示例库按当前域动态展示（切换域后同步更新） */}
+                  {(EXAMPLES[domain] || []).slice(0, 3).map((q) => (
                     <button key={q} className="fp-quick-btn" onClick={() => handleSend(q)}>
                       <Sparkles size={12} /> {q}
                     </button>

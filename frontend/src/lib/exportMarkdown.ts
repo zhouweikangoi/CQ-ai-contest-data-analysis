@@ -27,6 +27,16 @@ function downloadBlob(content: string, filename: string, mime: string): void {
   URL.revokeObjectURL(url);
 }
 
+/** HTML 转义（导出 HTML 前对用户/助手文本统一转义，防止破坏文档结构） */
+function escapeHtml(s: string): string {
+  return s
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
 /** 把消息流转为 Markdown 文本 */
 export function messagesToMarkdown(messages: Message[]): string {
   const lines: string[] = [
@@ -101,12 +111,11 @@ const HTML_STYLE = `
 
 /** 简单 SQL 高亮（HTML 内联） */
 function highlightSql(sql: string): string {
-  const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
   const kw =
     /\b(SELECT|FROM|WHERE|GROUP|BY|ORDER|HAVING|LIMIT|JOIN|ON|AND|OR|NOT|IN|LIKE|AS|DISTINCT|ASC|DESC|CASE|WHEN|THEN|ELSE|END|CAST|COUNT|SUM|AVG|MIN|MAX|DATE|STRFTIME|IFNULL|COALESCE)\b/g;
   const str = /('[^']*')/g;
   const num = /\b(\d+(?:\.\d+)?)\b/g;
-  return esc(sql)
+  return escapeHtml(sql)
     .replace(str, '<span class="sql-str">$1</span>')
     .replace(num, '<span class="sql-num">$1</span>')
     .replace(kw, '<span class="sql-kw">$1</span>');
@@ -121,19 +130,19 @@ export function messagesToHtml(messages: Message[]): string {
   );
   for (const m of messages) {
     if (m.role === "user") {
-      parts.push(`<div class="msg"><span class="user">👤 用户</span><p>${m.question}</p></div>`);
+      parts.push(`<div class="msg"><span class="user">👤 用户</span><p>${escapeHtml(m.question)}</p></div>`);
       continue;
     }
     parts.push(`<div class="msg"><span class="assistant">🤖 AI 助手</span>`);
-    if (m.error) parts.push(`<p class="error">❌ ${m.error}</p>`);
-    else if (m.question) parts.push(`<p>${m.question}</p>`);
+    if (m.error) parts.push(`<p class="error">❌ ${escapeHtml(m.error)}</p>`);
+    else if (m.question) parts.push(`<p>${escapeHtml(m.question)}</p>`);
     if (m.sql) parts.push(`<pre class="sql">${highlightSql(m.sql)}</pre>`);
     if (m.columns && m.rows && m.rows.length > 0) {
       const chartDesc = m.chart ? `（图表：${chartTypeCn(m.chart.type)}）` : "";
       parts.push(`<p class="meta">结果：${m.rows.length} 行${chartDesc}</p>`);
-      parts.push(`<table><thead><tr>${m.columns.map((c) => `<th>${c}</th>`).join("")}</tr></thead><tbody>`);
+      parts.push(`<table><thead><tr>${m.columns.map((c) => `<th>${escapeHtml(c)}</th>`).join("")}</tr></thead><tbody>`);
       for (const row of m.rows.slice(0, 20)) {
-        parts.push(`<tr>${row.map((v) => `<td>${String(v ?? "")}</td>`).join("")}</tr>`);
+        parts.push(`<tr>${row.map((v) => `<td>${escapeHtml(String(v ?? ""))}</td>`).join("")}</tr>`);
       }
       if (m.rows.length > 20) parts.push(`<tr><td colspan="${m.columns.length}">… 共 ${m.rows.length} 行（已省略）</td></tr>`);
       parts.push(`</tbody></table>`);

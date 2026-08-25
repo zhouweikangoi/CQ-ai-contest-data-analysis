@@ -10,6 +10,21 @@ interface Props {
   onError: (msg: string) => void;
 }
 
+/** HTML 转义（LLM 输出进入 dangerouslySetInnerHTML 前必须转义，防注入） */
+function escapeHtml(s: string): string {
+  return s
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+/** 行内 Markdown：先转义 HTML 防注入，再转换 **加粗** → <strong> */
+function inline(s: string): string {
+  return escapeHtml(s).replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>");
+}
+
 export default function ReportDisplay({ question, domain, onError }: Props) {
   const [loading, setLoading] = useState(false);
   const [report, setReport] = useState<ReportResponse | null>(null);
@@ -43,7 +58,7 @@ export default function ReportDisplay({ question, domain, onError }: Props) {
         blocks.push(
           <ul key={`list-${blocks.length}`} className="report-list">
             {listItems.map((item, i) => (
-              <li key={i} dangerouslySetInnerHTML={{ __html: item }} />
+              <li key={i} dangerouslySetInnerHTML={{ __html: inline(item) }} />
             ))}
           </ul>
         );
@@ -54,12 +69,15 @@ export default function ReportDisplay({ question, domain, onError }: Props) {
 
     lines.forEach((line, idx) => {
       const trimmed = line.trim();
-      if (trimmed.startsWith("## ")) {
+      if (trimmed.startsWith("### ")) {
         flushList();
-        blocks.push(<h3 key={idx} className="report-h3">{trimmed.slice(3)}</h3>);
+        blocks.push(<h4 key={idx} className="report-h3" dangerouslySetInnerHTML={{ __html: inline(trimmed.slice(4)) }} />);
+      } else if (trimmed.startsWith("## ")) {
+        flushList();
+        blocks.push(<h3 key={idx} className="report-h3" dangerouslySetInnerHTML={{ __html: inline(trimmed.slice(3)) }} />);
       } else if (trimmed.startsWith("# ")) {
         flushList();
-        blocks.push(<h2 key={idx} className="report-h2">{trimmed.slice(2)}</h2>);
+        blocks.push(<h2 key={idx} className="report-h2" dangerouslySetInnerHTML={{ __html: inline(trimmed.slice(2)) }} />);
       } else if (trimmed.startsWith("- ") || trimmed.startsWith("* ")) {
         inList = true;
         listItems.push(trimmed.slice(2));
@@ -71,11 +89,17 @@ export default function ReportDisplay({ question, domain, onError }: Props) {
           blocks.push(
             <div key={idx} className="report-table-row">
               {cells.map((c, i) => (
-                <span key={i} className="report-table-cell">{c}</span>
+                <span key={i} className="report-table-cell" dangerouslySetInnerHTML={{ __html: inline(c) }} />
               ))}
             </div>
           );
         }
+      } else if (trimmed.startsWith("> ")) {
+        flushList();
+        blocks.push(<blockquote key={idx} className="report-quote" dangerouslySetInnerHTML={{ __html: inline(trimmed.slice(2)) }} />);
+      } else if (/^-{3,}$/.test(trimmed) || /^\*{3,}$/.test(trimmed)) {
+        flushList();
+        blocks.push(<hr key={idx} className="report-hr" />);
       } else if (trimmed === "") {
         flushList();
       } else if (trimmed.startsWith("**") && trimmed.endsWith("**")) {
@@ -83,9 +107,8 @@ export default function ReportDisplay({ question, domain, onError }: Props) {
         blocks.push(<p key={idx} className="report-bold">{trimmed.replace(/\*\*/g, "")}</p>);
       } else {
         flushList();
-        // 行内加粗
-        const html = trimmed.replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>");
-        blocks.push(<p key={idx} className="report-p" dangerouslySetInnerHTML={{ __html: html }} />);
+        // 行内加粗（先转义再替换，防止 LLM 输出中的 HTML 注入）
+        blocks.push(<p key={idx} className="report-p" dangerouslySetInnerHTML={{ __html: inline(trimmed) }} />);
       }
     });
     flushList();

@@ -1,27 +1,11 @@
 import type { DomainInfo } from "../types";
+import { EXAMPLES, DOMAIN_ICONS } from "../lib/examples";
+import { formatNum } from "../lib/format";
 
 interface Props {
   domains: DomainInfo[];
   onQuickAsk: (question: string) => void;
 }
-
-const EXAMPLES: Record<string, string[]> = {
-  finance: [
-    "统计不同类型的客户数量",
-    "找出总资产超过1000万的客户",
-    "显示每个客户经理管理的客户数",
-  ],
-  healthcare: [
-    "查下咱医院有多少个科室",
-    "统计各科室的就诊人数",
-    "查出库存不足的药品",
-  ],
-  telecom: [
-    "找出所有在北京的用户",
-    "统计各类产品的订购数量",
-    "列出所有欠费的用户",
-  ],
-};
 
 const CAPABILITIES = [
   { icon: "💬", title: "自然语言查询", desc: "输入中文问题，自动生成 SQL 并返回结果", color: "#6366f1" },
@@ -33,12 +17,6 @@ const CAPABILITIES = [
 export default function WelcomeDashboard({ domains, onQuickAsk }: Props) {
   const totalTables = domains.reduce((s, d) => s + d.table_count, 0);
   const totalRows = domains.reduce((s, d) => s + d.total_rows, 0);
-
-  const formatNum = (n: number) => {
-    if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`;
-    if (n >= 1_000) return `${(n / 1_000).toFixed(1)}K`;
-    return String(n);
-  };
 
   return (
     <div className="welcome-dashboard">
@@ -67,10 +45,11 @@ export default function WelcomeDashboard({ domains, onQuickAsk }: Props) {
         <h3 className="welcome-section-title">⚡ 快速开始 <span className="section-hint">点击即可提问</span></h3>
         <div className="welcome-qs-grid">
           {domains.filter(d => !d.is_custom).map((d) =>
-            (EXAMPLES[d.key] || []).map((q, i) => (
+            // 共享示例库（4 条/域），快速开始展示前 3 条保持卡片网格紧凑
+            (EXAMPLES[d.key] || []).slice(0, 3).map((q, i) => (
               <div key={`${d.key}-${i}`} className="qs-card" onClick={() => onQuickAsk(q)}>
                 <div className="qs-domain">
-                  <span className="qs-emoji">{d.key === "finance" ? "💰" : d.key === "healthcare" ? "🏥" : "📡"}</span>
+                  <span className="qs-emoji">{DOMAIN_ICONS[d.key] || "📂"}</span>
                   {d.label}
                 </div>
                 <div className="qs-question">{q}</div>
