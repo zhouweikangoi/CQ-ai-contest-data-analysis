@@ -115,11 +115,13 @@ function App() {
       /(region|city|province|area|type|category|dept|department|product|customer|client|status|地区|城市|省|区域|类型|类别|部门|产品|客户|状态)/i.test(c)
     );
     if (dimCol) suggestions.push(`按${dimCol.replace(/_/g, " ")}细分统计`);
-    // 结果含时间列 → 时间趋势
-    if (cols.some((c) => /(date|time|month|year|月|日|年|季度|时间)/i.test(c))) {
+    // 结果含时间列 → 时间趋势 + 环比（无时间列时"对比上月"无法作答，不展示）
+    const hasTimeCol = cols.some((c) => /(date|time|month|year|月|日|年|季度|时间)/i.test(c));
+    if (hasTimeCol) {
       suggestions.push("按时间趋势分析");
+      suggestions.push("对比上月变化");
     }
-    suggestions.push("对比上月变化", "找出异常数据");
+    suggestions.push("找出异常数据");
     return suggestions.slice(0, 3);
   }, [latestResult, currentQuestion]);
 

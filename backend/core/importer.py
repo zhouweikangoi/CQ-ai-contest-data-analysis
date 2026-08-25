@@ -79,7 +79,8 @@ def _dedupe_headers(headers: list[str]) -> list[str]:
     taken: set[str] = set()
     result: list[str] = []
     for h in headers:
-        name = h
+        # 引号消毒：双引号会破坏 SQL 拼接（"a"b" 语法错误/注入），统一移除
+        name = h.replace('"', "")
         if name in taken:
             i = 2
             while f"{h}_{i}" in taken:
@@ -206,7 +207,8 @@ def import_excel(file_path: str, domain: str, progress_tracker=None) -> dict:
 
         for idx, sheet_name in enumerate(wb.sheetnames):
             ws = wb[sheet_name]
-            table_name = sheet_name  # 无前缀
+            # 表名消毒：sheet 名可能含特殊字符（引号/分号等），直接拼 SQL 会报错或注入
+            table_name = re.sub(r"[^\w]", "_", sheet_name)
 
             try:
                 headers_row = next(ws.iter_rows(min_row=1, max_row=1, values_only=True))
@@ -373,6 +375,9 @@ def _import_from_db(
 
                 if not col_names:
                     continue
+
+                # 列名引号消毒（与 Excel/CSV 路径一致，防 SQL 拼接破坏）
+                col_names = [c.replace('"', "") for c in col_names]
 
                 sqlite_types = [_map_db_type_to_sqlite(t) for t in col_types_raw]
 

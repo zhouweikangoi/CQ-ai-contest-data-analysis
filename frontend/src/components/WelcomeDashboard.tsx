@@ -1,6 +1,8 @@
+import { useEffect, useState } from "react";
 import type { DomainInfo } from "../types";
 import { EXAMPLES, DOMAIN_ICONS } from "../lib/examples";
 import { formatNum } from "../lib/format";
+import { fetchTableQaTasks } from "../api/chat";
 
 interface Props {
   domains: DomainInfo[];
@@ -17,6 +19,22 @@ const CAPABILITIES = [
 export default function WelcomeDashboard({ domains, onQuickAsk }: Props) {
   const totalTables = domains.reduce((s, d) => s + d.table_count, 0);
   const totalRows = domains.reduce((s, d) => s + d.total_rows, 0);
+
+  // 题库总数（后端动态获取；加载失败/未完成时回退展示默认值）
+  const [totalQuestions, setTotalQuestions] = useState<number | null>(null);
+  useEffect(() => {
+    let alive = true;
+    fetchTableQaTasks()
+      .then((tasks) => {
+        if (alive) {
+          setTotalQuestions(tasks.reduce((s, t) => s + (t.count || 0), 0));
+        }
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, []);
 
   return (
     <div className="welcome-dashboard">
@@ -75,7 +93,7 @@ export default function WelcomeDashboard({ domains, onQuickAsk }: Props) {
           <span className="stat-label">数据行</span>
         </div>
         <div className="stat-item">
-          <span className="stat-num">787</span>
+          <span className="stat-num">{totalQuestions ?? 787}</span>
           <span className="stat-label">题库题目</span>
         </div>
       </div>

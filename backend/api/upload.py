@@ -3,6 +3,7 @@
 SSE 进度推送 — GET /api/upload/progress/{upload_id}
 """
 import asyncio
+import json
 import threading
 import uuid
 from pathlib import Path
@@ -71,6 +72,8 @@ async def upload_file(
         tracker.set_uploading()
 
     filename = file.filename or "unknown"
+    # 文件名消毒：仅取 basename（防路径穿越，恶意文件名如 ../../evil.xlsx）
+    filename = Path(filename).name
     ext = Path(filename).suffix.lower()
     if ext not in Config.ALLOWED_EXTENSIONS:
         err = f"不支持的文件类型 '{ext}'，仅支持 {Config.ALLOWED_EXTENSIONS}"
@@ -156,7 +159,7 @@ async def upload_progress_sse(upload_id: str):
         while True:
             evt = tracker.subscribe()
             # 先发送当前状态
-            yield f"data: {__import__('json').dumps(tracker.to_dict())}\n\n"
+            yield f"data: {json.dumps(tracker.to_dict())}\n\n"
 
             # 如果已结束，退出
             if tracker.phase in ("done", "error"):
@@ -166,7 +169,8 @@ async def upload_progress_sse(upload_id: str):
             try:
                 await asyncio.wait_for(evt.wait(), timeout=15.0)
             except asyncio.TimeoutError:
-                # 超时也发一次心跳，保持连接
+                # 超时也发一次心跳，保持连接（先移除本次订阅，避免 Event 对象泄漏）
+                tracker.unsubscribe(evt)
                 continue
 
             tracker.unsubscribe(evt)
