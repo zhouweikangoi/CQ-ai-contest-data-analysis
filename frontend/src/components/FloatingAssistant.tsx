@@ -1,5 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
-import { Bot, CornerDownRight, FileCode2, FileDown, FileText, History, LogOut, Maximize2, Moon, Printer, Sparkles, Sun, Trash2, Upload, User, UserRound, X } from "lucide-react";
+import { Bot, Check, ChevronDown, CornerDownRight, FileCode2, FileDown, FileText, History, LogOut, Maximize2, Moon, Printer, Sparkles, Sun, Trash2, Upload, User, UserRound, X } from "lucide-react";
 import type { ChartConfig, Conversation, DomainInfo, Message, User as AuthUser } from "../types";
 import { fetchDomains, smartAskStream } from "../api/chat";
 import { clearAuth, getStoredUser } from "../api/auth";
@@ -94,6 +94,8 @@ export default function FloatingAssistant({
   }, [token]);
 
   const [open, setOpen] = useState(false);
+  // 自定义域选择器下拉开合（原生 select 在透明窗口渲染粗糙）
+  const [domainOpen, setDomainOpen] = useState(false);
   const [messages, setMessages] = useState<Message[]>(() => {
     // 会话恢复：仅未登录（游客/桌面球）从本地恢复最近对话；
     // 登录后走后端会话（避免本地记录与后端双写、重启恢复出重复）
@@ -682,15 +684,39 @@ export default function FloatingAssistant({
               <span className="floating-header-icon"><Bot size={18} /></span>
               <span className="floating-title">数据分析助手</span>
             </div>
-            <select
-              className="floating-domain"
-              value={domain}
-              onChange={(e) => handleDomainChange(e.target.value)}
-            >
-              {domains.map((d) => (
-                <option key={d.key} value={d.key}>{d.label}</option>
-              ))}
-            </select>
+            {/* 自定义域选择器（原生 select 在透明窗口下拉渲染粗糙、对齐差） */}
+            <div className="fa-domain-wrap">
+              <button
+                className="floating-domain"
+                title="切换数据域"
+                onClick={() => setDomainOpen((v) => !v)}
+              >
+                <span className="fa-domain-label">
+                  {domains.find((d) => d.key === domain)?.label || domain}
+                </span>
+                <ChevronDown size={13} className={`fa-domain-arrow${domainOpen ? " open" : ""}`} />
+              </button>
+              {domainOpen && (
+                <>
+                  <div className="fa-domain-mask" onClick={() => setDomainOpen(false)} />
+                  <div className="fa-domain-dropdown">
+                    {domains.map((d) => (
+                      <button
+                        key={d.key}
+                        className={`fa-domain-option${d.key === domain ? " active" : ""}`}
+                        onClick={() => {
+                          handleDomainChange(d.key);
+                          setDomainOpen(false);
+                        }}
+                      >
+                        <span className="fa-domain-option-label">{d.label}</span>
+                        {d.key === domain && <Check size={13} />}
+                      </button>
+                    ))}
+                  </div>
+                </>
+              )}
+            </div>
             <button className="floating-icon-btn" title="上传数据" onClick={() => setShowUpload(true)}>
               <Upload size={14} />
             </button>
@@ -977,6 +1003,11 @@ export default function FloatingAssistant({
           onClose={() => setShowUpload(false)}
           onSuccess={(d) => {
             setShowUpload(false);
+            if (desktop) {
+              // 桌面模式内部维护域列表：重新拉取（新域出现）并自动切换到新域
+              fetchDomains().then(setDomains).catch(() => {});
+              handleDomainChange(d);
+            }
             onUploadSuccess(d);
           }}
         />
