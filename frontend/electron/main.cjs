@@ -6,11 +6,21 @@
  * - IPC：窗口移动（拖动球）/ 放大还原（对话内全屏）
  * - 生产模式：加载打包的前端 dist，/api 请求代理到本地后端；后端未启动时自动拉起
  */
-const { app, BrowserWindow, screen, globalShortcut, ipcMain, protocol, net } = require("electron");
-const { spawn } = require("child_process");
+const { app, BrowserWindow, screen, globalShortcut, ipcMain, protocol, net, Tray, Menu, nativeImage } = require("electron");
+const { spawn, execSync } = require("child_process");
 const path = require("path");
 const fs = require("fs");
 const { pathToFileURL } = require("url");
+
+// 托盘图标（32x32 紫色渐变圆，与悬浮球视觉一致，base64 内嵌免外部资源）
+const TRAY_ICON_B64 = [
+  "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABCElEQVR4nOVXUQrCMAxN0v56RpWB",
+  "v+Kv6BFEPICHlPkfqTDnapuutV3RBQIrTfLekpC22GxuUFM0MfwkARb2MI4AZAH12WGuDPBIcJef",
+  "SEKrMsCuGE4imhiD4OfrYusy2DXtJZLIBxiZHnAod98+8I6Yxx9CcV9KDODTkwDeibGRYoRUqwx1",
+  "D/SRWAqyGPH7er8O19jYJPx5j0OMIOlhdfeSMHsh/5Dicdna6ZlK0B5EU58Kz17QkQ30j6ch4Mwz",
+  "oOriQ/0MUP+NleYAwrxLoIbrqcqAUgawMAlMvRUXEe1pwlJZwJhBhJlJ+G7FMMbpGyLyu4DGB0kh",
+  "ke1lBFawfG9DlXYcZxufDyOYhNiVxuvnAAAAAElFTkSuQmCC",
+].join("");
 
 // 窗口尺寸（小球形态时透明区域不可见，球垂直居中于窗口右侧）
 const WIN_W = 440;
@@ -211,25 +221,95 @@ ipcMain.on("window-restore", () => {
   windowExpanded = false;
 });
 
-// ── 全局快捷键：Ctrl+Alt+Space 呼出/隐藏 ──
+// ── 全局快捷键：Ctrl+Alt+Space 呼出/隐藏（复用托盘切换逻辑） ──
 function registerShortcut() {
-  globalShortcut.register("Control+Alt+Space", () => {
-    if (!win) return;
-    if (win.isVisible()) win.hide();
-    else {
-      // 兜底：若残留放大状态（如渲染层 Esc 未同步），呼出时恢复小窗
-      if (windowExpanded) {
-        const { workArea } = screen.getPrimaryDisplay();
-        const saved = loadPos();
-        const x = saved ? saved.x : workArea.x + workArea.width - WIN_W - 8;
-        const y = saved ? saved.y : workArea.y + Math.round((workArea.height - WIN_H) / 2);
-        win.setBounds({ x, y, width: WIN_W, height: WIN_H });
-        windowExpanded = false;
-      }
-      win.show();
-      win.focus();
+  globalShortcut.register("Control+Alt+Space", showHideWindow);
+}
+
+// ── 系统托盘：项目启停的统一入口（悬浮球不占任务栏） ──
+let tray = null;
+
+function showHideWindow() {
+  if (!win) return;
+  if (win.isVisible()) win.hide();
+  else {
+    if (windowExpanded) {
+      const { workArea } = screen.getPrimaryDisplay();
+      const saved = loadPos();
+      const x = saved ? saved.x : workArea.x + workArea.width - WIN_W - 8;
+      const y = saved ? saved.y : workArea.y + Math.round((workArea.height - WIN_H) / 2);
+      win.setBounds({ x, y, width: WIN_W, height: WIN_H });
+      windowExpanded = false;
     }
-  });
+    win.show();
+    win.focus();
+  }
+}
+
+function createTray() {
+  try {
+    const icon = nativeImage.createFromDataURL(
+      "data:image/png;base64," + TRAY_ICON_B64
+    );
+    tray = new Tray(icon.resize({ width: 16, height: 16 }));
+    tray.setToolTip("智能数据分析助手");
+    tray.setContextMenu(
+      Menu.buildFromTemplate([
+        { label: "显示 / 隐藏悬浮球", click: showHideWindow },
+        { type: "separator" },
+        {
+          label: "退出项目（关闭后端与前端）",
+          click: () => app.quit(),
+        },
+      ])
+    );
+    // 双击托盘 = 显示/隐藏
+    tray.on("double-click", showHideWindow);
+    console.log("[tray] 托盘已创建");
+  } catch (err) {
+    console.warn("[tray] 创建失败:", err.message);
+  }
+}
+
+// ── 退出全项目：Electron + 后端(8000) + 前端(5173) 全部关闭 ──
+// 覆盖两种启动方式：打包模式（Electron spawn 的后端，含 uvicorn --reload
+// 孙进程）与开发模式（bat 独立 cmd 窗口起的后端/vite）
+function killPortProcess(port) {
+  try {
+    const out = execSync(`netstat -ano | findstr :${port} | findstr LISTENING`, {
+      encoding: "utf8",
+      windowsHide: true,
+    });
+    const pids = new Set(
+      out
+        .split(/\r?\n/)
+        .map((l) => l.trim().split(/\s+/).pop())
+        .filter(Boolean)
+    );
+    for (const pid of pids) {
+      try {
+        execSync(`taskkill /T /F /PID ${pid}`, { stdio: "ignore", windowsHide: true });
+      } catch { /* 进程可能已退出 */ }
+    }
+  } catch { /* 端口无监听 */ }
+}
+
+function quitAll() {
+  // 1) 打包模式自己 spawn 的后端
+  if (backendProc) {
+    try { backendProc.kill(); } catch { /* ignore */ }
+    backendProc = null;
+  }
+  // 2) 按端口杀干净（覆盖 reload 孙进程 / bat 独立窗口起的后端与 vite）
+  killPortProcess(8000);
+  killPortProcess(5173);
+  // 3) 快捷键清理
+  globalShortcut.unregisterAll();
+  // 4) 托盘销毁
+  if (tray) {
+    try { tray.destroy(); } catch { /* ignore */ }
+    tray = null;
+  }
 }
 
 // 单实例锁：防止多开（多个实例并发写同一 userData 的 localStorage，
@@ -255,10 +335,11 @@ protocol.registerSchemesAsPrivileged([
 app.whenReady().then(() => {
   createWindow();
   registerShortcut();
+  createTray();
 });
 
 app.on("will-quit", () => {
-  globalShortcut.unregisterAll();
-  if (backendProc) backendProc.kill();
+  // 退出 = 关闭整个项目（后端 8000 / 前端 5173 端口进程全部结束）
+  quitAll();
 });
 app.on("window-all-closed", () => app.quit());
