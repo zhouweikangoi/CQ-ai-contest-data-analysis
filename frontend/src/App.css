@@ -1633,8 +1633,8 @@ button { font-family: inherit; }
   to { opacity: 1; transform: translateY(0) scale(1); }
 }
 .floating-header {
-  display: flex; align-items: center; gap: 10px;
-  padding: 14px 16px;
+  display: flex; align-items: center; gap: 8px;
+  padding: 12px 12px;
   background: linear-gradient(135deg, #6366f1 0%, #a855f7 50%, #ec4899 100%);
   flex-shrink: 0;
   border-bottom: none;
@@ -1658,7 +1658,7 @@ button { font-family: inherit; }
 }
 .floating-domain {
   flex: 1; min-width: 0; margin-left: auto;
-  display: flex; align-items: center; gap: 6px;
+  display: flex; align-items: center; justify-content: center; gap: 5px;
   padding: 6px 12px; font-size: 12px;
   font-family: inherit; color: #fff; cursor: pointer;
   border: 1px solid rgba(255,255,255,0.3); border-radius: 10px;
@@ -1669,7 +1669,7 @@ button { font-family: inherit; }
 .floating-domain:hover { background: rgba(255,255,255,0.25); }
 .floating-domain:focus-visible { outline: none; border-color: rgba(255,255,255,0.5); }
 .floating-domain .fa-domain-label {
-  flex: 1; min-width: 0; text-align: left;
+  flex: 0 1 auto; min-width: 0;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
 .floating-domain .fa-domain-arrow {
@@ -1870,6 +1870,9 @@ html.desktop-page, html.desktop-page body {
   transform: translateY(-50%);
 }
 .desktop-app .floating-ball:hover { transform: translateY(-50%) scale(1.08); }
+/* 桌面窄窗口（440px）：隐藏标题文字只留图标，释放空间给域选择器 */
+.desktop-app .floating-title { display: none; }
+.desktop-app .floating-header-left { gap: 0; }
 /* 面板：占满整个透明窗口 */
 .desktop-app .floating-panel {
   right: 0; bottom: 0;
