@@ -15,6 +15,16 @@ import UploadPanel from "./UploadPanel";
 import { shortcutManager, SHORTCUTS } from "../lib/shortcuts";
 import { networkMonitor, checkBackendHealth } from "../lib/network";
 
+// 等待后端就绪（打包版冷启动：Python 后端需数秒拉起，期间 /api/* 全部失败）
+async function waitForBackend(timeoutMs = 20000): Promise<boolean> {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    if (await checkBackendHealth(2000)) return true;
+    await new Promise((r) => setTimeout(r, 500));
+  }
+  return false;
+}
+
 // 图表懒加载（与主页面共享同一 chunk）
 const ChartDisplay = lazy(() => import("./ChartDisplay"));
 
@@ -171,6 +181,9 @@ export default function FloatingAssistant({
   const draggedRef = useRef(false);
   // 消息区滚动容器（新消息自动滚到底）
   const messagesRef = useRef<HTMLDivElement>(null);
+  // 域列表镜像（健康恢复时判断是否需要补拉）
+  const domainsRef = useRef<DomainInfo[]>([]);
+  useEffect(() => { domainsRef.current = domains; }, [domains]);
 
   // 面板打开时兜底恢复窗口尺寸：全屏查看后若未 restore（如 Esc 时机、
   // 快捷键关面板等路径），窗口停留在 expand 尺寸，点球开面板会铺满整个
@@ -333,19 +346,27 @@ export default function FloatingAssistant({
     return unsubscribe;
   }, []);
 
-  // 定期检查后端健康状态
+  // 定期检查后端健康状态：离线时 3s 快轮询（覆盖打包版冷启动 ~10s 拉起），在线后回落 30s
   useEffect(() => {
+    let timer = 0 as unknown as number;
     const checkHealth = async () => {
       const healthy = await checkBackendHealth(3000);
-      setNetworkStatus(healthy ? 'online' : 'offline');
+      setNetworkStatus(healthy ? "online" : "offline");
+      // 先清旧定时器再重排（避免累积多个 interval）
+      clearInterval(timer);
+      timer = window.setInterval(checkHealth, healthy ? 30000 : 3000);
+      if (healthy) {
+        // 恢复在线后补拉域列表（冷启动时首次拉取可能失败）
+        if (domainsRef.current.length === 0) {
+          fetchDomains().then(setDomains).catch(() => {});
+        }
+      }
     };
 
     // 初始检查
     checkHealth();
 
-    // 每 30 秒检查一次
-    const interval = setInterval(checkHealth, 30000);
-    return () => clearInterval(interval);
+    return () => clearInterval(timer);
   }, []);
 
   // ── 球拖动（网页版：更新位置；桌面版：移动 Electron 窗口） ──
@@ -472,6 +493,8 @@ export default function FloatingAssistant({
     };
 
     try {
+      // 打包版冷启动：Python 后端需数秒拉起，先等待就绪再发请求（健康时零延迟）
+      await waitForBackend();
       await smartAskStream(
         question,
         domain,
