@@ -50,6 +50,15 @@ function savePos(x, y) {
   } catch { /* ignore */ }
 }
 
+// 边界保护：窗口至少 60px 留在主屏幕工作区内，防止飞出屏幕后无法找回
+function clampToScreen(x, y) {
+  const { workArea } = screen.getPrimaryDisplay();
+  return {
+    x: Math.max(workArea.x - WIN_W + 60, Math.min(workArea.x + workArea.width - 60, x)),
+    y: Math.max(workArea.y, Math.min(workArea.y + workArea.height - WIN_H, y)),
+  };
+}
+
 // 后端进程（打包后自动拉起）
 let backendProc = null;
 
@@ -101,8 +110,11 @@ function ensureBackend() {
 function createWindow() {
   const { workArea } = screen.getPrimaryDisplay();
   const saved = loadPos();
-  const x = saved ? saved.x : workArea.x + workArea.width - WIN_W - 8;
-  const y = saved ? saved.y : workArea.y + Math.round((workArea.height - WIN_H) / 2);
+  // 越界修正：旧版本 bug 可能把窗口位置保存到屏幕外（球不可见），强制拉回
+  const { x, y } = clampToScreen(
+    saved ? saved.x : workArea.x + workArea.width - WIN_W - 8,
+    saved ? saved.y : workArea.y + Math.round((workArea.height - WIN_H) / 2)
+  );
 
   win = new BrowserWindow({
     width: WIN_W,
@@ -171,7 +183,9 @@ function createWindow() {
 ipcMain.on("window-move-by", (_e, dx, dy) => {
   if (!win) return;
   const [wx, wy] = win.getPosition();
-  win.setPosition(wx + Math.round(dx), wy + Math.round(dy));
+  // 边界保护：防止拖动把窗口带出屏幕后无法找回（悬浮球消失）
+  const { x, y } = clampToScreen(wx + Math.round(dx), wy + Math.round(dy));
+  win.setPosition(x, y);
 });
 
 // ── IPC：透明区域鼠标穿透 ──
@@ -215,8 +229,10 @@ ipcMain.on("window-restore", () => {
   if (!win) return;
   const { workArea } = screen.getPrimaryDisplay();
   const saved = loadPos();
-  const x = saved ? saved.x : workArea.x + workArea.width - WIN_W - 8;
-  const y = saved ? saved.y : workArea.y + Math.round((workArea.height - WIN_H) / 2);
+  const { x, y } = clampToScreen(
+    saved ? saved.x : workArea.x + workArea.width - WIN_W - 8,
+    saved ? saved.y : workArea.y + Math.round((workArea.height - WIN_H) / 2)
+  );
   win.setBounds({ x, y, width: WIN_W, height: WIN_H });
   windowExpanded = false;
 });
@@ -236,8 +252,10 @@ function showHideWindow() {
     if (windowExpanded) {
       const { workArea } = screen.getPrimaryDisplay();
       const saved = loadPos();
-      const x = saved ? saved.x : workArea.x + workArea.width - WIN_W - 8;
-      const y = saved ? saved.y : workArea.y + Math.round((workArea.height - WIN_H) / 2);
+      const { x, y } = clampToScreen(
+        saved ? saved.x : workArea.x + workArea.width - WIN_W - 8,
+        saved ? saved.y : workArea.y + Math.round((workArea.height - WIN_H) / 2)
+      );
       win.setBounds({ x, y, width: WIN_W, height: WIN_H });
       windowExpanded = false;
     }

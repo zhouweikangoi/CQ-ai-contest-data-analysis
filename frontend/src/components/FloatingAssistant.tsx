@@ -179,6 +179,15 @@ export default function FloatingAssistant({
   const dragRef = useRef<{ startX: number; startY: number; baseX: number; baseY: number } | null>(null);
   // 拖动结束标记（抑制随后的 click 误开面板）
   const draggedRef = useRef(false);
+  // 拖动中标志：穿透检测在拖动期间必须跳过（setPosition 后 screenX 异步同步 +
+  // DPR 坐标偏差会让 elementFromPoint 误判球不在交互元素上 → setIgnore(true)
+  // → Windows 穿透切断鼠标事件 → pointerup 丢失 → 拖动卡死）
+  const isDraggingRef = useRef(false);
+  // 拖动结束冷却标志：穿透检测在 pointerup 后 500ms 内跳过恢复穿透，
+  // 给 window.screenX 同步 + CSS transition（hover 缩放动画）完成的时间。
+  // 与 isDraggingRef 分离：isDraggingRef 在 pointerup 立即归 false（不阻塞
+  // 随后的 click 开面板），冷却标志延迟归 false（保护穿透不误判）
+  const postDragCooldownRef = useRef(false);
   // 消息区滚动容器（新消息自动滚到底）
   const messagesRef = useRef<HTMLDivElement>(null);
   // 域列表镜像（健康恢复时判断是否需要补拉）
@@ -217,6 +226,11 @@ export default function FloatingAssistant({
 
     // 在给定窗口内坐标处判定是否需要穿透（mousemove 与全局光标轮询共用）
     const evaluateAt = (x: number, y: number) => {
+      // 拖动中 / 拖动刚结束的冷却期内：窗口必须持续接收鼠标事件，禁止穿透
+      if (isDraggingRef.current || postDragCooldownRef.current) {
+        setIgnore(false);
+        return;
+      }
       const el = document.elementFromPoint(x, y);
       const interactive = !!el && !!el.closest(INTERACTIVE);
       // 面板/遮罩打开时整个窗口都需交互，禁止穿透
@@ -234,10 +248,16 @@ export default function FloatingAssistant({
     };
     // Windows：穿透期间收不到 mousemove，轮询全局光标位置补上恢复检测
     const poll = () => {
+      // 拖动中 / 冷却期内跳过轮询：不调用 getCursorPos（sendSync 阻塞渲染线程），
+      // 且拖动时窗口在移动，screenX 尚未同步，算出的坐标必然不准
+      if (isDraggingRef.current || postDragCooldownRef.current) return;
       const pos = window.desktopAPI?.getCursorPos();
       if (!pos) return;
-      const rx = pos.x - window.screenX;
-      const ry = pos.y - window.screenY;
+      // screen.getCursorScreenPoint 返回物理像素，window.screenX 是 CSS 像素，
+      // 高 DPI（DPR > 1）下必须换算，否则坐标偏大导致 elementFromPoint 误判
+      const dpr = window.devicePixelRatio || 1;
+      const rx = pos.x / dpr - window.screenX;
+      const ry = pos.y / dpr - window.screenY;
       if (rx < 0 || ry < 0 || rx >= window.outerWidth || ry >= window.outerHeight) return;
       evaluateAt(rx, ry);
     };
@@ -370,32 +390,67 @@ export default function FloatingAssistant({
   }, []);
 
   // ── 球拖动（网页版：更新位置；桌面版：移动 Electron 窗口） ──
+  // 当前桌面拖动的 move/end 回调（setPointerCapture 后由球上的
+  // React 合成 onPointerMove/onPointerUp 调用；存 ref 避免每次渲染重建监听）
+  const dragMoveRef = useRef<((e: React.PointerEvent) => void) | null>(null);
+  const dragEndRef = useRef<(() => void) | null>(null);
+
+  const handleBallPointerMove = useCallback((e: React.PointerEvent) => {
+    dragMoveRef.current?.(e);
+  }, []);
+  const handleBallPointerEnd = useCallback(() => {
+    dragEndRef.current?.();
+  }, []);
+
   const handleBallPointerDown = useCallback((e: React.PointerEvent) => {
     if (desktop) {
-      // 桌面版：拖动 = 移动窗口（IPC）。注意：moveBy 是增量移动
-      // （窗口当前位置 + delta），必须传"本次与上次的差值"；
-      // 若传相对起点的总位移，窗口会逐帧累加位移而飞走
-      const startX = e.clientX, startY = e.clientY;
+      // 桌面版：拖动 = 移动窗口（IPC）
+      // 1) 拖动期间冻结穿透检测（isDraggingRef）：窗口必须持续接收鼠标事件
+      // 2) setPointerCapture：后续 pointermove/pointerup 一定派发到球，
+      //    pointerup 永不丢失（穿透切断/移出球都不会漏）
+      // 3) 位移用 ev.screenX/screenY 增量（CSS 像素、与窗口位置无关）：
+      //    clientX 是相对窗口坐标，窗口 setPosition 异步滞后时增量被放大
+      //    （正反馈）→ 窗口漂移飞走；屏幕坐标增量不受窗口位置影响 → 稳定
+      window.desktopAPI?.setIgnoreMouseEvents(false);
+      try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* 非活跃指针 */ }
+      isDraggingRef.current = true;
+      const startX = e.screenX, startY = e.screenY;
       let lastX = startX, lastY = startY;
       let moved = false;
-      const onMove = (ev: PointerEvent) => {
-        if (Math.abs(ev.clientX - startX) + Math.abs(ev.clientY - startY) > 4) moved = true;
-        const dx = ev.clientX - lastX;
-        const dy = ev.clientY - lastY;
-        lastX = ev.clientX;
-        lastY = ev.clientY;
+
+      // 安全超时：极端情况下 pointerup 丢失（窗口被系统切换等），
+      // 5 秒无移动后强制结束拖动，防止 isDraggingRef 永久卡死
+      let safetyTimer = 0;
+
+      const endDrag = () => {
+        window.clearTimeout(safetyTimer);
+        // 拖动结束标记：抑制松手后浏览器补发的 click（否则会重开面板盖住上传页等）
+        draggedRef.current = moved;
+        // 立即清除拖动标志：让随后的 click 正常触发 onClick（不阻塞开面板）
+        isDraggingRef.current = false;
+        // 冷却期：穿透检测 500ms 内跳过恢复穿透，
+        // 给 window.screenX 同步（setPosition IPC 异步）+ hover 缩放动画完成的时间
+        postDragCooldownRef.current = true;
+        window.setTimeout(() => { postDragCooldownRef.current = false; }, 500);
+        dragMoveRef.current = null;
+        dragEndRef.current = null;
+      };
+      const forceEnd = () => endDrag();
+      safetyTimer = window.setTimeout(forceEnd, 5000);
+      dragMoveRef.current = (ev: React.PointerEvent) => {
+        // 每次移动重置安全超时
+        window.clearTimeout(safetyTimer);
+        safetyTimer = window.setTimeout(forceEnd, 5000);
+        if (Math.abs(ev.screenX - startX) + Math.abs(ev.screenY - startY) > 4) moved = true;
+        const dx = ev.screenX - lastX;
+        const dy = ev.screenY - lastY;
+        lastX = ev.screenX;
+        lastY = ev.screenY;
         if (dx !== 0 || dy !== 0) {
           window.desktopAPI?.moveBy(dx, dy);
         }
       };
-      const onUp = () => {
-        // 拖动结束标记：抑制松手后浏览器补发的 click（否则会重开面板盖住上传页等）
-        draggedRef.current = moved;
-        window.removeEventListener("pointermove", onMove);
-        window.removeEventListener("pointerup", onUp);
-      };
-      window.addEventListener("pointermove", onMove);
-      window.addEventListener("pointerup", onUp);
+      dragEndRef.current = endDrag;
       return;
     }
     // 网页版：拖动球位置
@@ -881,6 +936,9 @@ export default function FloatingAssistant({
             setOpen(true);
           }}
           onPointerDown={handleBallPointerDown}
+          onPointerMove={desktop ? handleBallPointerMove : undefined}
+          onPointerUp={desktop ? handleBallPointerEnd : undefined}
+          onPointerCancel={desktop ? handleBallPointerEnd : undefined}
           title={networkStatus === 'offline' ? '后端服务未连接' : '打开数据分析助手'}
         >
           {/* 内层高光 */}
