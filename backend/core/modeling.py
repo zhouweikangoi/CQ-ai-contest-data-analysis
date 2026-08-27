@@ -248,16 +248,73 @@ def _pick_model_column(columns: list[str], rows: list[list]) -> tuple[str | None
     return None, None
 
 
-def _decide_mode(date_col: str | None, question: str) -> str:
+_TREND_WORDS = ("趋势", "预测", "未来", "走势", "周期性", "季节", "拐点", "波动")
+
+
+def _decide_mode_fast(date_col: str | None, columns: list[str], rows: list[list],
+                      question: str) -> str | None:
     """
-    分析模式判定：
-    - 有日期列，或问题含趋势/预测/未来/走势/周期性/季节等时间词 → timeseries
-    - 其余（如"异常检测"对成绩表）→ distribution（横截面分布分析，
-      避免对无时间维度的数据硬套趋势/季节/预测）
+    硬判断（零成本）：返回 timeseries / distribution / None（模糊区需 LLM 判型）
+
+    - 问题含时间词（趋势/预测/未来/走势/周期/季节…）→ timeseries（用户意图明确）
+    - 有日期列且唯一值 > 2 → timeseries（真正的按时间观测）
+    - 有日期列但唯一值 ≤ 2 → distribution（同一时间点的横截面快照，如全班同一天考试）
+    - 无日期列且无时间词 → None（模糊区：可能是成绩表也可能是按行序隐含时间的销售表）
     """
-    trend_words = ("趋势", "预测", "未来", "走势", "周期性", "季节", "拐点", "波动")
-    if date_col or any(w in question for w in trend_words):
+    if any(w in question for w in _TREND_WORDS):
         return "timeseries"
+    if date_col and columns and rows:
+        if date_col in columns:
+            idx = columns.index(date_col)
+            uniq = len({str(r[idx]) for r in rows if idx < len(r) and r[idx] is not None})
+            if uniq > 2:
+                return "timeseries"
+            return "distribution"
+    return None
+
+
+async def _decide_mode(date_col: str | None, columns: list[str], rows: list[list],
+                       question: str) -> str:
+    """
+    分析模式判定（混合方案）：
+    确定区（时间词 / 多样日期列 / 同日快照）硬判断零成本；
+    模糊区（无日期列且无时间词）调 LLM 语义判型（看列名+样本+问题），
+    LLM 失败回退 distribution（横截面，最保守）
+    """
+    fast = _decide_mode_fast(date_col, columns, rows, question)
+    if fast:
+        return fast
+
+    # ── 模糊区：LLM 语义判型 ──
+    sample = rows[:5]
+    sample_text = "\n".join(
+        "  " + " | ".join(str(v) if v is not None else "" for v in row[:8])
+        for row in sample
+    )
+    try:
+        messages = [
+            {"role": "system", "content": (
+                "你是数据分析助手。判断给定数据是横截面数据还是时间序列数据。\n"
+                "横截面（distribution）：每个样本代表一个独立对象/实体（如学生成绩、"
+                "客户、订单、产品），行与行之间没有时间先后关系。\n"
+                "时间序列（timeseries）：每行是按时间顺序的观测值（如每日/每月销售额、"
+                "股票价格），行序即时间先后。\n"
+                "只输出一个词：distribution 或 timeseries"
+            )},
+            {"role": "user", "content": (
+                f"# 列名\n{columns[:10]}\n\n"
+                f"# 样本数据（前 {len(sample)} 行）\n{sample_text}\n\n"
+                f"# 用户问题\n{question}\n\n"
+                f"请判断："
+            )},
+        ]
+        resp = await call_deepseek(messages, temperature=0, max_tokens=16)
+        m = re.search(r"distribution|timeseries", resp or "", re.IGNORECASE)
+        if m:
+            return m.group(0).lower()
+    except Exception:
+        pass
+    # 回退：保守按横截面
     return "distribution"
 
 
@@ -305,10 +362,9 @@ async def analyze(question: str, domain: str = "finance") -> dict:
         return {"summary": "", "modeling": {}, "sql": sql, "columns": columns, "rows": rows,
                 "error": f"数值数据不足（{len(values)} 个），无法建模"}
 
-    # Step 4: 分析模式分流——横截面数据（无日期列，如成绩表）走分布分析；
-    # 有日期列或用户明确要趋势/预测/周期性时才做时间序列分析
-    # （对横截面数据硬套趋势/季节/预测会产出"预测下个学生成绩"式荒谬结论）
-    mode = _decide_mode(date_col, question)
+    # Step 4: 分析模式分流（混合方案：硬判断 + 模糊区 LLM 判型）——
+    # 横截面数据（如成绩表）走分布分析，避免硬套趋势/季节/预测的荒谬结论
+    mode = await _decide_mode(date_col, columns, rows, question)
 
     anomalies = detect_anomalies(values)
     modeling = {

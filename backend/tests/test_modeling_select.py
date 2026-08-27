@@ -6,7 +6,7 @@ import openpyxl
 from config import Config
 from core.importer import import_excel
 from core.modeling import (
-    _decide_mode,
+    _decide_mode_fast,
     _find_columns,
     _is_non_metric_column,
     _is_sequence_column,
@@ -14,17 +14,35 @@ from core.modeling import (
 )
 
 
-# ── 分析模式判定 ──
-def test_decide_mode():
-    # 无日期列 + 无时间词 → 分布分析（成绩表异常检测场景）
-    assert _decide_mode(None, "异常检测") == "distribution"
-    assert _decide_mode(None, "分析一下这批数据") == "distribution"
-    # 有日期列 → 时间序列
-    assert _decide_mode("交易日期", "异常检测") == "timeseries"
-    # 时间词 → 时间序列（即使无日期列）
-    assert _decide_mode(None, "预测下季度销售趋势") == "timeseries"
-    assert _decide_mode(None, "分析销售额的未来走势") == "timeseries"
-    assert _decide_mode(None, "周期性波动分析") == "timeseries"
+# ── 分析模式硬判断（确定区，零成本） ──
+def test_decide_mode_fast_time_words():
+    # 时间词 → timeseries（用户意图明确，即使无日期列）
+    assert _decide_mode_fast(None, [], [], "预测下季度销售趋势") == "timeseries"
+    assert _decide_mode_fast(None, [], [], "分析销售额的未来走势") == "timeseries"
+    assert _decide_mode_fast(None, [], [], "周期性波动分析") == "timeseries"
+
+
+def test_decide_mode_fast_date_column():
+    cols = ["交易日期", "金额"]
+    rows = [["2026-01-01", 100], ["2026-01-02", 120], ["2026-01-03", 90], ["2026-01-04", 110]]
+    # 日期列唯一值多 → timeseries
+    assert _decide_mode_fast("交易日期", cols, rows, "异常检测") == "timeseries"
+
+
+def test_decide_mode_fast_same_date_snapshot():
+    # 日期列唯一值 ≤ 2 → 同一时间点横截面快照（全班同一天考试）→ distribution
+    cols = ["考试日期", "成绩"]
+    rows = [["2026-06-01", 70], ["2026-06-01", 62], ["2026-06-01", 66]]
+    assert _decide_mode_fast("考试日期", cols, rows, "异常检测") == "distribution"
+
+
+def test_decide_mode_fast_fuzzy_zone():
+    # 无日期列 + 无时间词 → 模糊区（None，交由 LLM 判型）
+    cols = ["学号", "成绩"]
+    rows = [[1, 70], [2, 62], [3, 66]]
+    assert _decide_mode_fast(None, cols, rows, "异常检测") is None
+    # 有日期列但不在列中（异常）→ 模糊区
+    assert _decide_mode_fast("不存在的列", cols, rows, "异常检测") is None
 
 
 # ── 非指标列名黑名单 ──
