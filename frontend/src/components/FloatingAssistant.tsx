@@ -76,8 +76,10 @@ const CONV_KEY = "fa_conversation_v1";
 // 桌面穿透判定：窗口内可交互的根元素选择器（命中则不穿透）
 const INTERACTIVE =
   ".floating-ball, .floating-panel, .upload-overlay, .fa-fullscreen-overlay, .login-overlay";
-// Windows 穿透恢复轮询间隔：forward 不生效时靠它发现光标移回交互元素
-const CURSOR_POLL_MS = 120;
+// Windows 穿透恢复轮询间隔：forward 不生效时靠它发现光标移回交互元素。
+// 60ms：光标移回球上到恢复交互的延迟 = poll 间隔（60ms 内），
+// 过长会让人"点击球无反应"（点击落在尚未恢复的穿透窗口上）
+const CURSOR_POLL_MS = 60;
 
 /**
  * 悬浮球数据分析助手：右下角呼出的小窗交互界面
@@ -214,7 +216,9 @@ export default function FloatingAssistant({
     if (!desktop) return;
     let ignoring = false;
     let raf = 0;
-    let lastX = 0, lastY = 0;
+    // -1 标记"尚无真实鼠标位置"：启动时不评估（避免用 (0,0) 误判左上角
+    // 透明区域 → 立即 setIgnore(true) → 用户快速点击落在穿透窗口上失效）
+    let lastX = -1, lastY = -1;
     let timer = 0;
 
     const setIgnore = (v: boolean) => {
@@ -239,6 +243,7 @@ export default function FloatingAssistant({
 
     const apply = () => {
       raf = 0;
+      if (lastX < 0 || lastY < 0) return; // 尚无真实鼠标位置：保持现状（默认交互）
       evaluateAt(lastX, lastY);
     };
     const onMove = (ev: MouseEvent) => {
@@ -253,11 +258,12 @@ export default function FloatingAssistant({
       if (isDraggingRef.current || postDragCooldownRef.current) return;
       const pos = window.desktopAPI?.getCursorPos();
       if (!pos) return;
-      // screen.getCursorScreenPoint 返回物理像素，window.screenX 是 CSS 像素，
-      // 高 DPI（DPR > 1）下必须换算，否则坐标偏大导致 elementFromPoint 误判
-      const dpr = window.devicePixelRatio || 1;
-      const rx = pos.x / dpr - window.screenX;
-      const ry = pos.y / dpr - window.screenY;
+      // 实证（DPR=1.39 机器）：screen.getCursorScreenPoint() 返回 CSS 像素，
+      // 与 window.screenX 同单位 —— 直接相减即是窗口内坐标，不能再除 dpr
+      // （除 dpr 会把坐标缩小 1.39 倍 → elementFromPoint 命中球左侧透明区 →
+      // 误判穿透 → setIgnore(true) → 真实鼠标点击全部无效）
+      const rx = pos.x - window.screenX;
+      const ry = pos.y - window.screenY;
       if (rx < 0 || ry < 0 || rx >= window.outerWidth || ry >= window.outerHeight) return;
       evaluateAt(rx, ry);
     };

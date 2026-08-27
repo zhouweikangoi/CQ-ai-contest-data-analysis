@@ -201,6 +201,8 @@ ipcMain.on("set-ignore-mouse", (_e, ignore) => {
 // ── IPC：查询全局光标位置（同步，供渲染层穿透恢复轮询） ──
 // Windows 上穿透期间 mousemove 不转发，渲染层以固定间隔查询光标；
 // 光标进入窗口矩形且命中交互元素 → 渲染层调 set-ignore-mouse(false)
+// 注：getCursorScreenPoint() 返回 CSS 像素（与 window.screenX 同单位），
+// 渲染层直接相减即为窗口内坐标，无需按 devicePixelRatio 换算
 ipcMain.on("get-cursor-pos", (e) => {
   try {
     const p = screen.getCursorScreenPoint();
