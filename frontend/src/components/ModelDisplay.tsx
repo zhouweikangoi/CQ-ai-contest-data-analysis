@@ -104,6 +104,18 @@ export default function ModelDisplay({ question, domain, onError }: Props) {
                 </div>
               )}
 
+              {/* 横截面分布模式：中位数/标准差/百分位 */}
+              {result.modeling.mode === "distribution" && (
+                <div className="model-trend">
+                  <p className="report-p">
+                    中位数 {result.modeling.median ?? "-"} · 标准差 {result.modeling.std ?? "-"}
+                  </p>
+                  <p className="report-p">
+                    P25 {result.modeling.percentile_25 ?? "-"} · P75 {result.modeling.percentile_75 ?? "-"}
+                  </p>
+                </div>
+              )}
+
               {result.modeling.seasonality && (
                 <div className="model-trend">
                   <p className="report-p">

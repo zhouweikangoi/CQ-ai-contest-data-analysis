@@ -248,6 +248,19 @@ def _pick_model_column(columns: list[str], rows: list[list]) -> tuple[str | None
     return None, None
 
 
+def _decide_mode(date_col: str | None, question: str) -> str:
+    """
+    分析模式判定：
+    - 有日期列，或问题含趋势/预测/未来/走势/周期性/季节等时间词 → timeseries
+    - 其余（如"异常检测"对成绩表）→ distribution（横截面分布分析，
+      避免对无时间维度的数据硬套趋势/季节/预测）
+    """
+    trend_words = ("趋势", "预测", "未来", "走势", "周期性", "季节", "拐点", "波动")
+    if date_col or any(w in question for w in trend_words):
+        return "timeseries"
+    return "distribution"
+
+
 async def analyze(question: str, domain: str = "finance") -> dict:
     """
     数据建模分析
@@ -292,12 +305,12 @@ async def analyze(question: str, domain: str = "finance") -> dict:
         return {"summary": "", "modeling": {}, "sql": sql, "columns": columns, "rows": rows,
                 "error": f"数值数据不足（{len(values)} 个），无法建模"}
 
-    # Step 4: 异常检测 + 趋势预测 + 季节检测 + 指数平滑
-    anomalies = detect_anomalies(values)
-    trend = trend_forecast(values)
-    seasonality = detect_seasonality(values)
-    smoothing = exp_smoothing_forecast(values)
+    # Step 4: 分析模式分流——横截面数据（无日期列，如成绩表）走分布分析；
+    # 有日期列或用户明确要趋势/预测/周期性时才做时间序列分析
+    # （对横截面数据硬套趋势/季节/预测会产出"预测下个学生成绩"式荒谬结论）
+    mode = _decide_mode(date_col, question)
 
+    anomalies = detect_anomalies(values)
     modeling = {
         "column": model_col,
         "date_column": date_col,
@@ -305,57 +318,67 @@ async def analyze(question: str, domain: str = "finance") -> dict:
         "min": round(min(values), 4),
         "max": round(max(values), 4),
         "mean": round(float(np.mean(values)), 4),
+        "median": round(float(np.median(values)), 4),
+        "std": round(float(np.std(values)), 4),
         "anomalies": anomalies,
-        "trend": trend,
-        "seasonality": seasonality,
-        "smoothing_forecast": [round(v, 2) for v in smoothing],
+        "mode": mode,
     }
 
-    # 通俗化字段：普通用户直接可读的结论
-    slope = trend["slope"]
-    r2 = trend["r2"]
-    if abs(slope) < 1e-6 or r2 < 0.3:
-        trend_direction = "趋势不明显"
-    else:
-        trend_direction = "上升 ↗" if slope > 0 else "下降 ↘"
-    if seasonality["has_seasonality"]:
-        seasonality_text = (
-            f"存在明显周期性（每 {seasonality['period']} 期循环一次）"
-        )
-    else:
-        seasonality_text = "无明显周期性，走势相对平稳"
-
-    modeling["trend_direction"] = trend_direction
+    # 通俗化字段
     modeling["anomaly_count"] = len(anomalies)
-    modeling["seasonality_text"] = seasonality_text
 
-    # Step 5: LLM 解读建模结果
     anomaly_text = "\n".join(
         f"  第 {a['index']} 个数据点: {a['value']} ({a['reason']})"
         for a in anomalies[:10]
     ) or "  未检测到明显异常"
-    trend_text = (
-        f"趋势斜率: {trend['slope']:.4f}（{'上升' if trend['slope'] > 0 else '下降'}）\n"
-        f"拟合优度 R²: {trend['r2']:.3f}\n"
-        f"未来 {len(trend['forecast'])} 期线性预测值: {[round(v, 2) for v in trend['forecast']]}"
-    )
-    season_text = (
-        f"季节强度: {seasonality['strength']}（周期 {seasonality['period']}）"
-        if seasonality["has_seasonality"]
-        else f"无明显季节性（最强周期强度 {seasonality['strength']}）"
-    )
-    smooth_text = (
-        f"指数平滑预测值: {smoothing}"
-        if smoothing
-        else "数据不足，无法指数平滑预测"
-    )
 
-    messages = [
-        {"role": "system", "content": "你是一位数据分析专家。根据建模结果撰写简要解读，包含：\n1. 整体趋势判断\n2. 季节性/周期性说明\n3. 异常点解释\n4. 预测建议。语言简洁，3-5 句话，中文输出。"},
-        {"role": "user", "content": f"""# 用户问题
+    if mode == "timeseries":
+        # ── 时间序列模式：趋势 + 季节 + 预测（完整链路） ──
+        trend = trend_forecast(values)
+        seasonality = detect_seasonality(values)
+        smoothing = exp_smoothing_forecast(values)
+        modeling["trend"] = trend
+        modeling["seasonality"] = seasonality
+        modeling["smoothing_forecast"] = [round(v, 2) for v in smoothing]
+
+        slope = trend["slope"]
+        r2 = trend["r2"]
+        if abs(slope) < 1e-6 or r2 < 0.3:
+            trend_direction = "趋势不明显"
+        else:
+            trend_direction = "上升 ↗" if slope > 0 else "下降 ↘"
+        modeling["trend_direction"] = trend_direction
+        modeling["seasonality_text"] = (
+            f"存在明显周期性（每 {seasonality['period']} 期循环一次）"
+            if seasonality["has_seasonality"]
+            else "无明显周期性，走势相对平稳"
+        )
+
+        trend_text = (
+            f"趋势斜率: {trend['slope']:.4f}（{'上升' if trend['slope'] > 0 else '下降'}）\n"
+            f"拟合优度 R²: {trend['r2']:.3f}\n"
+            f"未来 {len(trend['forecast'])} 期线性预测值: {[round(v, 2) for v in trend['forecast']]}"
+        )
+        season_text = (
+            f"季节强度: {seasonality['strength']}（周期 {seasonality['period']}）"
+            if seasonality["has_seasonality"]
+            else f"无明显季节性（最强周期强度 {seasonality['strength']}）"
+        )
+        smooth_text = (
+            f"指数平滑预测值: {smoothing}"
+            if smoothing
+            else "数据不足，无法指数平滑预测"
+        )
+
+        system_prompt = (
+            "你是一位数据分析专家。根据建模结果撰写简要解读，包含：\n"
+            "1. 整体趋势判断\n2. 季节性/周期性说明\n3. 异常点解释\n4. 预测建议。"
+            "语言简洁，3-5 句话，中文输出。"
+        )
+        user_prompt = f"""# 用户问题
 {question}
 
-# 建模数据（列: {model_col}{f'，日期列: {date_col}' if date_col else ''}，共 {len(values)} 个点）
+# 建模数据（列: {model_col}，日期列: {date_col}，共 {len(values)} 个点）
 
 # 数据分布
 最小值: {min(values):.2f} / 最大值: {max(values):.2f} / 均值: {float(np.mean(values)):.2f} / 标准差: {float(np.std(values)):.2f}
@@ -372,7 +395,45 @@ async def analyze(question: str, domain: str = "finance") -> dict:
 # 指数平滑预测
 {smooth_text}
 
-请解读分析结果。"""},
+请解读分析结果。"""
+    else:
+        # ── 横截面分布模式：集中趋势/离散度/极端值 + 业务化解读 ──
+        modeling["percentile_25"] = round(float(np.percentile(values, 25)), 4)
+        modeling["percentile_75"] = round(float(np.percentile(values, 75)), 4)
+        # 低于均值 1σ 或高于均值 1σ 的极端区间提示（分布解读用）
+        mean_v = float(np.mean(values))
+        std_v = float(np.std(values))
+        modeling["low_zone"] = round(mean_v - std_v, 4)
+        modeling["high_zone"] = round(mean_v + std_v, 4)
+
+        system_prompt = (
+            "你是一位数据分析专家。以下数据是横截面样本（如一批学生成绩/一批订单金额等，"
+            "不存在时间先后），请基于分布特征解读：\n"
+            "1. 整体水平与集中趋势（均值/中位数，数据是否均衡）\n"
+            "2. 离散程度（标准差，样本差异大小）\n"
+            "3. 极端值解释（最高/最低值及其业务含义，如成绩场景下高分优秀、低分需关注）\n"
+            "4. 结合用户问题的业务场景给出针对性结论与建议。\n"
+            "注意：横截面数据不存在趋势/季节/预测，不要编造这些内容。"
+            "语言简洁，3-5 句话，中文输出。"
+        )
+        user_prompt = f"""# 用户问题
+{question}
+
+# 建模数据（列: {model_col}，共 {len(values)} 个样本，横截面数据）
+
+# 数据分布
+最小值: {min(values):.2f} / 最大值: {max(values):.2f} / 均值: {float(np.mean(values)):.2f}
+中位数: {float(np.median(values)):.2f} / 标准差: {float(np.std(values)):.2f}
+第25百分位: {modeling['percentile_25']} / 第75百分位: {modeling['percentile_75']}
+
+# 异常检测结果（z-score 2σ + IQR 规则）
+{anomaly_text}
+
+请解读分析结果。"""
+
+    messages = [
+        {"role": "system", "content": system_prompt},
+        {"role": "user", "content": user_prompt},
     ]
 
     try:

@@ -6,11 +6,25 @@ import openpyxl
 from config import Config
 from core.importer import import_excel
 from core.modeling import (
+    _decide_mode,
     _find_columns,
     _is_non_metric_column,
     _is_sequence_column,
     _pick_model_column,
 )
+
+
+# ── 分析模式判定 ──
+def test_decide_mode():
+    # 无日期列 + 无时间词 → 分布分析（成绩表异常检测场景）
+    assert _decide_mode(None, "异常检测") == "distribution"
+    assert _decide_mode(None, "分析一下这批数据") == "distribution"
+    # 有日期列 → 时间序列
+    assert _decide_mode("交易日期", "异常检测") == "timeseries"
+    # 时间词 → 时间序列（即使无日期列）
+    assert _decide_mode(None, "预测下季度销售趋势") == "timeseries"
+    assert _decide_mode(None, "分析销售额的未来走势") == "timeseries"
+    assert _decide_mode(None, "周期性波动分析") == "timeseries"
 
 
 # ── 非指标列名黑名单 ──

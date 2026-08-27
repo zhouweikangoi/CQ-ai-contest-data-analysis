@@ -169,6 +169,12 @@ export interface ModelResponse {
     trend_direction?: string;
     anomaly_count?: number;
     seasonality_text?: string;
+    /** 分析模式：distribution（横截面分布）/ timeseries（时间序列） */
+    mode?: "distribution" | "timeseries";
+    median?: number;
+    std?: number;
+    percentile_25?: number;
+    percentile_75?: number;
   };
   sql: string;
   columns: string[];
