@@ -165,6 +165,9 @@ _NON_METRIC_COLUMNS = (
 def _is_non_metric_column(col: str) -> bool:
     """列名是否命中非指标黑名单（忽略大小写与空格）"""
     name = str(col).strip().lower().replace(" ", "")
+    if name == "id" or name.endswith("_id"):
+        # 主键/外键 ID 列（id/client_id/product_id…）不是可分析的指标
+        return True
     return any(name == k or name.startswith(k) for k in _NON_METRIC_COLUMNS)
 
 
@@ -333,6 +336,19 @@ async def analyze(question: str, domain: str = "finance") -> dict:
     sql = result["sql"]
     ok, err_msg = validate_sql(sql, domain=domain)
     if not ok:
+        # fix_sql 兜底：表名幻觉/语法错误时让 LLM 看到错误并重生成（最多 1 轮）
+        fix_result = await fix_sql(question, sql, err_msg, domain=domain)
+        if not fix_result.get("error") and fix_result.get("sql"):
+            fixed_sql = fix_result["sql"]
+            ok2, err2 = validate_sql(fixed_sql, domain=domain)
+            if ok2:
+                sql = fixed_sql
+                ok = True
+            else:
+                err_msg = err2
+        else:
+            err_msg = fix_result.get("error") or err_msg
+    if not ok:
         return {"summary": "", "modeling": {}, "sql": sql, "columns": [], "rows": [],
                 "error": f"SQL 校验失败: {err_msg}"}
 
@@ -350,6 +366,28 @@ async def analyze(question: str, domain: str = "finance") -> dict:
 
     # Step 2: 选择建模列（跳过 id/序号/学号/姓名等非指标列与等差序号列）
     model_col, values = _pick_model_column(columns, rows)
+
+    # Step 2.5: fix_sql 兜底——聚合 SQL（如 GROUP BY 后仅 1 行）导致数据点太少时，
+    # 让 LLM 重生成返回明细行的 SQL 再建模（最多 1 轮）
+    if model_col is None or (values is not None and len(values) < 4):
+        fix_result = await fix_sql(
+            question, sql,
+            "查询结果数据点太少，无法建模。请生成返回明细行的 SQL（每行一个观测值，"
+            "不要使用聚合函数和 GROUP BY），由后端建模分析",
+            domain=domain,
+        )
+        if not fix_result.get("error") and fix_result.get("sql"):
+            fixed_sql = fix_result["sql"]
+            ok2, err2 = validate_sql(fixed_sql, domain=domain)
+            if ok2:
+                try:
+                    q2 = execute_query(fixed_sql, domain=domain)
+                    columns, rows = q2["columns"], q2["rows"]
+                    sql = fixed_sql
+                    model_col, values = _pick_model_column(columns, rows)
+                except Exception:
+                    pass
+
     if model_col is None:
         return {"summary": "", "modeling": {}, "sql": sql, "columns": columns, "rows": rows,
                 "error": "未找到适合建模的数值列（表头含序号/学号等非指标列，或数值数据不足）"}
@@ -390,6 +428,9 @@ async def analyze(question: str, domain: str = "finance") -> dict:
 
     if mode == "timeseries":
         # ── 时间序列模式：趋势 + 季节 + 预测（完整链路） ──
+        # 无时间列提示：趋势基于行序计算，语义上仅供参考（如成绩表按学生行序）
+        if date_col is None:
+            modeling["note"] = "该数据无时间列，趋势基于行序计算，仅供参考"
         trend = trend_forecast(values)
         seasonality = detect_seasonality(values)
         smoothing = exp_smoothing_forecast(values)
@@ -435,7 +476,7 @@ async def analyze(question: str, domain: str = "finance") -> dict:
 {question}
 
 # 建模数据（列: {model_col}，日期列: {date_col}，共 {len(values)} 个点）
-
+{('# 注意: ' + modeling['note']) if modeling.get('note') else ''}
 # 数据分布
 最小值: {min(values):.2f} / 最大值: {max(values):.2f} / 均值: {float(np.mean(values)):.2f} / 标准差: {float(np.std(values)):.2f}
 

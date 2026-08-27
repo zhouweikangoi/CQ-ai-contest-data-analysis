@@ -2,6 +2,7 @@
 import sqlite3
 
 import openpyxl
+import pytest
 
 from config import Config
 from core.importer import import_excel
@@ -11,6 +12,7 @@ from core.modeling import (
     _is_non_metric_column,
     _is_sequence_column,
     _pick_model_column,
+    analyze,
 )
 
 
@@ -149,3 +151,71 @@ def test_import_excel_normal_header_unchanged(tmp_path, monkeypatch):
     cols = [r[1] for r in db.execute('PRAGMA table_info("Sheet")')]
     db.close()
     assert cols[1:] == ["姓名", "成绩"]
+
+
+# ── fix_sql 兜底：聚合 SQL 数据点太少 → 重生成明细 SQL 后建模成功 ──
+def test_analyze_fix_sql_fallback(tmp_path, monkeypatch):
+    """monkeypatch 模拟：初始聚合 SQL 只有 1 行 → fix_sql 返回明细 SQL → 建模成功"""
+    import sqlite3 as _sqlite3
+
+    # 建测试域库：一张 5 行明细表
+    monkeypatch.setattr(Config, "DB_DIR", str(tmp_path))
+    db_path = Config.get_db_path("fix_domain")
+    conn = _sqlite3.connect(db_path)
+    conn.execute('CREATE TABLE "成绩" ("班级" TEXT, "姓名" TEXT, "分数" INTEGER)')
+    conn.executemany('INSERT INTO "成绩" VALUES (?, ?, ?)',
+                     [("1班", "A", 70), ("1班", "B", 62), ("1班", "C", 66), ("1班", "D", 86), ("1班", "E", 27)])
+    conn.commit()
+    conn.close()
+
+    from core import modeling
+
+    async def fake_generate_sql(question, domain, history=None):
+        # 初始：聚合 SQL（全班 1 行）
+        return {"sql": 'SELECT "班级", AVG("分数") AS avg FROM "成绩" GROUP BY "班级"', "error": None}
+
+    async def fake_fix_sql(question, bad_sql, error_msg, domain=None, history=None, conv_history=None):
+        # 修正为明细 SQL
+        return {"sql": 'SELECT "分数" FROM "成绩"', "error": None}
+
+    monkeypatch.setattr(modeling, "generate_sql", fake_generate_sql)
+    monkeypatch.setattr(modeling, "fix_sql", fake_fix_sql)
+    monkeypatch.setattr(modeling, "call_deepseek", lambda messages, temperature=0.3, max_tokens=512: "测试摘要")
+
+    import asyncio
+    result = asyncio.run(analyze("分析成绩的趋势变化", domain="fix_domain"))
+    assert result["error"] is None, result["error"]
+    assert result["modeling"].get("column") == "分数"
+    assert result["modeling"].get("data_points") == 5
+    # 无时间列 → timeseries 提示
+    assert result["modeling"].get("note") == "该数据无时间列，趋势基于行序计算，仅供参考"
+
+
+def test_analyze_fix_sql_fallback_fails(tmp_path, monkeypatch):
+    """fix_sql 也失败（仍返回聚合/无效 SQL）→ 报友好错误"""
+    import sqlite3 as _sqlite3
+
+    monkeypatch.setattr(Config, "DB_DIR", str(tmp_path))
+    db_path = Config.get_db_path("fix_domain2")
+    conn = _sqlite3.connect(db_path)
+    conn.execute('CREATE TABLE "成绩" ("班级" TEXT, "姓名" TEXT, "分数" INTEGER)')
+    conn.executemany('INSERT INTO "成绩" VALUES (?, ?, ?)',
+                     [("1班", "A", 70), ("1班", "B", 62), ("1班", "C", 66), ("1班", "D", 86), ("1班", "E", 27)])
+    conn.commit()
+    conn.close()
+
+    from core import modeling
+
+    async def fake_generate_sql(question, domain, history=None):
+        return {"sql": 'SELECT "班级", AVG("分数") AS avg FROM "成绩" GROUP BY "班级"', "error": None}
+
+    async def fake_fix_sql(question, bad_sql, error_msg, domain=None, history=None, conv_history=None):
+        return {"sql": "", "error": "LLM 未返回有效 SQL"}
+
+    monkeypatch.setattr(modeling, "generate_sql", fake_generate_sql)
+    monkeypatch.setattr(modeling, "fix_sql", fake_fix_sql)
+    monkeypatch.setattr(modeling, "call_deepseek", lambda messages, temperature=0.3, max_tokens=512: "测试摘要")
+
+    import asyncio
+    result = asyncio.run(analyze("分析成绩的趋势变化", domain="fix_domain2"))
+    assert result["error"]  # 有错误信息（数据不足，不再静默）

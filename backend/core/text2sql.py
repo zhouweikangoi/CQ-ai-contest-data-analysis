@@ -34,7 +34,8 @@ SYSTEM_PROMPT = """你是一个 SQL 专家。根据用户问题和提供的表�
 16. 注意区分中文近义词对应的字段：问题说"风险等级"→ risk_level，说"客户类型"→ client_type，说"产品类型"→ product_type，说"产品"→ product_id；严格按问题字面匹配字段的中文名，不要混淆
 17. 领域惯例："欠费用户"直接查 customers 表的 customer_status = '欠费'；"5G套餐"用 product_name LIKE '%5G%'；不要在客户状态问题上 JOIN 账单表
 18. 数据是静态历史快照，事件时间字段（通话时间/交易日期等）里没有当前系统时间的数据。问题含"本月/最近X天/今年"等相对时间词且针对历史事件时，不要用 date('now') 加过滤（会查不到数据），按全量统计；仅当字段是未来计划时间（如药品过期日、预约时间）时才可用 date('now')
-19. JOIN 条件只写主外键关联（如 s.product_id = p.product_id），除非问题明确要求，不要添加版本号、是否当前（is_current）等附加过滤条件，也不要据此去掉重复行"""
+19. JOIN 条件只写主外键关联（如 s.product_id = p.product_id），除非问题明确要求，不要添加版本号、是否当前（is_current）等附加过滤条件，也不要据此去掉重复行
+20. 问题含"趋势/预测/未来/走势/变化趋势/周期性/拐点"等**时间序列分析意图词**时，不要使用聚合函数和 GROUP BY，直接返回明细行（每行一个观测值），由后端建模分析；仅当问题明确要求按某维度分组统计/比较（如"按班级统计"、"各班对比"）时才使用 GROUP BY"""
 
 # ── Few-shot 示例（比规则更有效：LLM 会模仿示例）──
 FEW_SHOT_EXAMPLES = """
@@ -77,6 +78,11 @@ SQL: SELECT customer_id, SUM(total_amount) AS total_amount FROM monthly_bills GR
 # 示例10（"产品类型"在 products 表；按类型聚合需 JOIN 产品表再 GROUP BY 类型字段）:
 问题: 统计各产品类型的交易总金额
 SQL: SELECT p.product_type, SUM(t.transaction_amount) AS total_amount FROM transactions t JOIN products p ON t.product_id = p.product_id GROUP BY p.product_type
+
+# 示例11（时间序列/建模类问题：返回明细行而非聚合，后端对逐行数据建模；
+# 表名必须按规则3替换为下方提供的表名，禁止照搬示例表名）:
+问题: 分析销售额的趋势变化
+SQL: SELECT transaction_amount FROM transactions
 """
 
 

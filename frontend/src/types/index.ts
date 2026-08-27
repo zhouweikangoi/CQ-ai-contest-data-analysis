@@ -175,6 +175,8 @@ export interface ModelResponse {
     std?: number;
     percentile_25?: number;
     percentile_75?: number;
+    /** 提示（如"无时间列，趋势基于行序仅供参考"） */
+    note?: string;
   };
   sql: string;
   columns: string[];
