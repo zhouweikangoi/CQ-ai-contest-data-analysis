@@ -15,28 +15,46 @@ from core.db import execute_query
 
 def detect_anomalies(values: list[float]) -> list[dict]:
     """
-    3σ 异常检测：|x - mean| > 3 * std 判定为异常
+    异常检测：z-score（2σ）+ IQR 双规则（任一命中即标记）
+
+    - z-score：|x - mean| > 2 * std（对成绩/横截面数据足够敏感，
+      可检出班级中的极端低分/高分；时间序列下约标记 ~5% 极端点）
+    - IQR：超出 [Q1-1.0*IQR, Q3+1.0*IQR]（偏态分布下的补充）
 
     Returns: [{"index": int, "value": float, "reason": str}]
     """
     if len(values) < 4:
         return []
     arr = np.array(values, dtype=float)
+    anomalies: dict[int, dict] = {}
+
+    # 规则 1：z-score（2σ）
     mean = float(np.mean(arr))
     std = float(np.std(arr))
-    if std == 0:
-        return []
+    if std > 0:
+        for i, v in enumerate(values):
+            z = abs(v - mean) / std
+            if z > 2:
+                anomalies[i] = {
+                    "index": i,
+                    "value": float(v),
+                    "reason": f"偏离均值 {z:.1f}σ（均值 {mean:.2f}）",
+                }
 
-    anomalies = []
-    for i, v in enumerate(values):
-        z = abs(v - mean) / std
-        if z > 3:
-            anomalies.append({
-                "index": i,
-                "value": float(v),
-                "reason": f"偏离均值 {z:.1f}σ（均值 {mean:.2f}）",
-            })
-    return anomalies
+    # 规则 2：IQR（1.0 倍四分位距）
+    q1, q3 = np.percentile(arr, [25, 75])
+    iqr = q3 - q1
+    if iqr > 0:
+        low, high = q1 - 1.0 * iqr, q3 + 1.0 * iqr
+        for i, v in enumerate(values):
+            if v < low or v > high:
+                anomalies[i] = {
+                    "index": i,
+                    "value": float(v),
+                    "reason": f"超出 IQR 范围 [{low:.1f}, {high:.1f}]",
+                }
+
+    return list(anomalies.values())
 
 
 def trend_forecast(values: list[float], periods: int = 5) -> dict:
@@ -137,29 +155,97 @@ def _is_date_str(s: str) -> bool:
     return bool(re.match(r"^\d{4}[-/]\d{1,2}", str(s)))
 
 
+# 非业务指标列名（建模时跳过：id/序号/学号/姓名/班级等不是可分析的数值序列）
+_NON_METRIC_COLUMNS = (
+    "id", "id_", "序号", "no", "编号", "学号", "姓名", "班级", "性别",
+    "年龄", "手机号", "电话", "身份证", "row", "行号",
+)
+
+
+def _is_non_metric_column(col: str) -> bool:
+    """列名是否命中非指标黑名单（忽略大小写与空格）"""
+    name = str(col).strip().lower().replace(" ", "")
+    return any(name == k or name.startswith(k) for k in _NON_METRIC_COLUMNS)
+
+
+def _is_sequence_column(values: list[float]) -> bool:
+    """
+    序号列检测：序列严格等差递增（如 1,2,3,...,N 或学号），
+    这类列建模无意义（R² 恒为 1.0 的"完美线性"是假象）
+    """
+    if len(values) < 6:
+        return False
+    arr = np.array(values, dtype=float)
+    diffs = np.diff(arr)
+    if not np.allclose(diffs, diffs[0], rtol=1e-6, atol=1e-6):
+        return False
+    # 等差的"序号"还需是单调递增/递减且步长一致——上面已保证；
+    # 若步长恰好 1（行号/id）或大跨度（学号）都算序号列
+    return abs(diffs[0]) > 1e-9
+
+
 def _find_columns(columns: list[str], rows: list[list]) -> tuple[str | None, list[str]]:
-    """识别日期列和数值列"""
+    """
+    识别日期列和数值列（多行采样：前 10 行中 ≥80% 可转 float 才算数值列，
+    避免首行是表头文本/标题导致整列被误判为文本）
+    """
     date_col = None
     numeric_cols = []
 
     if not rows:
         return None, []
 
-    # 用第一行数据判断类型
-    first_row = rows[0] if rows else []
+    sample = rows[:10]
     for i, col in enumerate(columns):
-        val = first_row[i] if i < len(first_row) else None
-        if val is None:
+        vals = [row[i] if i < len(row) else None for row in sample]
+        if not vals:
             continue
-        if date_col is None and _is_date_str(str(val)):
-            date_col = col
-        else:
+        # 日期列识别（看列名 + 值形态）
+        if date_col is None:
+            looks_date = any(v is not None and _is_date_str(str(v)) for v in vals)
+            if looks_date or "日期" in str(col) or "时间" in str(col) or "date" in str(col).lower():
+                date_col = col
+        # 数值列：采样行中 ≥80% 可转 float
+        numeric_count = 0
+        total = 0
+        for v in vals:
+            if v is None or str(v).strip() == "":
+                continue
+            total += 1
             try:
-                float(str(val).replace(",", "").replace("$", ""))
-                numeric_cols.append(col)
+                float(str(v).replace(",", "").replace("$", ""))
+                numeric_count += 1
             except (ValueError, TypeError):
                 pass
+        if total > 0 and numeric_count / total >= 0.8:
+            numeric_cols.append(col)
     return date_col, numeric_cols
+
+
+def _pick_model_column(columns: list[str], rows: list[list]) -> tuple[str | None, list[float] | None]:
+    """
+    选择建模数值列：跳过 id/序号/学号/姓名等非指标列与等差序号列，
+    取第一个"业务数值列"。返回 (列名, 数值序列) 或 (None, None)
+    """
+    date_col, numeric_cols = _find_columns(columns, rows)
+    for col in numeric_cols:
+        if _is_non_metric_column(col):
+            continue
+        idx = columns.index(col)
+        values = []
+        for row in rows:
+            v = row[idx] if idx < len(row) else None
+            try:
+                values.append(float(str(v).replace(",", "").replace("$", "").replace("%", "")))
+            except (ValueError, TypeError):
+                continue
+        if len(values) < 4:
+            continue
+        if _is_sequence_column(values):
+            # 等差序号列（行号/学号形态）→ 跳过，继续找下一列
+            continue
+        return col, values
+    return None, None
 
 
 async def analyze(question: str, domain: str = "finance") -> dict:
@@ -192,24 +278,16 @@ async def analyze(question: str, domain: str = "finance") -> dict:
         return {"summary": "", "modeling": {}, "sql": sql, "columns": columns, "rows": rows,
                 "error": "查询结果为空"}
 
-    # Step 2: 识别日期列和数值列
-    date_col, numeric_cols = _find_columns(columns, rows)
-    if not numeric_cols:
+    # Step 2: 选择建模列（跳过 id/序号/学号/姓名等非指标列与等差序号列）
+    model_col, values = _pick_model_column(columns, rows)
+    if model_col is None:
         return {"summary": "", "modeling": {}, "sql": sql, "columns": columns, "rows": rows,
-                "error": "未找到可建模的数值列"}
+                "error": "未找到适合建模的数值列（表头含序号/学号等非指标列，或数值数据不足）"}
 
     modeling = {}
-    model_col = numeric_cols[0]
+    date_col, _ = _find_columns(columns, rows)
 
-    # Step 3: 提取数值序列（按日期排序，如有日期列）
-    values = []
-    for row in rows:
-        idx = columns.index(model_col)
-        try:
-            values.append(float(str(row[idx]).replace(",", "").replace("$", "").replace("%", "")))
-        except (ValueError, TypeError):
-            continue
-
+    # Step 3: 数值序列已由 _pick_model_column 提取
     if len(values) < 4:
         return {"summary": "", "modeling": {}, "sql": sql, "columns": columns, "rows": rows,
                 "error": f"数值数据不足（{len(values)} 个），无法建模"}
@@ -279,7 +357,10 @@ async def analyze(question: str, domain: str = "finance") -> dict:
 
 # 建模数据（列: {model_col}{f'，日期列: {date_col}' if date_col else ''}，共 {len(values)} 个点）
 
-# 异常检测结果（3σ 规则）
+# 数据分布
+最小值: {min(values):.2f} / 最大值: {max(values):.2f} / 均值: {float(np.mean(values)):.2f} / 标准差: {float(np.std(values)):.2f}
+
+# 异常检测结果（z-score 2σ + IQR 规则）
 {anomaly_text}
 
 # 趋势预测结果（线性回归）

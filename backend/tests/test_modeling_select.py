@@ -1,0 +1,119 @@
+"""建模选列加固 + Excel 标题行识别测试"""
+import sqlite3
+
+import openpyxl
+
+from config import Config
+from core.importer import import_excel
+from core.modeling import (
+    _find_columns,
+    _is_non_metric_column,
+    _is_sequence_column,
+    _pick_model_column,
+)
+
+
+# ── 非指标列名黑名单 ──
+def test_non_metric_column_names():
+    assert _is_non_metric_column("id")
+    assert _is_non_metric_column("ID")
+    assert _is_non_metric_column("序号")
+    assert _is_non_metric_column("No.")
+    assert _is_non_metric_column("学号")
+    assert _is_non_metric_column("姓名")
+    assert _is_non_metric_column("班级")
+    assert not _is_non_metric_column("大学物理下")
+    assert not _is_non_metric_column("成绩")
+    assert not _is_non_metric_column("销售额")
+
+
+# ── 序号列检测 ──
+def test_sequence_column_detection():
+    assert _is_sequence_column([1, 2, 3, 4, 5, 6, 7])  # 行号
+    assert _is_sequence_column([100, 200, 300, 400, 500, 600])  # 学号跨度
+    assert not _is_sequence_column([70, 62, 66, 86, 27, 70, 82])  # 成绩
+    assert not _is_sequence_column([5, 3, 9, 2, 7, 1, 8])  # 乱序
+
+
+# ── 多行采样：首行是表头文本的列不误判为数值列 ──
+def test_find_columns_multi_row_sampling():
+    columns = ["id", "大学物理下", "概率论与数理统计"]
+    rows = [
+        [1, "大学物理下", "概率论"],  # 模拟表头错位：首行是文本
+        [2, 70, 62],
+        [3, 29, 42],
+        [4, 66, 86],
+        [5, 27, 70],
+    ]
+    date_col, numeric = _find_columns(columns, rows)
+    # id 列（黑名单外）与成绩列都是数值列
+    assert "大学物理下" in numeric
+    assert "概率论与数理统计" in numeric
+
+
+# ── 选列：跳过 id/序号列，选中成绩列 ──
+def test_pick_model_column_skips_id_and_sequence():
+    # 模拟 SELECT * 带出 id（等差）+ 成绩列（非等差，真实成绩形态）
+    columns = ["id", "大学物理下", "概率论与数理统计"]
+    scores1 = [70, 62, 66, 86, 27, 70, 82, 55, 90, 43, 68, 74, 51, 88, 60, 77,
+               45, 92, 58, 63, 71, 49, 83, 66, 54, 79, 61, 72, 47, 85, 59, 76, 50, 64]
+    rows = [[i + 1, scores1[i], 100 - scores1[i]] for i in range(34)]
+    col, values = _pick_model_column(columns, rows)
+    assert col == "大学物理下"  # id 被跳过，选到第一个业务数值列
+    assert values == [float(s) for s in scores1]
+
+
+# ── 选列：全部列都是序号/非指标列 → 返回 None ──
+def test_pick_model_column_all_non_metric():
+    columns = ["学号", "姓名"]
+    rows = [[100 + i, f"学生{i}"] for i in range(10)]
+    col, values = _pick_model_column(columns, rows)
+    assert col is None and values is None
+
+
+# ── Excel 标题行识别：标题+表头+数据 → 正确建表 ──
+def test_import_excel_title_row_skipped(tmp_path, monkeypatch):
+    monkeypatch.setattr(Config, "DB_DIR", str(tmp_path))
+    xlsx = tmp_path / "期中成绩.xlsx"
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.title = "Sheet1"
+    ws.append(["2025-2026学年第一学期期中考试成绩"])  # 标题行（1 个单元格）
+    ws.append(["No.", "班级", "学号", "姓名", "性别", "大学物理下", "概率论与数理统计"])
+    ws.append([1, 13002401, 2024211056, "漆诚鹏", "男", 70, 62])
+    ws.append([2, 13002401, 2024211437, "燕佳鑫", "女", 29, 42])
+    wb.save(xlsx)
+
+    result = import_excel(str(xlsx), "test_domain")
+    assert result["error"] is None, result["error"]
+    assert result["tables"][0]["rows"] == 2
+
+    db = sqlite3.connect(Config.get_db_path("test_domain"))
+    cols = [r[1] for r in db.execute('PRAGMA table_info("Sheet1")')]
+    first = db.execute('SELECT * FROM "Sheet1"').fetchone()
+    db.close()
+    # 真实表头成为列名（标题行被跳过）
+    assert cols[1:] == ["No.", "班级", "学号", "姓名", "性别", "大学物理下", "概率论与数理统计"]
+    # 第一行数据是真实数据（含 id 列偏移：id,No.,班级,学号,姓名,性别,大学物理下,概率论）
+    assert first[6] == 70 and first[7] == 62
+
+
+# ── 正常 Excel（首行即表头）不受影响 ──
+def test_import_excel_normal_header_unchanged(tmp_path, monkeypatch):
+    monkeypatch.setattr(Config, "DB_DIR", str(tmp_path))
+    xlsx = tmp_path / "普通.xlsx"
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.append(["姓名", "成绩"])
+    ws.append(["张三", 80])
+    ws.append(["李四", 90])
+    wb.save(xlsx)
+
+    result = import_excel(str(xlsx), "test_domain")
+    assert result["error"] is None
+    assert result["tables"][0]["rows"] == 2
+
+    db = sqlite3.connect(Config.get_db_path("test_domain"))
+    cols = [r[1] for r in db.execute('PRAGMA table_info("Sheet")')]
+    db.close()
+    assert cols[1:] == ["姓名", "成绩"]

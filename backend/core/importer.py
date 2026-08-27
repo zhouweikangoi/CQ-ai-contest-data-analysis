@@ -194,7 +194,9 @@ def import_excel(file_path: str, domain: str, progress_tracker=None) -> dict:
     imported_tables = []
 
     try:
-        wb = openpyxl.load_workbook(file_path, read_only=True)
+        # data_only=True：读公式缓存值（如 Excel 的 ROW() 公式列），
+        # 否则公式字符串 '=ROW(A2)-1' 会被当作文本导入
+        wb = openpyxl.load_workbook(file_path, read_only=True, data_only=True)
     except Exception as e:
         return {"tables": [], "error": f"无法打开 Excel 文件: {e}"}
 
@@ -211,8 +213,25 @@ def import_excel(file_path: str, domain: str, progress_tracker=None) -> dict:
             table_name = re.sub(r"[^\w]", "_", sheet_name)
 
             try:
-                headers_row = next(ws.iter_rows(min_row=1, max_row=1, values_only=True))
+                rows_iter_all = ws.iter_rows(min_row=1, max_row=2, values_only=True)
+                r1 = next(rows_iter_all, None)
+                r2 = next(rows_iter_all, None)
             except StopIteration:
+                continue
+
+            # 标题行识别：首行只有 1 个非空单元格、第二行有多个非空单元格
+            # → 首行是表标题（如"XX期中考试成绩"），第二行才是真实表头
+            def _nonempty(row):
+                return sum(1 for v in row if v is not None and str(v).strip() != "")
+
+            if r1 is not None and r2 is not None and _nonempty(r1) == 1 and _nonempty(r2) > 1:
+                headers_row = r2
+                data_start_row = 3
+            else:
+                headers_row = r1
+                data_start_row = 2
+
+            if headers_row is None:
                 continue
 
             headers = [str(h).strip() if h else f"col_{i}" for i, h in enumerate(headers_row)]
@@ -224,7 +243,7 @@ def import_excel(file_path: str, domain: str, progress_tracker=None) -> dict:
                 if progress_tracker:
                     progress_tracker.update_table_progress(_tn, rows_count, _td)
 
-            rows_iter = ws.iter_rows(min_row=2, values_only=True)
+            rows_iter = ws.iter_rows(min_row=data_start_row, values_only=True)
             actual_count = _create_and_insert(conn, table_name, headers, rows_iter, progress_callback=_progress_cb)
             imported_tables.append({"name": table_name, "rows": actual_count})
 
