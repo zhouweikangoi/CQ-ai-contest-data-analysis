@@ -23,6 +23,7 @@ const MetricsPanel = lazy(() => import("./components/MetricsPanel"));
 const AdminPanel = lazy(() => import("./components/AdminPanel"));
 import UploadPanel from "./components/UploadPanel";
 import ReportDisplay from "./components/ReportDisplay";
+import MarkdownReport from "./components/MarkdownReport";
 import ModelDisplay from "./components/ModelDisplay";
 import LoginPanel from "./components/LoginPanel";
 import SessionList from "./components/SessionList";
@@ -31,6 +32,7 @@ import TableQaPanel from "./components/TableQaPanel";
 import WelcomeDashboard from "./components/WelcomeDashboard";
 import ReasoningChain from "./components/ReasoningChain";
 import "./App.css";
+import "./beautify.css";
 
 let msgId = 0;
 
@@ -155,6 +157,12 @@ function App() {
     localStorage.setItem("theme", theme);
     window.dispatchEvent(new CustomEvent("app-theme-change", { detail: theme }));
   }, [theme]);
+
+  
+  // 数据域主题色应用到 <html>（供 beautify.css 按域着色）
+  useEffect(() => {
+    document.documentElement.dataset.domain = domain;
+  }, [domain]);
 
   // 悬浮球内切主题（派发 app-theme-change）→ 反向同步顶栏图标
   useEffect(() => {
@@ -748,7 +756,7 @@ function App() {
                   <div className="report-header">
                     <span className="report-title"><FileText size={15} /> 决策分析报告</span>
                   </div>
-                  <pre className="smart-report-text">{askResult.report}</pre>
+                  <MarkdownReport content={askResult.report} />
                 </div>
               )}
               {askResult && askResult.modeling && (

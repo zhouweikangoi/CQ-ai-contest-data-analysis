@@ -1,0 +1,226 @@
+/* ═══════════════════════════════════════════════════════════════
+   UI 精修层 v5 — beautify.css
+   一域一色：覆盖品牌变量 + 覆盖硬编码颜色，全站随域换色
+   配色：莫兰迪色系（低饱和、带灰调、柔和高级、不暗淡）
+   ═══════════════════════════════════════════════════════════════ */
+
+/* ═══ 一、数据域主题色（莫兰迪）══════════════════════════════ */
+[data-domain="finance"] {
+  --brand-50: #f6f0e5;
+  --brand-100: #ece0ca;
+  --brand-500: #c9a878;
+  --brand-600: #a98a5c;
+  --brand-700: #8a6e46;
+  --accent-50: #f4eadc;
+  --accent-500: #c49b6d;
+  --accent-600: #a67f53;
+  --gradient: linear-gradient(135deg, #c9a878 0%, #c49b6d 100%);
+}
+[data-domain="telecom"] {
+  --brand-50: #edf3ef;
+  --brand-100: #d8e6dc;
+  --brand-500: #86a88f;
+  --brand-600: #6b8f76;
+  --brand-700: #547560;
+  --accent-50: #eaf2ee;
+  --accent-500: #9bb3a4;
+  --accent-600: #7d9a89;
+  --gradient: linear-gradient(135deg, #86a88f 0%, #9bb3a4 100%);
+}
+[data-domain="healthcare"] {
+  --brand-50: #f0eff7;
+  --brand-100: #e0ddef;
+  --brand-500: #9a92c4;
+  --brand-600: #7f76a9;
+  --brand-700: #655d8c;
+  --accent-50: #f3f1fa;
+  --accent-500: #a79ecb;
+  --accent-600: #8a80b2;
+  --gradient: linear-gradient(135deg, #9a92c4 0%, #a79ecb 100%);
+}
+/* 默认 / 自定义域：莫兰迪紫 */
+:root:not([data-domain="finance"]):not([data-domain="healthcare"]):not([data-domain="telecom"]) {
+  --brand-50: #f1eff8;
+  --brand-100: #e2def0;
+  --brand-500: #9a92c4;
+  --brand-600: #7f76a9;
+  --brand-700: #655d8c;
+  --accent-50: #f4f2fa;
+  --accent-500: #a79ecb;
+  --accent-600: #8a80b2;
+  --gradient: linear-gradient(135deg, #9a92c4 0%, #a79ecb 100%);
+}
+
+/* 暗色主题：域色换亮色系 */
+[data-theme="dark"][data-domain="finance"] {
+  --brand-50: #3a2f1e; --brand-100: #54452c;
+  --brand-500: #d4b98a; --brand-600: #e0c9a0; --brand-700: #ecdbbe;
+  --accent-50: #3d3221; --accent-500: #cfae7f; --accent-600: #dcc29a;
+  --gradient: linear-gradient(135deg, #d4b98a 0%, #cfae7f 100%);
+}
+[data-theme="dark"][data-domain="telecom"] {
+  --brand-50: #1f3327; --brand-100: #2f4a3a;
+  --brand-500: #a3c3ad; --brand-600: #b9d2c1; --brand-700: #cee0d4;
+  --accent-50: #22372b; --accent-500: #a9c4b2; --accent-600: #c0d5c7;
+  --gradient: linear-gradient(135deg, #a3c3ad 0%, #a9c4b2 100%);
+}
+[data-theme="dark"][data-domain="healthcare"] {
+  --brand-50: #2c2947; --brand-100: #413d68;
+  --brand-500: #b3abd9; --brand-600: #c6c0e4; --brand-700: #d9d5ee;
+  --accent-50: #302c4d; --accent-500: #bfb8e0; --accent-600: #d0cae9;
+  --gradient: linear-gradient(135deg, #b3abd9 0%, #bfb8e0 100%);
+}
+
+/* ═══ 二、覆盖硬编码颜色 ══════════════════════════════════════ */
+/* 「当前数据域」概览主卡（原硬编码紫渐变） */
+.overview-main {
+  background: var(--gradient);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
+}
+/* 悬浮球：主色随域 */
+.floating-ball {
+  background: var(--gradient);
+  box-shadow:
+    0 0 20px var(--brand-500),
+    0 0 60px rgba(0, 0, 0, 0.18),
+    inset 0 -3px 6px rgba(0, 0, 0, 0.15);
+}
+.floating-ball:hover {
+  box-shadow:
+    0 0 30px var(--brand-600),
+    0 0 80px rgba(0, 0, 0, 0.24),
+    inset 0 -3px 6px rgba(0, 0, 0, 0.15);
+}
+.ball-label { background: var(--gradient); }
+.floating-header { background: var(--gradient); }
+.floating-panel { border-color: var(--brand-100); }
+/* 悬浮球离线态保留灰（离线是状态，不随域） */
+
+/* ═══ 三、切域平滑过渡 ═══ */
+.app-logo-mark, .send-btn, .login-btn, .overview-main, .empty-state-icon,
+.report-content .report-header, .report-content .report-title,
+.session-item.active, .message.user .message-text, .result-table th,
+.mode-btn.active, .example-btn, .tech-tag, .stat-num, .welcome-hero-badge,
+.floating-ball, .floating-header, .ball-label {
+  transition: background 0.45s ease, border-color 0.45s ease,
+              box-shadow 0.45s ease, color 0.45s ease;
+}
+
+/* ═══ 四、全局背景：subtle 光晕 ═══ */
+body {
+  background:
+    radial-gradient(900px 500px at 0% 0%, rgba(154, 146, 196, 0.08), transparent 60%),
+    radial-gradient(800px 500px at 100% 0%, rgba(134, 168, 143, 0.06), transparent 55%),
+    radial-gradient(700px 600px at 50% 100%, rgba(201, 168, 120, 0.05), transparent 60%),
+    var(--bg);
+  background-attachment: fixed;
+}
+
+/* ═══ 五、顶部导航栏：磨砂 ═══ */
+.app-header {
+  background: color-mix(in srgb, var(--surface) 78%, transparent);
+  backdrop-filter: blur(14px) saturate(1.4);
+  -webkit-backdrop-filter: blur(14px) saturate(1.4);
+}
+.app-logo-mark { animation: logo-pulse 3s ease-in-out infinite; }
+@keyframes logo-pulse {
+  0%, 100% { box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15); }
+  50% { box-shadow: 0 2px 16px var(--brand-500); }
+}
+
+/* ═══ 六、左侧会话区 ═══ */
+.session-sidebar { width: 210px; min-width: 210px; }
+.session-item:hover { background: var(--brand-50); }
+.session-empty::before {
+  content: "💬";
+  font-size: 28px;
+  opacity: 0.5;
+  display: block;
+  margin-bottom: 4px;
+}
+
+/* ═══ 七、欢迎页 ═══ */
+.welcome-capabilities {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  max-width: 640px;
+  margin-left: auto;
+  margin-right: auto;
+  gap: 16px;
+}
+.welcome-hero h2 { font-size: 34px; font-weight: 850; }
+.welcome-hero p { color: var(--text-3); }
+.cap-card:hover {
+  border-color: var(--brand-500);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.1);
+  transform: translateY(-3px);
+}
+.cap-card:hover::before { background: var(--brand-500); }
+
+/* ═══ 八、指标面板 ═══ */
+.overview-value { font-size: 20px; font-weight: 780; }
+.overview-label { font-size: 10.5px; letter-spacing: 0.03em; }
+.stat-value { font-size: 18px; font-weight: 780; }
+.stat-label { font-size: 10.5px; }
+
+/* ═══ 九、报告 / 建模卡片 ═══ */
+.report-content { border-radius: 14px; }
+.report-content:hover { box-shadow: var(--shadow-md); border-color: var(--brand-100); }
+.report-content .report-header {
+  background: linear-gradient(135deg, var(--brand-50) 0%, var(--accent-50) 100%);
+  border: 1px solid var(--brand-100);
+  border-radius: 10px;
+  padding: 10px 14px;
+  margin-bottom: 14px;
+}
+.model-card:hover { transform: translateY(-2px); border-color: var(--brand-500); box-shadow: var(--shadow-md); }
+
+/* ═══ 十、输入框 ═══ */
+.input-field:focus {
+  border-color: var(--brand-500);
+  box-shadow: 0 0 0 4px rgba(154, 146, 196, 0.16);
+}
+.example-btn:hover:not(:disabled) {
+  background: var(--brand-50);
+  border-color: var(--brand-500);
+  color: var(--brand-600);
+}
+
+/* ═══ 十一、聊天区 ═══ */
+.empty-state-icon {
+  width: 76px; height: 76px; border-radius: 22px;
+  background: var(--gradient); color: #fff;
+  display: flex; align-items: center; justify-content: center;
+  margin: 0 auto 18px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
+  animation: empty-float 3.2s ease-in-out infinite;
+}
+@keyframes empty-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+.message.user .message-text {
+  background: linear-gradient(135deg, var(--brand-50) 0%, var(--accent-50) 100%);
+  border-color: var(--brand-100);
+}
+
+/* ═══ 十二、通用：滚动条 + 动画 ═══ */
+::-webkit-scrollbar { width: 9px; height: 9px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: 8px; border: 2px solid transparent;
+  background-clip: padding-box;
+}
+::-webkit-scrollbar-thumb:hover { background: var(--brand-500); background-clip: padding-box; }
+.report-content, .chart-container, .result-table-wrapper, .sql-code {
+  animation: card-fade-in 0.35s ease-out;
+}
+@keyframes card-fade-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* ═══ 十三、移动端 ═══ */
+@media (max-width: 640px) {
+  .welcome-capabilities { grid-template-columns: repeat(2, 1fr); }
+}

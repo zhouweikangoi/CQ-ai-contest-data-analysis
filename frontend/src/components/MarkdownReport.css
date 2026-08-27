@@ -1,0 +1,166 @@
+/* ═══════════════════════════════════════════════
+   决策报告 Markdown 渲染样式
+   使用设计变量（var）自动适配明暗主题
+   ═══════════════════════════════════════════════ */
+
+.markdown-report {
+  font-size: 13.5px;
+  line-height: 1.75;
+  color: var(--text-2);
+  word-break: break-word;
+}
+
+/* ── 标题 ── */
+.markdown-report h1,
+.markdown-report h2,
+.markdown-report h3,
+.markdown-report h4 {
+  color: var(--text-1);
+  font-weight: 700;
+  line-height: 1.4;
+  margin: 18px 0 8px;
+}
+.markdown-report h1 {
+  font-size: 17px;
+  padding-bottom: 8px;
+  border-bottom: 2px solid var(--brand-50);
+}
+.markdown-report h2 {
+  font-size: 15.5px;
+  color: var(--brand-600);
+  padding-bottom: 5px;
+  border-bottom: 1px solid var(--border);
+}
+.markdown-report h3 {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-1);
+  margin: 14px 0 6px;
+}
+.markdown-report h4 {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-1);
+  margin: 12px 0 4px;
+}
+
+/* ── 段落 ── */
+.markdown-report p {
+  margin: 0 0 10px;
+}
+
+/* ── 列表 ── */
+.markdown-report ul,
+.markdown-report ol {
+  margin: 4px 0 10px;
+  padding-left: 22px;
+}
+.markdown-report li {
+  margin-bottom: 4px;
+}
+.markdown-report li > ul,
+.markdown-report li > ol {
+  margin: 4px 0 2px;
+}
+
+/* ── 强调 ── */
+.markdown-report strong {
+  color: var(--text-1);
+  font-weight: 700;
+}
+.markdown-report em {
+  font-style: italic;
+}
+
+/* ── 表格 ── */
+.markdown-report table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 12px 0 16px;
+  font-size: 12.5px;
+  overflow: hidden;
+  border-radius: var(--radius-sm);
+  display: block;
+  overflow-x: auto;
+}
+.markdown-report thead th {
+  background: var(--brand-50);
+  color: var(--text-1);
+  font-weight: 600;
+  text-align: left;
+  padding: 9px 12px;
+  border: 1px solid var(--border);
+  white-space: nowrap;
+}
+.markdown-report tbody td {
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  color: var(--text-2);
+  vertical-align: top;
+}
+.markdown-report tbody tr:nth-child(even) {
+  background: var(--bg);
+}
+.markdown-report tbody tr:hover {
+  background: var(--brand-50);
+}
+
+/* ── 行内代码 ── */
+.markdown-report code {
+  background: var(--brand-50);
+  color: var(--brand-700);
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 12px;
+  font-family: "Cascadia Code", Consolas, "JetBrains Mono", monospace;
+}
+
+/* ── 代码块 ── */
+.markdown-report pre {
+  background: var(--code-bg);
+  color: #e2e8f0;
+  padding: 12px 14px;
+  border-radius: 8px;
+  overflow-x: auto;
+  margin: 10px 0 14px;
+  font-size: 12px;
+  line-height: 1.6;
+}
+.markdown-report pre code {
+  background: none;
+  color: inherit;
+  padding: 0;
+  border-radius: 0;
+  font-size: 12px;
+}
+
+/* ── 引用 ── */
+.markdown-report blockquote {
+  margin: 10px 0;
+  padding: 8px 14px;
+  border-left: 3px solid var(--brand-500);
+  background: var(--brand-50);
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  color: var(--text-2);
+}
+
+/* ── 分割线 ── */
+.markdown-report hr {
+  border: none;
+  border-top: 1px solid var(--border);
+  margin: 16px 0;
+}
+
+/* ── 链接 ── */
+.markdown-report a {
+  color: var(--brand-600);
+  text-decoration: underline;
+}
+.markdown-report a:hover {
+  color: var(--brand-700);
+}
+
+/* ── 首个标题去掉顶部间距 ── */
+.markdown-report > :first-child {
+  margin-top: 0;
+}
