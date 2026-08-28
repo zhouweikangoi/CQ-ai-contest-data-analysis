@@ -22,9 +22,14 @@ const TRAY_ICON_B64 = [
   "ke1lBFawfG9DlXYcZxufDyOYhNiVxuvnAAAAAElFTkSuQmCC",
 ].join("");
 
-// 窗口尺寸（小球形态时透明区域不可见，球垂直居中于窗口右侧）
+// 窗口尺寸：双形态设计
+// - 球形态 BALL_H：仅悬浮球（球垂直居中），小窗口 → 垂直拖动空间大
+// - 面板形态 PANEL_H：点击球打开的面板占满窗口
+// 球固定在窗口垂直中间（top: 50%）：120 高窗口球在 y=60，700 高窗口球在
+// y=350 → 形态切换时窗口 y 偏移 (PANEL_H-BALL_H)/2 = 290 保持球屏幕位置不变
 const WIN_W = 440;
-const WIN_H = 700;
+const BALL_H = 120;
+const PANEL_H = 700;
 // 全屏展开尺寸（对话内全屏查看）
 const EXPAND_W = 1440;
 const EXPAND_H = 900;
@@ -51,11 +56,12 @@ function savePos(x, y) {
 }
 
 // 边界保护：窗口至少 60px 留在主屏幕工作区内，防止飞出屏幕后无法找回
-function clampToScreen(x, y) {
+// winH 参数化：球形态（120）与面板形态（700）的可达 y 范围不同
+function clampToScreen(x, y, winH = PANEL_H) {
   const { workArea } = screen.getPrimaryDisplay();
   return {
     x: Math.max(workArea.x - WIN_W + 60, Math.min(workArea.x + workArea.width - 60, x)),
-    y: Math.max(workArea.y, Math.min(workArea.y + workArea.height - WIN_H, y)),
+    y: Math.max(workArea.y, Math.min(workArea.y + workArea.height - winH, y)),
   };
 }
 
@@ -111,14 +117,16 @@ function createWindow() {
   const { workArea } = screen.getPrimaryDisplay();
   const saved = loadPos();
   // 越界修正：旧版本 bug 可能把窗口位置保存到屏幕外（球不可见），强制拉回
+  // 启动为球形态（BALL_H 高）
   const { x, y } = clampToScreen(
     saved ? saved.x : workArea.x + workArea.width - WIN_W - 8,
-    saved ? saved.y : workArea.y + Math.round((workArea.height - WIN_H) / 2)
+    saved ? saved.y : workArea.y + Math.round((workArea.height - BALL_H) / 2),
+    BALL_H
   );
 
   win = new BrowserWindow({
     width: WIN_W,
-    height: WIN_H,
+    height: BALL_H,
     x,
     y,
     frame: false, // 无边框
@@ -184,8 +192,44 @@ ipcMain.on("window-move-by", (_e, dx, dy) => {
   if (!win) return;
   const [wx, wy] = win.getPosition();
   // 边界保护：防止拖动把窗口带出屏幕后无法找回（悬浮球消失）
-  const { x, y } = clampToScreen(wx + Math.round(dx), wy + Math.round(dy));
-  win.setPosition(x, y);
+  const { x, y } = clampToScreen(wx + Math.round(dx), wy + Math.round(dy), BALL_H);
+  // 用 setBounds 而非 setPosition：非整数 DPI（如 140% 缩放）下 setPosition
+  // 会让透明无边框窗口尺寸逐次漂移（高度每步 +1px），setBounds 同时校准尺寸
+  win.setBounds({ x, y, width: WIN_W, height: BALL_H });
+});
+
+// ── IPC：主进程拖动（drag-start/drag-end） ──
+// 渲染层 pointerdown 通知开始，主进程每 16ms 轮询全局光标位置增量移动窗口。
+// 相比渲染层事件驱动（pointermove + rAF + sendSync）：
+// - 不依赖 pointermove 事件流 → 高频移动时事件被 Chromium 合并/丢弃也不丢步
+// - 不依赖渲染进程 rAF（透明/穿透窗口可能被节流）与 sendSync（阻塞渲染线程）
+// - 坐标全程主进程（getCursorScreenPoint 与 setPosition 同单位），无换算竞态
+let dragState = null; // { timer, lastX, lastY }
+ipcMain.on("drag-start", (_e, startX, startY) => {
+  if (!win) return;
+  if (dragState) clearInterval(dragState.timer);
+  dragState = {
+    lastX: startX, lastY: startY,
+    timer: setInterval(() => {
+      if (!dragState || !win) return;
+      const p = screen.getCursorScreenPoint();
+      const dx = p.x - dragState.lastX;
+      const dy = p.y - dragState.lastY;
+      dragState.lastX = p.x;
+      dragState.lastY = p.y;
+      if (dx === 0 && dy === 0) return;
+      const [wx, wy] = win.getPosition();
+      const { x, y } = clampToScreen(wx + Math.round(dx), wy + Math.round(dy), BALL_H);
+      // setBounds（含尺寸）：防非整数 DPI 下 setPosition 的窗口尺寸漂移
+      win.setBounds({ x, y, width: WIN_W, height: BALL_H });
+    }, 16),
+  };
+});
+ipcMain.on("drag-end", () => {
+  if (dragState) {
+    clearInterval(dragState.timer);
+    dragState = null;
+  }
 });
 
 // ── IPC：透明区域鼠标穿透 ──
@@ -212,6 +256,28 @@ ipcMain.on("get-cursor-pos", (e) => {
   }
 });
 
+// ── IPC：面板形态切换（球形态 440×120 ↔ 面板形态 440×700） ──
+// 球固定在窗口垂直中间（top: 50%）：120 高窗口球在 y=60，700 高窗口球在
+// y=350 → 切换时窗口 y 偏移 (PANEL_H-BALL_H)/2 = 290，保持球屏幕位置基本
+// 不变（面板形态 clamp 到屏幕内，极端位置会有 ≤6px 修正）。
+// 幂等：先按当前高度判断形态，同形态直接返回（防重复调用导致 y 反复偏移）
+const panelMode = () => {
+  if (!win) return "ball";
+  return win.getBounds().height >= 500 ? "panel" : "ball";
+};
+ipcMain.on("window-panel-open", () => {
+  if (!win || panelMode() === "panel") return;
+  const [wx, wy] = win.getPosition();
+  const { x, y } = clampToScreen(wx, wy - (PANEL_H - BALL_H) / 2, PANEL_H);
+  win.setBounds({ x, y, width: WIN_W, height: PANEL_H });
+});
+ipcMain.on("window-panel-close", () => {
+  if (!win || panelMode() === "ball") return;
+  const [wx, wy] = win.getPosition();
+  const { x, y } = clampToScreen(wx, wy + (PANEL_H - BALL_H) / 2, BALL_H);
+  win.setBounds({ x, y, width: WIN_W, height: BALL_H });
+});
+
 // ── IPC：对话内全屏（放大/还原窗口） ──
 // 窗口是否处于"全屏查看"放大状态（restore 后清除；呼出时兜底恢复）
 let windowExpanded = false;
@@ -227,15 +293,17 @@ ipcMain.on("window-expand", () => {
   });
   windowExpanded = true;
 });
+// 全屏查看还原 → 面板形态（440×700）
 ipcMain.on("window-restore", () => {
   if (!win) return;
   const { workArea } = screen.getPrimaryDisplay();
   const saved = loadPos();
   const { x, y } = clampToScreen(
     saved ? saved.x : workArea.x + workArea.width - WIN_W - 8,
-    saved ? saved.y : workArea.y + Math.round((workArea.height - WIN_H) / 2)
+    saved ? saved.y : workArea.y + Math.round((workArea.height - PANEL_H) / 2),
+    PANEL_H
   );
-  win.setBounds({ x, y, width: WIN_W, height: WIN_H });
+  win.setBounds({ x, y, width: WIN_W, height: PANEL_H });
   windowExpanded = false;
 });
 
@@ -256,9 +324,10 @@ function showHideWindow() {
       const saved = loadPos();
       const { x, y } = clampToScreen(
         saved ? saved.x : workArea.x + workArea.width - WIN_W - 8,
-        saved ? saved.y : workArea.y + Math.round((workArea.height - WIN_H) / 2)
+        saved ? saved.y : workArea.y + Math.round((workArea.height - PANEL_H) / 2),
+        PANEL_H
       );
-      win.setBounds({ x, y, width: WIN_W, height: WIN_H });
+      win.setBounds({ x, y, width: WIN_W, height: PANEL_H });
       windowExpanded = false;
     }
     win.show();

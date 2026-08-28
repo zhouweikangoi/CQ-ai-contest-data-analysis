@@ -53,98 +53,30 @@ async function waitForCdp(url, timeoutMs = 30000) {
     await page.waitForSelector('.floating-ball', { timeout: 20000 });
     console.log('✅ 悬浮球可见');
 
-    // 2. 小窗尺寸
+    // 2. 小窗尺寸（球形态：440×120）
     const size = await page.evaluate(() => ({ w: window.innerWidth, h: window.innerHeight }));
     console.log(`✅ 窗口尺寸: ${size.w} x ${size.h}`);
+    if (Math.abs(size.h - 120) > 15) throw new Error(`球形态窗口高度异常: ${size.h}（期望 ≈120）`);
 
-    // ── 2.5 拖动测试（真实鼠标模拟，走 CDP Input 域 → pointer 事件链） ──
-    // 用 page.mouse 模拟：移到球中心 → 按住 → 分步移动 → 释放。
-    // 注意：CDP 以 viewport 坐标注入，Chromium 计算 ev.screenX = 窗口位置 +
-    // viewport x → 窗口移动被双倍计入，位移必然 > 注入量（真实鼠标以屏幕
-    // 坐标移动则精确）。因此自动化只验证"有效性"：方向正确、多次可重复
-    // 拖动（无卡死）、拖动后球不消失；精确位移由用户手动验证。
-    // 另：测试屏可能较小（如 1366x768，700 高窗口垂直可动空间仅 ~28px），
-    // 且窗口初始贴屏幕右侧 —— 先用一次对齐拖动把窗口拖离右边界
+    // ── 2.5 拖动不在此测试（主进程拖动只响应真实光标，CDP 注入不移动
+    //      真实光标 → 无法在 CDP 下验证拖动；拖动精确性由
+    //      scripts/verify-real-input.cjs（真实 OS 输入）验证） ──
     const ballCenter = async () => {
       const b = await page.locator('.floating-ball').boundingBox();
       return { x: b.x + b.width / 2, y: b.y + b.height / 2 };
     };
-    const windowPos = () => page.evaluate(() => ({ x: window.screenX, y: window.screenY }));
 
-    // 对齐：向左拖 300px（初始贴右边界，向右无空间）
-    {
-      const c = await ballCenter();
-      await page.mouse.move(c.x, c.y);
-      await page.mouse.down();
-      await page.mouse.move(c.x - 300, c.y, { steps: 8 });
-      await page.mouse.up();
-      await page.waitForTimeout(500);
-      const p = await windowPos();
-      console.log(`✅ 对齐拖动完成，窗口位置 (${p.x}, ${p.y})`);
-      if (p.x > 1000) throw new Error('对齐拖动未生效（窗口仍在右边界区域）');
-    }
-
-    // 拖动 1：向右下 (+80, +10) —— 验证右移方向
-    {
-      const c = await ballCenter();
-      const before = await windowPos();
-      await page.mouse.move(c.x, c.y);
-      await page.mouse.down();
-      await page.mouse.move(c.x + 80, c.y + 10, { steps: 8 });
-      await page.mouse.up();
-      await page.waitForTimeout(500); // 等 setPosition IPC + screenX 同步
-      const after = await windowPos();
-      const dx = after.x - before.x, dy = after.y - before.y;
-      console.log(`✅ 拖动 (+80,+10) → 窗口位移 (${dx}, ${dy})`);
-      if (dx <= 20) throw new Error(`拖动无效: 期望窗口右移，实际 dx=${dx}`);
-    }
-    // 拖动 2：向左上 (-50, -10) —— 验证反向重复拖动（无卡死）
-    {
-      const c = await ballCenter();
-      const before = await windowPos();
-      await page.mouse.move(c.x, c.y);
-      await page.mouse.down();
-      await page.mouse.move(c.x - 50, c.y - 10, { steps: 6 });
-      await page.mouse.up();
-      await page.waitForTimeout(500);
-      const after = await windowPos();
-      const dx = after.x - before.x, dy = after.y - before.y;
-      console.log(`✅ 二次拖动 (-50,-10) → 窗口位移 (${dx}, ${dy})`);
-      if (dx >= -20) throw new Error(`反向拖动无效: 期望窗口左移，实际 dx=${dx}`);
-    }
-    // 拖动 3：连续 3 次小拖动 —— 验证每次拖动都有效（无累积漂移/无卡死）
-    {
-      const before = await windowPos();
-      for (let i = 0; i < 3; i++) {
-        const c = await ballCenter();
-        const perBefore = await windowPos();
-        await page.mouse.move(c.x, c.y);
-        await page.mouse.down();
-        await page.mouse.move(c.x + 30, c.y - 5, { steps: 5 });
-        await page.mouse.up();
-        await page.waitForTimeout(300);
-        const perAfter = await windowPos();
-        const still = await page.evaluate(() => !!document.querySelector('.floating-ball'));
-        if (!still) throw new Error('第 ' + (i + 1) + ' 次拖动后悬浮球消失（疑似穿透卡死）');
-        if (perAfter.x - perBefore.x <= 5)
-          throw new Error('第 ' + (i + 1) + ' 次拖动无效（窗口未移动，疑似卡死）');
-      }
-      await page.waitForTimeout(200);
-      const after = await windowPos();
-      const dx = after.x - before.x;
-      console.log(`✅ 连续 3 次拖动 (+30,-5)×3 → 总位移 x=${dx}`);
-      if (dx <= 30) throw new Error(`连续拖动异常: 总位移过小 dx=${dx}`);
-    }
-
-    // 3. 拖动刚结束（500ms 冷却期内）立即点击悬浮球 → 面板应正常打开
-    //    （回归点：此前"点击球只显示 tooltip 无反应"）
+    // 3. 点击悬浮球 → 面板应正常打开（回归点：此前"点击球只显示 tooltip 无反应"）
     {
       const c = await ballCenter();
       await page.mouse.move(c.x, c.y);
       await page.mouse.down();
       await page.mouse.up();
       await page.waitForSelector('.floating-panel', { timeout: 10000 });
-      console.log('✅ 拖动结束后立即点击悬浮球 → 面板正常打开');
+      await page.waitForTimeout(500); // 等窗口展开到面板形态
+      const panelSize = await page.evaluate(() => ({ w: window.innerWidth, h: window.innerHeight }));
+      console.log(`✅ 点击悬浮球 → 面板正常打开，窗口展开 ${panelSize.w}×${panelSize.h}`);
+      if (Math.abs(panelSize.h - 700) > 15) throw new Error(`面板形态高度异常: ${panelSize.h}（期望 ≈700）`);
     }
 
     // 4. FAQ 秒回（后端自动拉起）——用 Playwright 原生 fill+Enter 走 CDP Input 域

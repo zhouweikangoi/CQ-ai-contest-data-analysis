@@ -48,8 +48,12 @@ const DEFAULT_DOMAINS: DomainInfo[] = [
 // Electron 桌面桥接（preload 注入）
 interface DesktopAPI {
   moveBy: (dx: number, dy: number) => void;
+  dragStart: (x: number, y: number) => void;
+  dragEnd: () => void;
   expand: () => void;
   restore: () => void;
+  panelOpen: () => void;
+  panelClose: () => void;
   setIgnoreMouseEvents: (ignore: boolean) => void;
   getCursorPos: () => { x: number; y: number } | null;
 }
@@ -196,13 +200,19 @@ export default function FloatingAssistant({
   const domainsRef = useRef<DomainInfo[]>([]);
   useEffect(() => { domainsRef.current = domains; }, [domains]);
 
-  // 面板打开时兜底恢复窗口尺寸：全屏查看后若未 restore（如 Esc 时机、
-  // 快捷键关面板等路径），窗口停留在 expand 尺寸，点球开面板会铺满整个
-  // 屏幕形成"白屏"且球被隐藏 —— 每次打开面板都 restore（440x700 时幂等）
+  // 双形态窗口：面板打开 → 窗口展开到面板形态（440×700）；关闭 → 收缩回
+  // 球形态（440×120）。球固定在窗口垂直中间，主进程切换时窗口 y 偏移 290
+  // 保持球屏幕位置不变。同时兜底：全屏查看后若未 restore（如 Esc 时机、
+  // 快捷键关面板等路径），打开面板时也会被 panelOpen 纠正（不会停留在
+  // expand 尺寸铺满屏幕形成"白屏"且球被隐藏）。
+  // 初始挂载跳过（prevOpenRef 初始 = open，窗口已由主进程建成球形态，
+  // 若再调 panelClose 会把 y 再偏移 +290 导致启动时球位置跳变）
+  const prevOpenRef = useRef(open);
   useEffect(() => {
-    if (desktop && open) {
-      window.desktopAPI?.restore();
-    }
+    if (!desktop || prevOpenRef.current === open) return;
+    prevOpenRef.current = open;
+    if (open) window.desktopAPI?.panelOpen();
+    else window.desktopAPI?.panelClose();
   }, [desktop, open]);
 
   // ── 桌面模式：透明区域鼠标穿透 ──
@@ -420,16 +430,22 @@ export default function FloatingAssistant({
       window.desktopAPI?.setIgnoreMouseEvents(false);
       try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* 非活跃指针 */ }
       isDraggingRef.current = true;
-      const startX = e.screenX, startY = e.screenY;
-      let lastX = startX, lastY = startY;
+      // moved 判定用事件坐标（pointerdown/pointermove 的 screenX/Y 同源；
+      // 不能依赖 getCursorPos 对比——CDP 模拟输入时真实光标不动，moved 恒
+      // false 会把拖动误判为点击而误开面板）
+      const downX = e.screenX, downY = e.screenY;
+      // 拖动移动由主进程轮询真实光标完成（drag-start 传起点 CSS 像素）
+      const start = window.desktopAPI?.getCursorPos() ?? { x: downX, y: downY };
+      window.desktopAPI?.dragStart(start.x, start.y);
       let moved = false;
 
       // 安全超时：极端情况下 pointerup 丢失（窗口被系统切换等），
-      // 5 秒无移动后强制结束拖动，防止 isDraggingRef 永久卡死
+      // 5 秒无移动后强制结束拖动，防止主进程 dragState 卡死
       let safetyTimer = 0;
 
       const endDrag = () => {
         window.clearTimeout(safetyTimer);
+        window.desktopAPI?.dragEnd();
         // 拖动结束标记：抑制松手后浏览器补发的 click（否则会重开面板盖住上传页等）
         draggedRef.current = moved;
         // 立即清除拖动标志：让随后的 click 正常触发 onClick（不阻塞开面板）
@@ -443,18 +459,12 @@ export default function FloatingAssistant({
       };
       const forceEnd = () => endDrag();
       safetyTimer = window.setTimeout(forceEnd, 5000);
+
+      // 窗口移动由主进程完成；这里只用事件坐标判定"是否拖动过" + 重置安全超时
       dragMoveRef.current = (ev: React.PointerEvent) => {
-        // 每次移动重置安全超时
         window.clearTimeout(safetyTimer);
         safetyTimer = window.setTimeout(forceEnd, 5000);
-        if (Math.abs(ev.screenX - startX) + Math.abs(ev.screenY - startY) > 4) moved = true;
-        const dx = ev.screenX - lastX;
-        const dy = ev.screenY - lastY;
-        lastX = ev.screenX;
-        lastY = ev.screenY;
-        if (dx !== 0 || dy !== 0) {
-          window.desktopAPI?.moveBy(dx, dy);
-        }
+        if (!moved && Math.abs(ev.screenX - downX) + Math.abs(ev.screenY - downY) > 4) moved = true;
       };
       dragEndRef.current = endDrag;
       return;
