@@ -80,16 +80,12 @@
 /* 悬浮球：主色随域 */
 .floating-ball {
   background: var(--gradient);
-  box-shadow:
-    0 0 20px var(--brand-500),
-    0 0 60px rgba(0, 0, 0, 0.18),
-    inset 0 -3px 6px rgba(0, 0, 0, 0.15);
+  /* 无外发光：球在窗口右侧边缘（right: 6px），外发光被窗口边界裁切成
+     不完整光晕；仅保留内阴影（与 App.css 一致） */
+  box-shadow: inset 0 -3px 6px rgba(0, 0, 0, 0.15);
 }
 .floating-ball:hover {
-  box-shadow:
-    0 0 30px var(--brand-600),
-    0 0 80px rgba(0, 0, 0, 0.24),
-    inset 0 -3px 6px rgba(0, 0, 0, 0.15);
+  box-shadow: inset 0 -3px 6px rgba(0, 0, 0, 0.15);
 }
 .ball-label { background: var(--gradient); }
 .floating-header { background: var(--gradient); }
