@@ -581,7 +581,8 @@ export default function FloatingAssistant({
           },
           onSqlDone: (sql) => {
             flushSql();
-            update({ question: "SQL 生成完成，正在执行查询…", sql });
+            // 阶段缓冲（保留分阶段进度感，去掉"SQL 生成完成"的突兀收尾）
+            update({ question: "正在执行查询…", sql });
           },
           onResult: (data) => {
             const intent = (data.intent as string) || "chat";
@@ -591,11 +592,20 @@ export default function FloatingAssistant({
               });
               return;
             }
+            // 完成后收起状态文案：有文字回答（faq/表格问答）显示回答正文；
+            // 纯分析结果（趋势/排名等）正文收起，由摘要+表格+追问承载回答；
+            // 兜底：无回答且无摘要（后端降级）时显示轻量结果标题，避免空白消息
+            const answer = (data.answer as string) || "";
+            const summary = (data.summary as string) || "";
+            const finalQuestion = answer
+              ? answer
+              : summary
+                ? ""
+                : `📊 ${INTENT_LABEL[intent] || "查询"}结果`;
             update({
               streaming: false,
               sqlTokens: [],
-              // faq/table_qa：直接展示文字回答（不再覆盖成"✅ 完成"状态文案）
-              question: (data.answer as string) || `✅ ${INTENT_LABEL[intent] || "分析"}完成`,
+              question: finalQuestion,
               intent,
               matched_question: (data.matched_question as string) || undefined,
               sql: (data.sql as string) || undefined,
@@ -877,7 +887,8 @@ export default function FloatingAssistant({
                     {m.role === "user" ? <User size={15} /> : <Bot size={15} />}
                   </div>
                   <div className="message-body">
-                    <div className="message-text">{m.question}</div>
+                    {/* 正文：缓冲阶段显示状态文案；完成后无回答时收起（question 为空不渲染） */}
+                    {m.question && <div className="message-text">{m.question}</div>}
                     {m.streaming && m.sqlTokens && m.sqlTokens.length > 0 && (
                       <div className="streaming-sql">
                         <code className="streaming-sql-code">{m.sqlTokens.join("")}</code>
@@ -899,17 +910,34 @@ export default function FloatingAssistant({
                     )}
                     {m.options && m.options.length > 0 && !m.streaming && (
                       <div className="qa-options">
-                        {m.options.map((opt) => (
-                          <button
-                            key={opt}
-                            className={`qa-option ${opt === "查看完整数据" ? "qa-option-link" : ""}`}
-                            onClick={() => handleOption(m.id, opt)}
-                          >
-                            {opt === "查看完整数据"
-                              ? (expanded ? "完整数据已展开" : "查看完整数据 →")
-                              : <><CornerDownRight size={12} /> {opt}</>}
-                          </button>
-                        ))}
+                        {/* 追问区：最多 3 个（不含"查看完整数据"操作项） */}
+                        {(() => {
+                          const followups = m.options.filter((o) => o !== "查看完整数据").slice(0, 3);
+                          return followups.length > 0 ? (
+                            <div className="qa-followups">
+                              {followups.map((opt) => (
+                                <button
+                                  key={opt}
+                                  className="qa-option"
+                                  onClick={() => handleOption(m.id, opt)}
+                                >
+                                  <CornerDownRight size={12} /> {opt}
+                                </button>
+                              ))}
+                            </div>
+                          ) : null;
+                        })()}
+                        {/* 操作区：查看完整数据（单独一行，弱化链接样式） */}
+                        {m.options.includes("查看完整数据") && (
+                          <div className="qa-actions">
+                            <button
+                              className="qa-option qa-option-link"
+                              onClick={() => handleOption(m.id, "查看完整数据")}
+                            >
+                              {expanded ? "完整数据已展开" : "查看完整数据 →"}
+                            </button>
+                          </div>
+                        )}
                       </div>
                     )}
                     {/* 结果：默认预览 5 行，展开后全量（ResultTable 内分页） */}

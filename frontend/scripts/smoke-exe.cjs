@@ -89,7 +89,7 @@ async function waitForCdp(url, timeoutMs = 30000) {
       const msgs = [...document.querySelectorAll('.floating-panel .message.assistant')];
       const last = msgs[msgs.length - 1];
       return last && last.textContent && !last.textContent.includes('正在分析') && last.textContent.length > 10;
-    }, { timeout: 60000 });
+    }, undefined, { timeout: 60000 });
     const faqText = await page.evaluate(() => {
       const msgs = document.querySelectorAll('.floating-panel .message.assistant');
       return msgs[msgs.length - 1]?.textContent || '';
