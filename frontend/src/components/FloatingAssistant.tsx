@@ -546,6 +546,12 @@ export default function FloatingAssistant({
     const update = (patch: Partial<Message>) =>
       setMessages((prev) => prev.map((m) => (m.id === assistantId ? { ...m, ...patch } : m)));
 
+    // 长时间无响应兜底：45s 后缓冲文案提示（后端 SQL 生成/摘要可能较慢），
+    // 完成/出错时清除
+    const slowTimer = window.setTimeout(() => {
+      update({ question: "分析时间较长，正在尽力处理…" });
+    }, 45000);
+
     // 流式 SQL token 批量刷新：rAF 合并累积的 token 一次性写入，避免每 token 一次重渲染
     let sqlBuf: string[] = [];
     let sqlFlushTimer: number | null = null;
@@ -585,6 +591,7 @@ export default function FloatingAssistant({
             update({ question: "正在执行查询…", sql });
           },
           onResult: (data) => {
+            window.clearTimeout(slowTimer);
             const intent = (data.intent as string) || "chat";
             if (data.error) {
               update({
@@ -623,8 +630,10 @@ export default function FloatingAssistant({
               try { localStorage.setItem(CONV_KEY, String(convId)); } catch { /* ignore */ }
             }
           },
-          onError: (message) =>
-            update({ question: `❌ ${message}`, streaming: false, sqlTokens: [], error: message }),
+          onError: (message) => {
+            window.clearTimeout(slowTimer);
+            update({ question: `❌ ${message}`, streaming: false, sqlTokens: [], error: message });
+          },
           onDone: () => {},
         },
         sessionIdRef.current,
@@ -632,6 +641,7 @@ export default function FloatingAssistant({
         convIdRef.current || undefined
       );
     } catch (e) {
+      window.clearTimeout(slowTimer);
       update({
         question: `❌ ${e instanceof Error ? e.message : "请求失败"}`,
         streaming: false, sqlTokens: [], error: "请求失败",

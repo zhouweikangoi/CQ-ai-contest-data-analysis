@@ -219,7 +219,7 @@ async def search_question(q: str, top_k: int = 5):
 
     # 优先 RAG 向量检索
     if rag.is_available():
-        results = rag.search_similar_question(q.strip(), top_k=top_k)
+        results = await rag.search_similar_question(q.strip(), top_k=top_k)
         if results:
             return results
 

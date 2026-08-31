@@ -35,7 +35,9 @@ SYSTEM_PROMPT = """你是一个 SQL 专家。根据用户问题和提供的表�
 17. 领域惯例："欠费用户"直接查 customers 表的 customer_status = '欠费'；"5G套餐"用 product_name LIKE '%5G%'；不要在客户状态问题上 JOIN 账单表
 18. 数据是静态历史快照，事件时间字段（通话时间/交易日期等）里没有当前系统时间的数据。问题含"本月/最近X天/今年"等相对时间词且针对历史事件时，不要用 date('now') 加过滤（会查不到数据），按全量统计；仅当字段是未来计划时间（如药品过期日、预约时间）时才可用 date('now')
 19. JOIN 条件只写主外键关联（如 s.product_id = p.product_id），除非问题明确要求，不要添加版本号、是否当前（is_current）等附加过滤条件，也不要据此去掉重复行
-20. 问题含"趋势/预测/未来/走势/变化趋势/周期性/拐点"等**时间序列分析意图词**时，不要使用聚合函数和 GROUP BY，直接返回明细行（每行一个观测值），由后端建模分析；仅当问题明确要求按某维度分组统计/比较（如"按班级统计"、"各班对比"）时才使用 GROUP BY"""
+20. 问题含"趋势/预测/未来/走势/变化趋势/周期性/拐点"等**时间序列分析意图词**时，不要使用聚合函数和 GROUP BY，直接返回明细行（每行一个观测值），由后端建模分析；仅当问题明确要求按某维度分组统计/比较（如"按班级统计"、"各班对比"）时才使用 GROUP BY
+21. **字段名硬约束**：SELECT/JOIN/WHERE/GROUP BY/ORDER BY 中引用的所有字段名，必须来自下方"字段清单"；清单中不存在的字段（如问题提到但数据里没有的维度）必须选择最接近的字段，**绝对禁止编造字段名**（如数据无"城市"列时不得写 city）；若问题所需的维度在清单中不存在，改用清单中最相关的字段回答，并说明
+22. 分组维度必须使用清单中真实存在的字段：问题说"按城市"但清单无城市字段时，改用清单中存在的维度（如产品类型、客户类型、风险等级）回答"""
 
 # ── Few-shot 示例（比规则更有效：LLM 会模仿示例）──
 FEW_SHOT_EXAMPLES = """
@@ -220,6 +222,14 @@ def build_table_context(domain: str = "finance", question: str = "") -> str:
             f"行数: {schema['row_count']}\n"
             f"注意: 必须使用完整表名 `{table_name}`"
         )
+
+    # 字段清单硬约束：汇总所有表的完整字段名，供 LLM 核对（防列名幻觉）
+    inventory_lines = ["## 可用字段清单（SELECT/JOIN/WHERE/GROUP BY/ORDER BY 只能引用以下字段名）"]
+    for schema in schemas:
+        col_names = ", ".join(c["name"] for c in schema["columns"])
+        inventory_lines.append(f"表 {schema['table_name']}: {col_names}")
+    parts.append("\n".join(inventory_lines))
+
     return "\n\n".join(parts)
 
 
@@ -306,13 +316,13 @@ def extract_sql(text: str) -> str:
     return text
 
 
-def _build_rag_fewshot(question: str, domain: str, max_examples: int = 3) -> str:
+async def _build_rag_fewshot(question: str, domain: str, max_examples: int = 3) -> str:
     """从 RAG 索引中检索与当前问题最相似的 SQL 示例，作为动态 few-shot 补充"""
     try:
         from core import rag
         if not rag.is_available():
             return ""
-        results = rag.search_similar_sql(question, domain=domain, top_k=max_examples)
+        results = await rag.search_similar_sql(question, domain=domain, top_k=max_examples)
         if not results:
             return ""
         lines = ["\n# RAG 动态示例（与当前问题最相似的历史题目）:"]
@@ -333,7 +343,7 @@ _SQL_CACHE_THRESHOLD = 0.92
 _sql_cache: OrderedDict[str, list[dict]] = OrderedDict()  # domain -> [{question, sql}]
 
 
-def _cache_lookup(question: str, domain: str) -> str | None:
+async def _cache_lookup(question: str, domain: str) -> str | None:
     """通过 RAG embedding 查找缓存中相似问题，超过阈值直接返回缓存 SQL"""
     entries = _sql_cache.get(domain)
     if not entries:
@@ -342,7 +352,7 @@ def _cache_lookup(question: str, domain: str) -> str | None:
         from core import rag
         if not rag.is_available():
             return None
-        results = rag.search_similar_sql(question, domain=domain, top_k=1)
+        results = await rag.search_similar_sql(question, domain=domain, top_k=1)
         if not results:
             return None
         top = results[0]
@@ -358,20 +368,26 @@ def _cache_lookup(question: str, domain: str) -> str | None:
     return None
 
 
-def _cache_store(question: str, sql: str, domain: str):
-    """存入缓存（LRU 淘汰，上限 200 条/域）"""
+async def _cache_store(question: str, sql: str, domain: str):
+    """存入缓存（内存 LRU + ChromaDB 持久化，越用越准）"""
     if domain not in _sql_cache:
         _sql_cache[domain] = []
     entries = _sql_cache[domain]
     entries.append({"question": question, "sql": sql})
     if len(entries) > _SQL_CACHE_MAX:
         entries.pop(0)  # 淘汰最旧
+    # 持久化到 RAG 索引（embedding 失败/不可用则静默跳过）
+    try:
+        from core import rag
+        await rag.add_sql_example(question, sql, domain)
+    except Exception:
+        pass
 
 
-def _build_user_prompt(question: str, domain: str, history: list[dict] | None = None) -> str:
+async def _build_user_prompt(question: str, domain: str, history: list[dict] | None = None) -> str:
     """构建 LLM 用户提示：表结构 + few-shot + RAG 动态示例 + 多轮历史 + 当前问题"""
     table_context = build_table_context(domain, question)
-    rag_fewshot = _build_rag_fewshot(question, domain)
+    rag_fewshot = await _build_rag_fewshot(question, domain)
     history_text = ""
     if history:
         parts = []
@@ -408,11 +424,11 @@ async def generate_sql(
     """
     # 语义缓存命中（仅单轮查询，多轮追问不走缓存）
     if not history:
-        cached = _cache_lookup(question, domain)
+        cached = await _cache_lookup(question, domain)
         if cached:
             return {"sql": cached, "error": None}
 
-    user_prompt = _build_user_prompt(question, domain, history)
+    user_prompt = await _build_user_prompt(question, domain, history)
 
     messages = [
         {"role": "system", "content": SYSTEM_PROMPT},
@@ -433,9 +449,9 @@ async def generate_sql(
                 # SQL 完整性检查：缺 FROM 时自动补全
                 if "FROM" not in sql.upper():
                     sql = _auto_fix_missing_from(sql, domain)
-                # 缓存成功生成的 SQL
+                # 缓存成功生成的 SQL（内存 + ChromaDB 持久化）
                 if not history:
-                    _cache_store(question, sql, domain)
+                    await _cache_store(question, sql, domain)
                 return {"sql": sql, "error": None}
             else:
                 last_error = "LLM 未返回有效 SQL"
@@ -463,7 +479,7 @@ async def generate_sql_stream(
     流式版 generate_sql：yield ("token", text) 或 ("done", sql) 或 ("error", msg)
     """
     from typing import AsyncGenerator
-    user_prompt = _build_user_prompt(question, domain, history)
+    user_prompt = await _build_user_prompt(question, domain, history)
 
     messages = [
         {"role": "system", "content": SYSTEM_PROMPT},
@@ -557,8 +573,12 @@ async def fix_sql(
 # 执行时的报错信息
 {error_msg}{history_text}
 
-请根据报错信息和上方表结构，修正 SQL 语句。
-{"注意：上方列出了之前已尝试过的修正方案，请勿生成相同的内容。" if history else ""}
+请根据报错信息和上方表结构与字段清单，修正 SQL 语句。
+修正要点：
+1. 报错为 "no such column: xxx" 时，说明 xxx 不在字段清单中，必须改用清单中真实存在的字段
+2. 若问题提到的维度在字段清单中不存在（如"城市"），改用清单中最相关的维度（如产品类型/客户类型/风险等级）回答
+3. 所有字段名必须逐字来自上方字段清单
+{"4. 注意：上方列出了之前已尝试过的修正方案，请勿生成相同的内容。" if history else ""}
 只输出修正后的完整 SQL 语句，不要解释。"""
 
     messages = [

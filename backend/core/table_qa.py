@@ -145,10 +145,11 @@ def match_question(question: str) -> dict | None:
                 return match
 
     # 路径 B：RAG 语义匹配（改写题、无实体题；0.55 阈值过滤不相关题）
+    # 注：本函数为同步（bigram 链），用同步版检索；模型未预热时返回空 → 继续兜底
     try:
         from core import rag
         if rag.is_available():
-            results = rag.search_similar_question(question, top_k=1)
+            results = rag.search_similar_question_sync(question, top_k=1)
             if results and results[0].get("score", 0) > RAG_MATCH_THRESHOLD:
                 best = results[0]
                 return {

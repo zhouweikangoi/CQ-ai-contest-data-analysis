@@ -24,6 +24,17 @@ app = FastAPI(
 )
 
 
+@app.on_event("startup")
+async def _startup():
+    """启动预热：后台线程加载 RAG embedding 模型（~75s 首次加载），
+    避免首次分析请求卡在模型加载上阻塞事件循环"""
+    try:
+        from core import rag
+        rag.warmup()
+    except Exception:
+        pass
+
+
 class MetricsMiddleware(BaseHTTPMiddleware):
     """请求耗时统计（慢查询 >5s 打日志，供 /api/metrics 查询）"""
 
@@ -70,11 +81,14 @@ async def api_metrics():
 
 
 if __name__ == "__main__":
+    import os
     import uvicorn
 
+    # reload 仅开发调试用（RELOAD=1）；生产默认关闭——
+    # reloader 的子进程机制与 RAG 预热线程（torch）组合会阻塞事件循环
     uvicorn.run(
         "main:app",
         host="0.0.0.0",
         port=8000,
-        reload=True,
+        reload=os.getenv("RELOAD", "") == "1",
     )
