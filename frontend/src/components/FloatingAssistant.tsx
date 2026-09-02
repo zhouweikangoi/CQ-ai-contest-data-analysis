@@ -1034,8 +1034,8 @@ export default function FloatingAssistant({
                   {overlay.type === "sessions" ? "🗂 历史会话" : "👤 用户中心"}
                 </span>
               )}
-              <button className="floating-icon-btn" title="关闭" onClick={closeOverlay}>
-                <X size={15} />
+              <button className="fa-fullscreen-close" title="退出全屏（Esc）" onClick={closeOverlay}>
+                <X size={14} /> 退出全屏
               </button>
             </div>
             <div className="fa-fullscreen-body">
