@@ -1925,6 +1925,12 @@ html.desktop-page, html.desktop-page body {
   background: linear-gradient(135deg, var(--brand-50), var(--accent-50));
   flex-shrink: 0;
 }
+/* overlay 内容容器：必须占满 overlay 且约束高度，
+   否则 body 的 flex:1 + overflow-y:auto 失效（内容超高被裁切无法滚动） */
+.fa-fullscreen-content {
+  display: flex; flex-direction: column;
+  flex: 1; min-height: 0;
+}
 .fa-fullscreen-title {
   font-size: 14px; font-weight: 700; color: var(--brand-700);
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
