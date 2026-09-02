@@ -660,14 +660,28 @@ export default function FloatingAssistant({
     handleSend(opt);
   }, [handleSend]);
 
-  // 对话内全屏：网页版 overlay；桌面版先放大窗口
+  // 对话内全屏：桌面版先放大窗口（expand）；网页版 overlay 已覆盖视口，
+  // 再尝试浏览器真全屏（requestFullscreen 隐藏浏览器 UI）——iframe 预览等
+  // 受限环境会抛错/拒绝，静默降级（overlay 仍铺满视口）
   const openFullscreen = useCallback((m: Message) => {
     setOverlay({ type: "message", msg: m });
     window.desktopAPI?.expand();
+    if (!window.desktopAPI) {
+      try {
+        const el = document.documentElement;
+        if (!document.fullscreenElement && el.requestFullscreen) {
+          el.requestFullscreen().catch(() => { /* 受限环境降级 */ });
+        }
+      } catch { /* 忽略 */ }
+    }
   }, []);
   const closeOverlay = useCallback(() => {
     setOverlay(null);
     window.desktopAPI?.restore();
+    // 网页端退出浏览器全屏（若当前处于全屏）
+    if (!window.desktopAPI && document.fullscreenElement && document.exitFullscreen) {
+      document.exitFullscreen().catch(() => { /* 忽略 */ });
+    }
   }, []);
 
   // ── 键盘快捷键注册（需在 closeOverlay 定义后，避免 TDZ） ──
