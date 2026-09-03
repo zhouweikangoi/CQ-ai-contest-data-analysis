@@ -80,6 +80,32 @@ async def api_metrics():
     return get_metrics()
 
 
+# ── 网页版静态托管：http://127.0.0.1:8000 直接打开完整网页版 ──
+# exe 运行期间后端即 8000 端口，浏览器访问即可用（托盘菜单"在浏览器打开网页版"）
+# 前端 API 为相对路径 /api/* → 同源直连，无需代理
+from pathlib import Path as _Path
+from fastapi.responses import FileResponse as _FileResponse
+
+_DIST_DIR = _Path(__file__).resolve().parent.parent / "frontend" / "dist"
+
+
+@app.get("/", include_in_schema=False)
+@app.get("/{path:path}", include_in_schema=False)
+async def spa_fallback(path: str = ""):
+    """SPA 兜底：/assets/* 等静态文件直出；其余路径回 index.html"""
+    if not _DIST_DIR.is_dir():
+        return {"detail": "后端 API 运行中（网页版前端未构建：请先 cd frontend && npm run build）"}
+    if path == "api" or path.startswith("api/"):
+        return {"detail": "Not Found"}
+    f = _DIST_DIR / path
+    if path and f.is_file():
+        return _FileResponse(f)
+    index = _DIST_DIR / "index.html"
+    if index.is_file():
+        return _FileResponse(index)
+    return {"detail": "前端产物缺失"}
+
+
 if __name__ == "__main__":
     import os
     import uvicorn

@@ -6,7 +6,7 @@
  * - IPC：窗口移动（拖动球）/ 放大还原（对话内全屏）
  * - 生产模式：加载打包的前端 dist，/api 请求代理到本地后端；后端未启动时自动拉起
  */
-const { app, BrowserWindow, screen, globalShortcut, ipcMain, protocol, net, Tray, Menu, nativeImage } = require("electron");
+const { app, BrowserWindow, screen, globalShortcut, ipcMain, protocol, net, shell, Tray, Menu, nativeImage } = require("electron");
 const { spawn, execSync } = require("child_process");
 const path = require("path");
 const fs = require("fs");
@@ -345,6 +345,14 @@ function createTray() {
     tray.setContextMenu(
       Menu.buildFromTemplate([
         { label: "显示 / 隐藏悬浮球", click: showHideWindow },
+        { type: "separator" },
+        {
+          label: "在浏览器打开网页版",
+          click: () => {
+            // 后端(8000)托管前端产物 → 浏览器打开即完整网页版（与 exe 共用后端数据）
+            shell.openExternal("http://127.0.0.1:8000").catch(() => {});
+          },
+        },
         { type: "separator" },
         {
           label: "退出项目（关闭后端与前端）",
