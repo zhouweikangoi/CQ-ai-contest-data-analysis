@@ -17,6 +17,7 @@ contextBridge.exposeInMainWorld("desktopAPI", {
   restore: () => ipcRenderer.send("window-restore"),
   panelOpen: () => ipcRenderer.send("window-panel-open"),
   panelClose: () => ipcRenderer.send("window-panel-close"),
+  openWeb: () => ipcRenderer.send("open-web"),
   setIgnoreMouseEvents: (ignore) => ipcRenderer.send("set-ignore-mouse", ignore),
   getCursorPos: () => {
     const p = ipcRenderer.sendSync("get-cursor-pos");

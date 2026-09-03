@@ -1,5 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
-import { Bot, Check, ChevronDown, CornerDownRight, FileCode2, FileDown, FileText, History, LogOut, Maximize2, Moon, Printer, Sparkles, Sun, Trash2, Upload, User, UserRound, X } from "lucide-react";
+import { Bot, Check, ChevronDown, CornerDownRight, ExternalLink, FileCode2, FileDown, FileText, History, LogOut, Maximize2, Moon, Printer, Sparkles, Sun, Trash2, Upload, User, UserRound, X } from "lucide-react";
 import type { ChartConfig, Conversation, DomainInfo, Message, User as AuthUser } from "../types";
 import { fetchDomains, smartAskStream } from "../api/chat";
 import { clearAuth, getStoredUser } from "../api/auth";
@@ -55,6 +55,7 @@ interface DesktopAPI {
   panelOpen: () => void;
   panelClose: () => void;
   setIgnoreMouseEvents: (ignore: boolean) => void;
+  openWeb: () => void;
   getCursorPos: () => { x: number; y: number } | null;
 }
 declare global {
@@ -851,6 +852,16 @@ export default function FloatingAssistant({
             <button className="floating-icon-btn" title="历史会话" onClick={() => setOverlay({ type: "sessions" })}>
               <History size={14} />
             </button>
+            {/* 桌面版：在浏览器打开完整网页版（与 exe 共用同一后端/数据） */}
+            {desktop && (
+              <button
+                className="floating-icon-btn"
+                title="在浏览器打开网页版"
+                onClick={() => window.desktopAPI?.openWeb()}
+              >
+                <ExternalLink size={14} />
+              </button>
+            )}
             <button
               className="floating-icon-btn"
               title="切换明暗主题"
