@@ -1161,6 +1161,10 @@ export default function FloatingAssistant({
           domains={domains}
           currentDomain={domain}
           onClose={() => setShowUpload(false)}
+          onDomainsChanged={() => {
+            // 删除自定义域后刷新域列表（桌面模式内部维护）
+            fetchDomains().then(setDomains).catch(() => {});
+          }}
           onSuccess={(d) => {
             setShowUpload(false);
             if (desktop) {

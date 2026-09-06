@@ -1,18 +1,20 @@
 import { useState, useRef } from "react";
-import { FileSpreadsheet, Database, Loader2, Upload as UploadIcon, CheckCircle2, X, FileText } from "lucide-react";
+import { FileSpreadsheet, Database, Loader2, Upload as UploadIcon, CheckCircle2, X, FileText, Trash2 } from "lucide-react";
 import type { DomainInfo, UploadResponse, UploadProgress } from "../types";
-import { uploadFile, importFromDatabase } from "../api/chat";
+import { uploadFile, importFromDatabase, deleteDomain } from "../api/chat";
 
 interface Props {
   domains: DomainInfo[];
   currentDomain: string;
   onClose: () => void;
   onSuccess: (domain: string) => void;
+  /** 域列表变化（删除自定义域后）→ 父组件刷新列表；与 onSuccess 区分（不关面板不切域） */
+  onDomainsChanged?: () => void;
 }
 
 type Tab = "file" | "db";
 
-export default function UploadPanel({ domains, currentDomain, onClose, onSuccess }: Props) {
+export default function UploadPanel({ domains, currentDomain, onClose, onSuccess, onDomainsChanged }: Props) {
   const [tab, setTab] = useState<Tab>("file");
 
   // 文件上传状态
@@ -125,6 +127,48 @@ export default function UploadPanel({ domains, currentDomain, onClose, onSuccess
     setDbPort(t === "mysql" ? "3306" : "5432");
     setDbUser(t === "mysql" ? "root" : "postgres");
   };
+
+  // 删除自定义域（含确认；删除后通知父组件刷新域列表）
+  const [deleting, setDeleting] = useState("");
+  const handleDeleteDomain = async (d: DomainInfo) => {
+    if (!window.confirm(`确定删除自定义域「${d.label}」？将删除其全部 ${d.table_count} 张表，不可恢复。`)) return;
+    setDeleting(d.key);
+    setError("");
+    try {
+      const resp = await deleteDomain(d.key);
+      if (resp.error) {
+        setError(resp.error);
+      } else {
+        onDomainsChanged?.(); // 刷新域列表（不关面板）
+      }
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "删除失败");
+    } finally {
+      setDeleting("");
+    }
+  };
+
+  // 已导入的自定义域管理（可删除清理）
+  const customDomains = domains.filter((d) => d.is_custom);
+  const customManager = customDomains.length > 0 ? (
+    <div className="upload-custom-domains">
+      <div className="upload-custom-title">已导入的自定义域</div>
+      {customDomains.map((d) => (
+        <div key={d.key} className="upload-custom-row">
+          <span className="upload-custom-label">{d.label}</span>
+          <span className="upload-custom-meta">{d.table_count} 张表 / {d.total_rows.toLocaleString()} 行</span>
+          <button
+            className="upload-custom-del"
+            title={`删除域「${d.label}」`}
+            disabled={deleting === d.key}
+            onClick={() => handleDeleteDomain(d)}
+          >
+            {deleting === d.key ? <Loader2 size={13} className="spin" /> : <Trash2 size={13} />}
+          </button>
+        </div>
+      ))}
+    </div>
+  ) : null;
 
   const domainSelector = (
     <div className="upload-domain">
@@ -239,6 +283,9 @@ export default function UploadPanel({ domains, currentDomain, onClose, onSuccess
             <Database size={14} /> 数据库连接
           </button>
         </div>
+
+        {/* 已导入的自定义域管理（跨 tab 展示，可删除清理） */}
+        {customManager}
 
         {/* ── 文件上传 Tab ── */}
         {tab === "file" && (

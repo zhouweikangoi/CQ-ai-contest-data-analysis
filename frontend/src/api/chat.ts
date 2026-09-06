@@ -143,6 +143,18 @@ export async function fetchDomains(): Promise<DomainInfo[]> {
   return resp.json();
 }
 
+/** 删除自定义域（数据库文件 + 注册信息）；内置域后端拒绝 */
+export async function deleteDomain(domainKey: string): Promise<{ ok?: boolean; error?: string }> {
+  const resp = await fetch(`${API_BASE}/domains/${encodeURIComponent(domainKey)}`, {
+    method: "DELETE",
+  });
+  try {
+    return await resp.json();
+  } catch {
+    return { error: `删除失败 (${resp.status})` };
+  }
+}
+
 export interface DbImportRequest {
   db_type: "mysql" | "postgresql";
   host: string;

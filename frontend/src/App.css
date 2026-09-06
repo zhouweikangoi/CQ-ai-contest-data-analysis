@@ -792,6 +792,28 @@ button { font-family: inherit; }
 }
 .custom-domain-input:focus { border-color: var(--brand-500); box-shadow: 0 0 0 3px rgba(99,102,241,0.1); }
 
+/* ── 已导入的自定义域管理（删除入口） ── */
+.upload-custom-domains {
+  margin-top: 12px; padding: 10px 12px;
+  background: var(--bg-2); border: 1px dashed var(--border);
+  border-radius: 10px;
+}
+.upload-custom-title { font-size: 12px; font-weight: 700; color: var(--text-3); margin-bottom: 6px; }
+.upload-custom-row {
+  display: flex; align-items: center; gap: 8px;
+  padding: 4px 2px; font-size: 13px;
+}
+.upload-custom-label { font-weight: 600; color: var(--text-1); }
+.upload-custom-meta { font-size: 11px; color: var(--text-3); margin-right: auto; }
+.upload-custom-del {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 24px; height: 24px; border: none; border-radius: 6px;
+  background: transparent; color: var(--text-3); cursor: pointer;
+  transition: all 0.15s;
+}
+.upload-custom-del:hover { background: var(--danger-bg, #fef2f2); color: var(--danger, #dc2626); }
+.upload-custom-del:disabled { opacity: 0.5; cursor: wait; }
+
 /* ── Upload Status ── */
 .upload-error {
   margin-top: 12px; padding: 8px 12px; background: var(--danger-bg);

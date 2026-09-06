@@ -20,6 +20,7 @@ from core.importer import (
     import_from_postgresql,
     load_custom_domains,
     register_custom_domain,
+    save_custom_domains,
 )
 from core.db import get_connection
 from core.progress import create_tracker, get_tracker
@@ -240,6 +241,32 @@ async def list_domains():
         ))
 
     return domains
+
+
+# ─── DELETE /api/domains/{key} — 删除自定义域 ─────────────────
+@router.delete("/domains/{domain_key}")
+async def delete_domain(domain_key: str):
+    """删除自定义域（数据库文件 + 注册信息）；内置域禁止删除"""
+    if domain_key in Config.DOMAIN_PREFIXES:
+        return {"error": "内置域不允许删除"}
+    custom = load_custom_domains()
+    if domain_key not in custom:
+        return {"error": f"域不存在: {domain_key}"}
+
+    # 删除数据库文件（含 -wal/-shm 附属文件）
+    db_path = Path(Config.get_db_path(domain_key))
+    for suffix in ("", "-wal", "-shm"):
+        p = Path(str(db_path) + suffix)
+        try:
+            if p.exists():
+                p.unlink()
+        except Exception:
+            pass
+
+    # 删除注册信息
+    del custom[domain_key]
+    save_custom_domains(custom)
+    return {"ok": True, "domain": domain_key}
 
 
 # ─── GET /api/domains/{domain}/schema ─────────────────────────

@@ -873,6 +873,7 @@ function App() {
           domains={domains}
           currentDomain={domain}
           onClose={() => setShowUpload(false)}
+          onDomainsChanged={refreshDomains}
           onSuccess={handleUploadSuccess}
         />
       )}
