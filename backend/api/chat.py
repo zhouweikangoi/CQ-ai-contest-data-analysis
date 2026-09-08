@@ -109,7 +109,7 @@ async def chat(req: ChatRequest):
     # Step 3: 执行查询
     try:
         query_result = execute_query(sql, domain=req.domain)
-        chart = infer_chart_type(query_result["columns"], query_result["rows"])
+        chart = infer_chart_type(query_result["columns"], query_result["rows"], sql)
 
         # 记录对话轮次（供追问使用）
         if req.session_id:

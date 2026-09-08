@@ -450,12 +450,8 @@ async def _cache_store(question: str, sql: str, domain: str):
     entries.append({"question": question, "sql": sql})
     if len(entries) > _SQL_CACHE_MAX:
         entries.pop(0)  # 淘汰最旧
-    # 持久化到 RAG 索引（embedding 失败/不可用则静默跳过）
-    try:
-        from core import rag
-        await rag.add_sql_example(question, sql, domain)
-    except Exception:
-        pass
+    # 注：不再在此写 ChromaDB——"生成成功"≠"语义正确"，持久 few-shot 积累
+    # 移到 ask 层"执行成功且非 0 行"之后（见 api/ask.py），防止错误 SQL 污染
 
 
 async def _build_user_prompt(question: str, domain: str, history: list[dict] | None = None) -> str:

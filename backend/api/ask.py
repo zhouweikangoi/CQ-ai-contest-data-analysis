@@ -139,6 +139,16 @@ def _save_turn(user: dict, conversation_id: int | None, domain: str, question: s
     return conversation_id
 
 
+def is_empty_result(rows: list) -> bool:
+    """0 行检测：无行，或单行聚合结果为 0/None（如 COUNT 返回 [0]）"""
+    if not rows:
+        return True
+    if len(rows) == 1 and len(rows[0]) == 1:
+        v = rows[0][0]
+        return v is None or str(v) in ("0", "0.0", "0.00")
+    return False
+
+
 # ── 查询执行 + 自适应修复 ──
 async def execute_query_with_retry(
     question: str, sql: str, domain: str,
@@ -159,15 +169,6 @@ async def execute_query_with_retry(
         qr = execute_query(s, domain=domain)
         return qr["columns"], qr["rows"]
 
-    # 0 行检测：无行，或单行聚合结果为 0/None（如 COUNT 返回 [0]）
-    def _is_empty(rows: list) -> bool:
-        if not rows:
-            return True
-        if len(rows) == 1 and len(rows[0]) == 1:
-            v = rows[0][0]
-            return v is None or str(v) in ("0", "0.0", "0.00")
-        return False
-
     notice = ""
     try:
         columns, rows = _exec(sql)
@@ -178,7 +179,7 @@ async def execute_query_with_retry(
     # date('now') 相对时间 → 历史快照无当前数据，去掉时间条件；
     # 其余 → 条件取值可能不在字段值域（如"高风险"非实际值"进取"），
     # 错误信息引用表结构中的"字段值域"让 LLM 用真实取值重试
-    if _is_empty(rows) and " WHERE " in f" {sql.upper()} ":
+    if is_empty_result(rows) and " WHERE " in f" {sql.upper()} ":
         if "date('now'" in sql.lower():
             fix_msg = (
                 "查询返回 0 行：SQL 使用了 date('now') 相对时间过滤（如最近30天/本月/今年），"
@@ -194,16 +195,16 @@ async def execute_query_with_retry(
             fixed = await fix_sql(question, sql, fix_msg, domain=domain, conv_history=conv_history)
             if fixed.get("sql"):
                 columns2, rows2 = _exec(fixed["sql"])
-                if not _is_empty(rows2):
+                if not is_empty_result(rows2):
                     sql, columns, rows = fixed["sql"], columns2, rows2
         except Exception:
             pass  # 修复失败保留原结果（走 notice）
 
-    if _is_empty(rows) and " WHERE " in f" {sql.upper()} ":
+    if is_empty_result(rows) and " WHERE " in f" {sql.upper()} ":
         notice = ("没有找到匹配的数据：筛选条件可能过严或使用了不存在的取值，"
                   "可尝试放宽条件或换一种说法。")
 
-    chart = infer_chart_type(columns, rows) if rows else None
+    chart = infer_chart_type(columns, rows, sql) if rows else None
     return {"columns": columns, "rows": rows, "chart": chart, "notice": notice, "sql": sql}
 
 
@@ -355,6 +356,15 @@ async def ask(req: AskRequest):
                     if o not in options:
                         options.append(o)
                 options = options[:6]
+
+        # RAG 持久 few-shot 积累（质量门禁：仅"执行成功且非 0 行且非
+        # date('now') 时间过滤"的 SQL 入库，防止错误答案污染索引）
+        if rows and "date('now'" not in sql.lower() and not conv_history:
+            try:
+                from core import rag
+                await rag.add_sql_example(req.question, sql, req.domain)
+            except Exception:
+                pass
 
         # 记录对话轮次（游客内存 / 登录用户落库）
         if user:
@@ -594,6 +604,15 @@ async def ask_stream(req: AskRequest):
                         if o not in options:
                             options.append(o)
                     options = options[:6]
+
+            # RAG 持久 few-shot 积累（质量门禁：仅执行成功且非 0 行、
+            # 非 date('now')、非多轮追问的 SQL 入库）
+            if rows and "date('now'" not in sql.lower() and not conv_history:
+                try:
+                    from core import rag
+                    await rag.add_sql_example(req.question, sql, req.domain)
+                except Exception:
+                    pass
 
             # 持久化
             conv_id = None
