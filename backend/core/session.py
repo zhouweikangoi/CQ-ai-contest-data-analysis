@@ -1,31 +1,42 @@
 """
-会话管理：多轮对话历史存储（内存实现，带 TTL）
+会话管理：游客多轮对话历史存储（SQLite 持久化，带 TTL）
+持久化后重启/uvicorn 重载不再丢失多轮上下文（游客 sessionId 由前端 localStorage 保持）。
 """
+import sqlite3
 import time
 import uuid
-from typing import Optional
+from datetime import datetime
+from pathlib import Path
 
-# 会话存储 {session_id: {"history": [{"role", "content"}], "last_access": float}}
-_sessions: dict[str, dict] = {}
+from config import Config
 
 # 会话 TTL（秒）：超过 1 小时未活跃自动清理
 SESSION_TTL = 3600
 # 最多保留的对话轮数（防止上下文过长）
 MAX_TURNS = 3
 
+_DB_PATH = Path(Config.CUSTOM_DOMAINS_FILE).parent / "sessions.db"
+
+
+def _conn() -> sqlite3.Connection:
+    _DB_PATH.parent.mkdir(parents=True, exist_ok=True)
+    conn = sqlite3.connect(str(_DB_PATH))
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS session_turns (
+            session_id TEXT NOT NULL,
+            seq INTEGER NOT NULL,
+            role TEXT NOT NULL,
+            content TEXT NOT NULL,
+            ts REAL NOT NULL
+        )""")
+    conn.execute("CREATE INDEX IF NOT EXISTS idx_sess ON session_turns(session_id, seq)")
+    conn.commit()
+    return conn
+
 
 def new_session_id() -> str:
     """创建新会话 ID"""
     return uuid.uuid4().hex[:16]
-
-
-def get_history(session_id: str) -> list[dict]:
-    """获取会话历史（LLM 消息格式，最多 MAX_TURNS 轮）"""
-    _cleanup()
-    session = _sessions.get(session_id)
-    if not session:
-        return []
-    return session["history"][-MAX_TURNS * 2:]  # 每轮 2 条（user + assistant）
 
 
 def _format_assistant(sql: str, meta: dict | None) -> str:
@@ -44,30 +55,72 @@ def _format_assistant(sql: str, meta: dict | None) -> str:
 
 def add_turn(session_id: str, question: str, sql: str,
              meta: dict | None = None) -> None:
-    """记录一轮对话（问题 + 生成的 SQL + 结果元信息），供多轮追问理解上下文"""
+    """记录一轮对话（问题 + SQL + 结果元信息），持久化并截断到最近 MAX_TURNS 轮"""
     now = time.time()
-    session = _sessions.setdefault(session_id, {"history": [], "last_access": now})
-    session["history"].append({"role": "user", "content": question})
-    content = _format_assistant(sql, meta)
-    if content:
-        session["history"].append({
-            "role": "assistant",
-            "content": content,
-        })
-    # 截断过长历史
-    if len(session["history"]) > MAX_TURNS * 2:
-        session["history"] = session["history"][-MAX_TURNS * 2:]
-    session["last_access"] = now
+    conn = _conn()
+    try:
+        row = conn.execute(
+            "SELECT COALESCE(MAX(seq), 0) FROM session_turns WHERE session_id = ?",
+            (session_id,)).fetchone()
+        seq = row[0] + 1
+        conn.execute(
+            "INSERT INTO session_turns (session_id, seq, role, content, ts) VALUES (?,?,?,?,?)",
+            (session_id, seq, "user", question, now))
+        content = _format_assistant(sql, meta)
+        if content:
+            conn.execute(
+                "INSERT INTO session_turns (session_id, seq, role, content, ts) VALUES (?,?,?,?,?)",
+                (session_id, seq + 1, "assistant", content, now))
+            seq += 1
+        # 截断：仅保留最近 MAX_TURNS*2 条（seq > max_seq - 保留数）
+        keep = MAX_TURNS * 2
+        conn.execute(
+            "DELETE FROM session_turns WHERE session_id = ? AND seq < "
+            "(SELECT COALESCE(MAX(seq), 0) - ? + 1 FROM session_turns WHERE session_id = ?)",
+            (session_id, keep, session_id))
+        conn.commit()
+    finally:
+        conn.close()
+
+
+def get_history(session_id: str) -> list[dict]:
+    """获取会话历史（LLM 消息格式，最多最近 MAX_TURNS 轮）；过期则视为无历史"""
+    _cleanup()
+    conn = _conn()
+    try:
+        rows = conn.execute(
+            "SELECT role, content, ts FROM session_turns WHERE session_id = ? "
+            "ORDER BY seq DESC LIMIT ?",
+            (session_id, MAX_TURNS * 2)).fetchall()
+    finally:
+        conn.close()
+    rows = list(reversed(rows))
+    if rows and time.time() - rows[-1][2] > SESSION_TTL:
+        return []
+    return [{"role": r, "content": c} for r, c, _ in rows]
 
 
 def clear_session(session_id: str) -> None:
     """清空会话"""
-    _sessions.pop(session_id, None)
+    conn = _conn()
+    try:
+        conn.execute("DELETE FROM session_turns WHERE session_id = ?", (session_id,))
+        conn.commit()
+    finally:
+        conn.close()
 
 
 def _cleanup() -> None:
-    """清理过期会话"""
+    """清理过期会话（整会话最后活动超 TTL 即删除）"""
     now = time.time()
-    expired = [sid for sid, s in _sessions.items() if now - s["last_access"] > SESSION_TTL]
-    for sid in expired:
-        _sessions.pop(sid, None)
+    conn = _conn()
+    try:
+        conn.execute(
+            "DELETE FROM session_turns WHERE session_id IN ("
+            "SELECT session_id FROM session_turns GROUP BY session_id "
+            "HAVING MAX(ts) < ?)", (now - SESSION_TTL,))
+        conn.commit()
+    except Exception:
+        pass
+    finally:
+        conn.close()

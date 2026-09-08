@@ -152,3 +152,18 @@ def test_session_history_has_result_meta():
     assert len(h) == 2
     assert "SQL:" in h[1]["content"]
     assert "5 行" in h[1]["content"] and "risk_level" in h[1]["content"]
+
+
+# ── 5. 游客会话持久化（SQLite 落库，重启不丢） ──
+
+def test_session_persistence_truncation():
+    from core import session
+    sid = session.new_session_id()
+    for i in range(5):
+        session.add_turn(sid, f"q{i}", f"SELECT {i}", {"row_count": i, "columns": ["a"], "intent": "chat"})
+    h = session.get_history(sid)
+    assert len(h) == session.MAX_TURNS * 2
+    assert h[0]["content"] == "q2"  # 保留最近 3 轮
+    assert "结果:" in h[-1]["content"]  # 结构化 meta
+    session.clear_session(sid)
+    assert session.get_history(sid) == []
