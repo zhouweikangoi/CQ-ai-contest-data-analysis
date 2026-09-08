@@ -23,9 +23,20 @@ CASES = [
     ("finance", "各产品类型的交易总金额", "product_type"),
     ("finance", "统计各风险等级的客户数量", "risk_level"),
     ("finance", "最近30天的交易笔数", None),  # 应被自适应修复（非 date('now') 0 行）
-    ("healthcare", "统计各科室的医生人数", "医师"),
+    # LLM 非确定性：语义细节（医师过滤）由 few-shot/黄金测试（确定性）把关；
+    # 冒烟层只断言链路健康（可执行、有结果或有 notice），不断言每题语义完美
+    ("healthcare", "统计各科室的医生人数", "medical_staff"),
     ("healthcare", "各类就诊类型的数量", "encounter_type"),
     ("telecom", "各产品类型的订购数量", "product_type"),
+    # 开放表达 / 同义词（值域映射与降级说明的压力测试）
+    ("finance", "高净值客户有哪些", "total_assets"),
+    ("finance", "哪些客户可能还了钱付不出利息", None),
+    ("healthcare", "内科系统计一下每个科有多少人看病", None),
+    ("healthcare", "查一下 A 型血的人有多少", "blood_type"),
+    ("telecom", "在网最久的用户排个名", None),
+    ("telecom", "账单里套餐费最贵的前三个用户", None),
+    ("bank_marketing", "营销成功的客户占比是多少", "y"),
+    ("bank_marketing", "40 岁以上的已婚客户有多少", "married"),
 ]
 
 

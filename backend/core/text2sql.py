@@ -183,10 +183,11 @@ def select_relevant_tables(question: str, schemas: list[dict], top_k: int = TABL
 _values_cache: dict[str, dict] = {}
 
 # 可能是枚举/状态/类型的列名特征（英文列名或中文注释含这些词才查值域）
-_ENUM_COL_HINTS = (
-    "type", "level", "status", "gender", "category", "state", "grade", "title",
-    "类型", "等级", "状态", "类别", "性别", "职业", "婚姻", "教育", "部门", "科室",
-    "职位", "职级",
+_EXCLUDE_COL_KW = (
+    "date", "time", "amount", "price", "fee", "count", "id", "code",
+    "num", "quantity", "value", "rate", "ratio", "score", "balance",
+    "total", "sum", "avg", "profit", "revenue", "assets",
+    "desc", "comment", "text", "url", "json", "email", "phone", "addr",
 )
 
 
@@ -199,40 +200,42 @@ def clear_column_values_cache(domain: str | None = None) -> None:
 
 
 def _load_column_values(domain: str) -> dict:
-    """惰性加载某域的低基数列值域（只查一次，缓存）"""
+    """
+    惰性加载某域低基数列值域（只查一次，缓存）。
+
+    候选：非明显 id/时间/金额/数量/长文本的所有列（不再限枚举特征词，自定义
+    域如 education/contact 等也能注入）；DISTINCT 探测有早停，仅 ≤15 个取值
+    且非纯数值的低基数列注入 prompt。
+    """
     cached = _values_cache.get(domain)
     if cached is not None:
         return cached
 
-    import sqlite3
     from core.db import get_connection
     result: dict = {}
     try:
         schemas = get_table_schemas(domain)
         conn = get_connection(domain, readonly=True)
         try:
-            cn_meta = _load_schema_cn().get(domain, {})
             for s in schemas:
                 t = s["table_name"]
-                meta = cn_meta.get(t, {})
                 table_vals = {}
                 for c in s["columns"]:
                     col = c["name"]
-                    col_cn = meta.get("columns", {}).get(col, {}).get("cn", "")
                     low = col.lower()
-                    # 候选：列名/中文注释含枚举特征词，且不是明显数值/日期列
-                    if not any(h in low or h in col_cn for h in _ENUM_COL_HINTS):
-                        continue
-                    if any(k in low for k in ("date", "time", "amount", "price", "fee", "count", "id", "code", "num", "quantity")):
+                    if any(k in low for k in _EXCLUDE_COL_KW):
                         continue
                     try:
                         rows = conn.execute(
-                            f'SELECT DISTINCT "{col}" FROM "{t}" WHERE "{col}" IS NOT NULL AND "{col}" != \'\' LIMIT 21'
+                            f'SELECT DISTINCT "{col}" FROM "{t}" WHERE "{col}" IS NOT NULL '
+                            f"AND CAST(\"{col}\" AS TEXT) != '' LIMIT 21"
                         ).fetchall()
                     except Exception:
                         continue
                     vals = [str(r[0]) for r in rows if r[0] is not None]
-                    if 0 < len(vals) <= 15:  # 低基数才注入
+                    numeric_like = bool(vals) and all(
+                        re.match(r"^-?\d+(\.\d+)?$", v) for v in vals)
+                    if vals and len(vals) <= 15 and not numeric_like:
                         table_vals[col] = vals
                 if table_vals:
                     result[t] = table_vals
@@ -457,6 +460,12 @@ async def _cache_store(question: str, sql: str, domain: str):
 async def _build_user_prompt(question: str, domain: str, history: list[dict] | None = None) -> str:
     """构建 LLM 用户提示：表结构 + few-shot + RAG 动态示例 + 多轮历史 + 当前问题"""
     table_context = build_table_context(domain, question)
+    # few-shot：DB 配置优先（可按域启停），回退内置常量；再叠加 RAG 动态示例
+    try:
+        from core.fewshot import render_examples
+        fewshot_text = render_examples(domain) or FEW_SHOT_EXAMPLES
+    except Exception:
+        fewshot_text = FEW_SHOT_EXAMPLES
     rag_fewshot = await _build_rag_fewshot(question, domain)
     history_text = ""
     if history:
@@ -467,7 +476,7 @@ async def _build_user_prompt(question: str, domain: str, history: list[dict] | N
         history_text = "# 历史对话\n" + "\n".join(parts) + "\n\n"
     return f"""{table_context}
 
-{FEW_SHOT_EXAMPLES}
+{fewshot_text}
 {rag_fewshot}
 {history_text}# 当前问题
 {question}

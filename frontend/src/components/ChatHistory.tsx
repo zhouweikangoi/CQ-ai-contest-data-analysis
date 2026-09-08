@@ -41,7 +41,17 @@ export default function ChatHistory({ messages, onOptionClick }: Props) {
                 </span>
               )}
             </div>
-            <div className="message-text">{msg.question}</div>
+            {msg.error ? (
+              <div className="message-text message-error">⚠️ {msg.error}</div>
+            ) : msg.question ? (
+              <div className="message-text">{msg.question}</div>
+            ) : null}
+            {msg.streaming && msg.thinking && !msg.error && (
+              <div className="message-text thinking-text">{msg.thinking}</div>
+            )}
+            {msg.notice && !msg.error && (
+              <div className="qa-note">💡 {msg.notice}</div>
+            )}
             {msg.streaming && msg.sqlTokens && msg.sqlTokens.length > 0 && (
               <div className="streaming-sql">
                 <code className="streaming-sql-code">{msg.sqlTokens.join("")}</code>

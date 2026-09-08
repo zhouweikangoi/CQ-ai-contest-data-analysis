@@ -28,15 +28,31 @@ def get_history(session_id: str) -> list[dict]:
     return session["history"][-MAX_TURNS * 2:]  # 每轮 2 条（user + assistant）
 
 
-def add_turn(session_id: str, question: str, sql: str) -> None:
-    """记录一轮对话（问题 + 生成的 SQL）"""
+def _format_assistant(sql: str, meta: dict | None) -> str:
+    """assistant 历史条目：SQL + 结果概要（列名/行数/意图，供追问指代理解）"""
+    parts = [f"SQL: {sql}"] if sql else []
+    if meta:
+        cols = meta.get("columns") or []
+        rows = meta.get("row_count")
+        intent = meta.get("intent")
+        if rows is not None:
+            parts.append(f"结果: {rows} 行" + (f"（列: {', '.join(cols[:8])}）" if cols else ""))
+        if intent:
+            parts.append(f"意图: {intent}")
+    return "\n".join(parts) if parts else "SQL:"
+
+
+def add_turn(session_id: str, question: str, sql: str,
+             meta: dict | None = None) -> None:
+    """记录一轮对话（问题 + 生成的 SQL + 结果元信息），供多轮追问理解上下文"""
     now = time.time()
     session = _sessions.setdefault(session_id, {"history": [], "last_access": now})
     session["history"].append({"role": "user", "content": question})
-    if sql:
+    content = _format_assistant(sql, meta)
+    if content:
         session["history"].append({
             "role": "assistant",
-            "content": f"SQL: {sql}",
+            "content": content,
         })
     # 截断过长历史
     if len(session["history"]) > MAX_TURNS * 2:

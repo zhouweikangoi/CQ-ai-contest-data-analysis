@@ -82,6 +82,40 @@ GOLDEN_SQL = [
      "ON s.product_id = p.product_id GROUP BY p.product_type"),
     ("finance", "客户总数",
      "SELECT COUNT(*) AS cnt FROM clients"),
+    ("finance", "机构客户占比",
+     "SELECT CAST(SUM(CASE WHEN client_type = '机构' THEN 1 ELSE 0 END) AS REAL) / COUNT(*) AS ratio FROM clients"),
+    ("finance", "各币种产品数",
+     "SELECT currency, COUNT(*) AS cnt FROM products GROUP BY currency"),
+    ("finance", "信用评级分布",
+     "SELECT credit_rating, COUNT(*) AS cnt FROM counterparties GROUP BY credit_rating"),
+    ("healthcare", "按血型统计患者数",
+     "SELECT blood_type, COUNT(*) AS cnt FROM patient_master_index GROUP BY blood_type"),
+    ("healthcare", "各医嘱类型执行量",
+     "SELECT order_type, COUNT(*) AS cnt FROM medical_orders GROUP BY order_type"),
+    ("healthcare", "设备总使用时长（分钟）",
+     "SELECT equipment_id, SUM(duration_minutes) AS total_min FROM medical_equipment_usage GROUP BY equipment_id"),
+    ("healthcare", "各费用项目类型总额",
+     "SELECT item_type, SUM(net_amount) AS total FROM billing_transactions GROUP BY item_type"),
+    ("healthcare", "男女患者数量",
+     "SELECT gender, COUNT(*) AS cnt FROM patient_master_index GROUP BY gender"),
+    ("telecom", "用户类型分布",
+     "SELECT customer_type, COUNT(*) AS cnt FROM customers GROUP BY customer_type"),
+    ("telecom", "5G 套餐订购数",
+     "SELECT COUNT(*) AS cnt FROM subscriptions s JOIN products p ON s.product_id = p.product_id WHERE p.product_name LIKE '%5G%'"),
+    ("telecom", "各账期账单总额",
+     "SELECT billing_month, SUM(base_plan_fee) AS total FROM monthly_bills GROUP BY billing_month"),
+    ("telecom", "服务渠道分布",
+     "SELECT service_channel, COUNT(*) AS cnt FROM service_records GROUP BY service_channel"),
+    ("telecom", "通信类型详单量",
+     "SELECT call_type, COUNT(*) AS cnt FROM cdr_detail GROUP BY call_type"),
+    ("bank_marketing", "各职业客户数",
+     "SELECT job, COUNT(*) AS cnt FROM bank_marketing GROUP BY job"),
+    ("bank_marketing", "营销成功率（y=yes 占比）",
+     "SELECT CAST(SUM(CASE WHEN y = 'yes' THEN 1 ELSE 0 END) AS REAL) / COUNT(*) AS rate FROM bank_marketing"),
+    ("bank_marketing", "各婚姻状况平均年龄",
+     "SELECT marital, AVG(age) AS avg_age FROM bank_marketing GROUP BY marital"),
+    ("bank_marketing", "各联系方式营销量",
+     "SELECT contact, COUNT(*) AS cnt FROM bank_marketing GROUP BY contact"),
 ]
 
 
@@ -103,3 +137,18 @@ def test_golden_sql_doctor_count_positive():
     all_staff = execute_query("SELECT COUNT(*) FROM medical_staff", domain="healthcare")["rows"][0][0]
     assert doctors > 0
     assert doctors < all_staff
+
+
+# ── 4. 多轮结构化历史（结果元信息注入，供指代理解） ──
+
+def test_session_history_has_result_meta():
+    """add_turn 带 meta 时，历史 assistant 含结果行数/列名（不只 SQL）"""
+    from core.session import add_turn, get_history, new_session_id
+    sid = new_session_id()
+    add_turn(sid, "统计各风险等级的客户数量",
+             "SELECT risk_level, COUNT(*) AS cnt FROM clients GROUP BY risk_level",
+             {"row_count": 5, "columns": ["risk_level", "cnt"], "intent": "chat"})
+    h = get_history(sid)
+    assert len(h) == 2
+    assert "SQL:" in h[1]["content"]
+    assert "5 行" in h[1]["content"] and "risk_level" in h[1]["content"]

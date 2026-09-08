@@ -33,6 +33,11 @@ async def _startup():
         rag.warmup()
     except Exception:
         pass
+    try:
+        from core import fewshot
+        fewshot.seed_from_builtin()  # 表空时入库内置示例（幂等）
+    except Exception:
+        pass
 
 
 class MetricsMiddleware(BaseHTTPMiddleware):

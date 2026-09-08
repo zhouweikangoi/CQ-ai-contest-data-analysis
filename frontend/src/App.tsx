@@ -230,7 +230,8 @@ function App() {
     const streamingMsg: Message = {
       id: assistantId,
       role: "assistant",
-      question: "正在分析您的问题…",
+      question: "",
+      thinking: "正在分析您的问题…",
       streaming: true,
       sqlTokens: [],
       timestamp: Date.now(),
@@ -266,7 +267,7 @@ function App() {
         domain,
         {
           onIntent: (intent) => {
-            updateAssistant({ question: INTENT_PENDING_LABEL[intent] || "正在生成 SQL…", intent });
+            updateAssistant({ thinking: INTENT_PENDING_LABEL[intent] || "正在生成 SQL…", intent });
           },
           onSqlToken: (token) => {
             sqlBuf.push(token);
@@ -274,7 +275,7 @@ function App() {
           },
           onSqlDone: (sql) => {
             flushSql();
-            updateAssistant({ question: "SQL 生成完成，正在执行查询…", sql });
+            updateAssistant({ thinking: "正在执行查询…", sql });
           },
           onResult: (data) => {
             const intent = data.intent as string;
@@ -282,7 +283,7 @@ function App() {
   
             if (data.error) {
               updateAssistant({
-                question: `❌ ${data.error}`,
+                question: "",
                 streaming: false,
                 sqlTokens: [],
                 error: data.error as string,
@@ -293,8 +294,11 @@ function App() {
             const finalMsg: Partial<Message> = {
               streaming: false,
               sqlTokens: [],
-              // faq/table_qa：直接展示文字回答（不再覆盖成"✅ 完成"状态文案）
-              question: (data.answer as string) || `✅ ${intentLabel}完成`,
+              // 完成后收起状态文案：有回答显示正文；纯分析结果收起（摘要/表格承载）；
+              // 无回答无摘要时轻量标题兜底
+              question: (data.answer as string)
+                || ((data.summary as string) ? "" : `📊 ${intentLabel}结果`),
+              notice: (data.notice as string) || undefined,
               sql: (data.sql as string) || undefined,
               columns: (data.columns as string[]) || undefined,
               rows: (data.rows as (string | number)[][]) || undefined,
@@ -323,6 +327,7 @@ function App() {
               options: (data.options as string[]) || [],
               row_count: (data.row_count as number) || 0,
               conversation_id: (data.conversation_id as number) || null,
+              notice: (data.notice as string) || "",
               error: null,
             };
             setAskResult(askResp);
@@ -341,7 +346,7 @@ function App() {
           },
           onError: (message) => {
             updateAssistant({
-              question: `❌ ${message}`,
+              question: "",
               streaming: false,
               sqlTokens: [],
               error: message,
@@ -359,7 +364,7 @@ function App() {
     } catch (err: unknown) {
       const errorMsg = err instanceof Error ? err.message : "请求失败";
       updateAssistant({
-        question: `❌ ${errorMsg}`,
+        question: "",
         streaming: false,
         sqlTokens: [],
         error: errorMsg,

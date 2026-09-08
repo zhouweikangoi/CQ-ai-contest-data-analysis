@@ -186,11 +186,24 @@ async def execute_query_with_retry(
                 "但该数据域是静态历史快照，事件时间字段中没有当前系统时间的数据，"
                 "因此查不到任何记录。请移除 date('now') 相关时间条件，按全量数据统计。")
         else:
-            fix_msg = (
-                "查询返回 0 行：WHERE 条件中的取值可能不存在于数据中。"
-                "表结构中的'字段值域'列出了各列的真实取值，请核对条件取值并改用值域中存在的值"
-                "（例如风险等级请用'进取/成长'等实际等级名，而不是'高风险'这类口语表达）；"
-                "若问题本身与数据不匹配，改用最接近的可查维度。")
+            # 枚举值域预检：命中不存在的取值 → 反馈该列真实取值清单（精准修复），
+            # 否则回退通用值域提示
+            enum_ok, enum_hint = True, ""
+            try:
+                from core.sql_columns import check_enum_values
+                enum_ok, enum_hint = check_enum_values(sql, domain)
+            except Exception:
+                pass
+            if not enum_ok:
+                fix_msg = (
+                    f"查询返回 0 行。{enum_hint}。请使用上述实际存在的取值重写 WHERE 条件；"
+                    "若用户问题为口语表达（如'高风险'），映射到语义最接近的真实取值。")
+            else:
+                fix_msg = (
+                    "查询返回 0 行：WHERE 条件中的取值可能不存在于数据中。"
+                    "表结构中的'字段值域'列出了各列的真实取值，请核对条件取值并改用值域中存在的值"
+                    "（例如风险等级请用'进取/成长'等实际等级名，而不是'高风险'这类口语表达）；"
+                    "若问题本身与数据不匹配，改用最接近的可查维度。")
         try:
             fixed = await fix_sql(question, sql, fix_msg, domain=domain, conv_history=conv_history)
             if fixed.get("sql"):

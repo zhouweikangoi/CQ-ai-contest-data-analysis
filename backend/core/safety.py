@@ -108,6 +108,28 @@ def validate_sql(sql: str, domain: str = "") -> Tuple[bool, str]:
     # S3
     ok, err = s3_dry_run(sql, domain)
     if not ok:
+        # no such column → 追加近似列建议，让 fix_sql 拿到可执行提示
+        # （一次修复命中率远高于让 LLM 盲改列名）
+        m = re.search(r"no such column:?\s*([\w.]+)", err, re.IGNORECASE)
+        if m:
+            hint = _column_hint(domain, m.group(1))
+            if hint:
+                err = f"{err}（{hint}）"
         return False, f"[S3] {err}"
 
     return True, ""
+
+
+def _column_hint(domain: str, bad_col: str) -> str:
+    """对报错列名给'近似候选列'提示（best-effort，任何异常返回空串不阻断）"""
+    try:
+        import difflib
+        from core.sql_columns import _domain_columns
+        bare = bad_col.split(".")[-1].lower()
+        for table, cols in _domain_columns(domain).items():
+            cand = difflib.get_close_matches(bare, list(cols), n=2, cutoff=0.5)
+            if cand:
+                return f"是否想用 {'/'.join(cand)}（表 {table}）"
+    except Exception:
+        pass
+    return ""

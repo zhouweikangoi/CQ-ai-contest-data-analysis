@@ -1,5 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
-import { Bot, Check, ChevronDown, CornerDownRight, ExternalLink, FileCode2, FileDown, FileText, History, LogOut, Maximize2, Moon, Printer, Sparkles, Sun, Trash2, Upload, User, UserRound, X } from "lucide-react";
+import { AlertCircle, Bot, Check, ChevronDown, CornerDownRight, ExternalLink, FileCode2, FileDown, FileText, History, LogOut, Maximize2, Moon, Printer, Sparkles, Sun, Trash2, Upload, User, UserRound, X } from "lucide-react";
 import type { ChartConfig, Conversation, DomainInfo, Message, User as AuthUser } from "../types";
 import { fetchDomains, smartAskStream } from "../api/chat";
 import { clearAuth, getStoredUser } from "../api/auth";
@@ -557,7 +557,7 @@ export default function FloatingAssistant({
 
     const assistantId = `fa-${++faMsgId}`;
     const streamingMsg: Message = {
-      id: assistantId, role: "assistant", question: "正在分析…",
+      id: assistantId, role: "assistant", question: "", thinking: "正在分析…",
       streaming: true, sqlTokens: [], timestamp: Date.now(),
     };
     setMessages((prev) => [...prev, streamingMsg]);
@@ -568,7 +568,7 @@ export default function FloatingAssistant({
     // 长时间无响应兜底：45s 后缓冲文案提示（后端 SQL 生成/摘要可能较慢），
     // 完成/出错时清除
     const slowTimer = window.setTimeout(() => {
-      update({ question: "分析时间较长，正在尽力处理…" });
+      update({ thinking: "分析时间较长，正在尽力处理…" });
     }, 45000);
 
     // 流式 SQL token 批量刷新：rAF 合并累积的 token 一次性写入，避免每 token 一次重渲染
@@ -597,7 +597,7 @@ export default function FloatingAssistant({
         {
           onIntent: (intent) =>
             update({
-              question: INTENT_PENDING_LABEL[intent] || "正在生成 SQL…",
+              thinking: INTENT_PENDING_LABEL[intent] || "正在生成 SQL…",
               intent,
             }),
           onSqlToken: (token) => {
@@ -607,14 +607,14 @@ export default function FloatingAssistant({
           onSqlDone: (sql) => {
             flushSql();
             // 阶段缓冲（保留分阶段进度感，去掉"SQL 生成完成"的突兀收尾）
-            update({ question: "正在执行查询…", sql });
+            update({ thinking: "正在执行查询…", sql });
           },
           onResult: (data) => {
             window.clearTimeout(slowTimer);
             const intent = (data.intent as string) || "chat";
             if (data.error) {
               update({
-                question: `❌ ${data.error}`, streaming: false, sqlTokens: [], error: data.error as string,
+                question: "", streaming: false, sqlTokens: [], error: data.error as string,
               });
               return;
             }
@@ -652,7 +652,7 @@ export default function FloatingAssistant({
           },
           onError: (message) => {
             window.clearTimeout(slowTimer);
-            update({ question: `❌ ${message}`, streaming: false, sqlTokens: [], error: message });
+            update({ question: "", streaming: false, sqlTokens: [], error: message });
           },
           onDone: () => {},
         },
@@ -663,8 +663,8 @@ export default function FloatingAssistant({
     } catch (e) {
       window.clearTimeout(slowTimer);
       update({
-        question: `❌ ${e instanceof Error ? e.message : "请求失败"}`,
-        streaming: false, sqlTokens: [], error: "请求失败",
+        question: "",
+        streaming: false, sqlTokens: [], error: e instanceof Error ? e.message : "请求失败",
       });
     } finally {
       setLoading(false);
@@ -985,7 +985,14 @@ export default function FloatingAssistant({
                   </div>
                   <div className="message-body">
                     {/* 正文：缓冲阶段显示状态文案；完成后无回答时收起（question 为空不渲染） */}
-                    {m.question && <div className="message-text">{m.question}</div>}
+                    {m.error ? (
+                      <div className="message-text message-error"><AlertCircle size={13} style={{ verticalAlign: "-2px" }} /> {m.error}</div>
+                    ) : m.question ? (
+                      <div className="message-text">{m.question}</div>
+                    ) : null}
+                    {m.streaming && m.thinking && !m.error && (
+                      <div className="message-text thinking-text">{m.thinking}<span className="typing-cursor">▊</span></div>
+                    )}
                     {m.streaming && m.sqlTokens && m.sqlTokens.length > 0 && (
                       <div className="streaming-sql">
                         <code className="streaming-sql-code">{m.sqlTokens.join("")}</code>
