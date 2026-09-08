@@ -175,6 +175,9 @@ async def upload_file(
 
     # 记录 表名 → 原始文件名（UI 展示"上传的文件名"用）
     record_table_files(domain, [t.name for t in tables], filename)
+    # 新数据入库 → 清值域缓存（SQL 生成 prompt 用）
+    from core.text2sql import clear_column_values_cache
+    clear_column_values_cache(domain)
 
     if tracker:
         tracker.set_done({"tables": [t.model_dump() for t in tables], "domain": domain})
@@ -306,6 +309,8 @@ async def delete_domain(domain_key: str):
     if domain_key in files:
         del files[domain_key]
         _save_table_files(files)
+    from core.text2sql import clear_column_values_cache
+    clear_column_values_cache(domain_key)
     return {"ok": True, "domain": domain_key}
 
 

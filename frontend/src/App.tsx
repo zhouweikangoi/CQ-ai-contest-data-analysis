@@ -9,6 +9,7 @@ import { downloadMarkdown, downloadHtml, downloadDocx } from "./lib/exportMarkdo
 import { toast } from "./lib/toast";
 import { EXAMPLES, domainLabel } from "./lib/examples";
 import { clearDomainTablesCache, fetchDomainTables, type DomainTableInfo } from "./lib/domainTables";
+import { extractSqlNote } from "./lib/sqlNote";
 import { INTENT_LABEL, INTENT_PENDING_LABEL } from "./lib/intents";
 import { formatNum } from "./lib/format";
 import ChatInput from "./components/ChatInput";
@@ -715,6 +716,9 @@ function App() {
             <div className="result-section">
               {reportError && <div className="upload-error">❌ {reportError}</div>}
               {modelError && <div className="upload-error">❌ {modelError}</div>}
+              {(latestResult?.notice || extractSqlNote(latestResult?.sql)) && (
+                <div className="qa-note">💡 {latestResult?.notice || extractSqlNote(latestResult?.sql)}</div>
+              )}
 
               {/* 数据域概览卡片 */}
               <div className="overview-cards">

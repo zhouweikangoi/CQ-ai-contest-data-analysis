@@ -111,6 +111,7 @@ class AskResponse(BaseModel):
     rows: list[list] = []
     chart: Optional[dict] = None
     conversation_id: Optional[int] = None  # 落库会话 id（登录用户自动创建/复用）
+    notice: str = ""      # 友好提示（0 行结果等，展示在回答旁）
     error: Optional[str] = None
 
 
@@ -136,6 +137,74 @@ def _save_turn(user: dict, conversation_id: int | None, domain: str, question: s
     auth_core.save_message(conversation_id, "user", question=question)
     auth_core.save_message(conversation_id, "assistant", **assistant)
     return conversation_id
+
+
+# ── 查询执行 + 自适应修复 ──
+async def execute_query_with_retry(
+    question: str, sql: str, domain: str,
+    conv_history: list[dict] | None = None,
+) -> dict:
+    """
+    执行查询并处理两个"静默假结论"场景：
+    1. SQL 用 date('now') 相对时间过滤且返回 0 行（静态历史快照无当前时间
+       数据）→ 自动让 LLM 去掉时间条件重试
+    2. 最终 0 行且带 WHERE → 返回友好 notice（条件过严/取值可能不存在）
+
+    Returns: {columns, rows, chart, notice, sql}（sql 为最终执行版本）
+    """
+    from core.chart_infer import infer_chart_type
+    from core.text2sql import fix_sql
+
+    def _exec(s: str):
+        qr = execute_query(s, domain=domain)
+        return qr["columns"], qr["rows"]
+
+    # 0 行检测：无行，或单行聚合结果为 0/None（如 COUNT 返回 [0]）
+    def _is_empty(rows: list) -> bool:
+        if not rows:
+            return True
+        if len(rows) == 1 and len(rows[0]) == 1:
+            v = rows[0][0]
+            return v is None or str(v) in ("0", "0.0", "0.00")
+        return False
+
+    notice = ""
+    try:
+        columns, rows = _exec(sql)
+    except Exception:
+        raise
+
+    # 0 结果 + 带 WHERE → 自动修复一次（防"静默假结论"）：
+    # date('now') 相对时间 → 历史快照无当前数据，去掉时间条件；
+    # 其余 → 条件取值可能不在字段值域（如"高风险"非实际值"进取"），
+    # 错误信息引用表结构中的"字段值域"让 LLM 用真实取值重试
+    if _is_empty(rows) and " WHERE " in f" {sql.upper()} ":
+        if "date('now'" in sql.lower():
+            fix_msg = (
+                "查询返回 0 行：SQL 使用了 date('now') 相对时间过滤（如最近30天/本月/今年），"
+                "但该数据域是静态历史快照，事件时间字段中没有当前系统时间的数据，"
+                "因此查不到任何记录。请移除 date('now') 相关时间条件，按全量数据统计。")
+        else:
+            fix_msg = (
+                "查询返回 0 行：WHERE 条件中的取值可能不存在于数据中。"
+                "表结构中的'字段值域'列出了各列的真实取值，请核对条件取值并改用值域中存在的值"
+                "（例如风险等级请用'进取/成长'等实际等级名，而不是'高风险'这类口语表达）；"
+                "若问题本身与数据不匹配，改用最接近的可查维度。")
+        try:
+            fixed = await fix_sql(question, sql, fix_msg, domain=domain, conv_history=conv_history)
+            if fixed.get("sql"):
+                columns2, rows2 = _exec(fixed["sql"])
+                if not _is_empty(rows2):
+                    sql, columns, rows = fixed["sql"], columns2, rows2
+        except Exception:
+            pass  # 修复失败保留原结果（走 notice）
+
+    if _is_empty(rows) and " WHERE " in f" {sql.upper()} ":
+        notice = ("没有找到匹配的数据：筛选条件可能过严或使用了不存在的取值，"
+                  "可尝试放宽条件或换一种说法。")
+
+    chart = infer_chart_type(columns, rows) if rows else None
+    return {"columns": columns, "rows": rows, "chart": chart, "notice": notice, "sql": sql}
 
 
 @router.post("/ask", response_model=AskResponse)
@@ -263,10 +332,15 @@ async def ask(req: AskRequest):
         return resp
 
     try:
-        query_result = execute_query(sql, domain=req.domain)
-        chart = infer_chart_type(query_result["columns"], query_result["rows"])
-        columns = query_result["columns"]
-        rows = query_result["rows"]
+        # 执行查询；0 行且 SQL 用 date('now') 相对时间过滤（历史快照无当前
+        # 时间数据）→ 自动去掉时间条件重试；0 行时附加友好提示
+        exec_result = await execute_query_with_retry(
+            req.question, sql, req.domain, conv_history=conv_history if req.session_id else None)
+        columns = exec_result["columns"]
+        rows = exec_result["rows"]
+        chart = exec_result["chart"]
+        sql = exec_result["sql"]
+        notice = exec_result["notice"]
 
         # 层次化回答：宽泛问题（规则判断 + 行数阈值兜底）→ 摘要 + 追问选项
         summary = ""
@@ -298,6 +372,7 @@ async def ask(req: AskRequest):
                 summary=summary,
                 options=options,
                 row_count=len(rows),
+                notice=notice,
                 conversation_id=conv_id,
             )
         if req.session_id:
@@ -311,6 +386,7 @@ async def ask(req: AskRequest):
             summary=summary,
             options=options,
             row_count=len(rows),
+            notice=notice,
         )
     except Exception as e:
         resp = AskResponse(intent="chat", sql=sql,
@@ -496,10 +572,15 @@ async def ask_stream(req: AskRequest):
 
         # 执行查询
         try:
-            query_result = execute_query(sql, domain=req.domain)
-            chart = infer_chart_type(query_result["columns"], query_result["rows"])
-            columns = query_result["columns"]
-            rows = query_result["rows"]
+            # 执行查询（0 行自适应：date('now') 重试 + 友好提示）
+            exec_result = await execute_query_with_retry(
+                req.question, sql, req.domain,
+                conv_history=conv_history if req.session_id else None)
+            columns = exec_result["columns"]
+            rows = exec_result["rows"]
+            chart = exec_result["chart"]
+            sql = exec_result["sql"]
+            notice = exec_result["notice"]
 
             # 层次化回答：宽泛问题 → 摘要 + 追问选项
             summary = ""
@@ -535,6 +616,7 @@ async def ask_stream(req: AskRequest):
                 "summary": summary,
                 "options": options,
                 "row_count": len(rows),
+                "notice": notice,
                 "conversation_id": conv_id,
             })
             yield _sse_event("done", {})

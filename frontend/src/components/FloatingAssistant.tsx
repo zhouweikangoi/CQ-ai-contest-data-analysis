@@ -8,6 +8,7 @@ import { loadConversationMessages } from "../lib/conversationMessages";
 import { INTENT_LABEL, INTENT_PENDING_LABEL } from "../lib/intents";
 import { EXAMPLES } from "../lib/examples";
 import { clearDomainTablesCache, fetchDomainTables, type DomainTableInfo } from "../lib/domainTables";
+import { extractSqlNote } from "../lib/sqlNote";
 import ChatInput from "./ChatInput";
 import LoginPanel from "./LoginPanel";
 import ResultTable from "./ResultTable";
@@ -640,6 +641,7 @@ export default function FloatingAssistant({
               summary: (data.summary as string) || undefined,
               options: (data.options as string[]) || undefined,
               row_count: (data.row_count as number) || undefined,
+              notice: (data.notice as string) || undefined,
             });
             // 记录会话 id（登录用户续聊同一会话）
             const convId = data.conversation_id as number | undefined;
@@ -989,6 +991,9 @@ export default function FloatingAssistant({
                         <code className="streaming-sql-code">{m.sqlTokens.join("")}</code>
                         <span className="typing-cursor">▊</span>
                       </div>
+                    )}
+                    {!m.streaming && (m.notice || extractSqlNote(m.sql)) && (
+                      <div className="qa-note">💡 {m.notice || extractSqlNote(m.sql)}</div>
                     )}
                     {m.matched_question && !m.streaming && (
                       <div className="qa-match-question">📋 匹配题目：{m.matched_question}</div>

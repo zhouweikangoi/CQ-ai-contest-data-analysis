@@ -44,6 +44,8 @@ export interface Message {
   intent?: string;
   /** 查询结果摘要（层次化回答） */
   summary?: string;
+  /** 友好提示（0 行结果等） */
+  notice?: string;
   /** 追问选项（摘要模式） */
   options?: string[];
   /** 结果总行数（摘要模式） */
@@ -199,6 +201,8 @@ export interface AskResponse {
   options?: string[];
   row_count?: number;
   conversation_id?: number | null;
+  /** 友好提示（0 行结果等） */
+  notice?: string;
   error: string | null;
 }
 

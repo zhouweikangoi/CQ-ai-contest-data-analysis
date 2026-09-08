@@ -1,0 +1,4 @@
+backend/data/table_files.json
+*.db-shm
+*.db-wal
+table_files.json

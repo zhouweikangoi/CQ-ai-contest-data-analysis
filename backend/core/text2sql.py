@@ -36,14 +36,15 @@ SYSTEM_PROMPT = """你是一个 SQL 专家。根据用户问题和提供的表�
 18. 数据是静态历史快照，事件时间字段（通话时间/交易日期等）里没有当前系统时间的数据。问题含"本月/最近X天/今年"等相对时间词且针对历史事件时，不要用 date('now') 加过滤（会查不到数据），按全量统计；仅当字段是未来计划时间（如药品过期日、预约时间）时才可用 date('now')
 19. JOIN 条件只写主外键关联（如 s.product_id = p.product_id），除非问题明确要求，不要添加版本号、是否当前（is_current）等附加过滤条件，也不要据此去掉重复行
 20. 问题含"趋势/预测/未来/走势/变化趋势/周期性/拐点"等**时间序列分析意图词**时，不要使用聚合函数和 GROUP BY，直接返回明细行（每行一个观测值），由后端建模分析；仅当问题明确要求按某维度分组统计/比较（如"按班级统计"、"各班对比"）时才使用 GROUP BY
-21. **字段名硬约束**：SELECT/JOIN/WHERE/GROUP BY/ORDER BY 中引用的所有字段名，必须来自下方"字段清单"；清单中不存在的字段（如问题提到但数据里没有的维度）必须选择最接近的字段，**绝对禁止编造字段名**（如数据无"城市"列时不得写 city）；若问题所需的维度在清单中不存在，改用清单中最相关的字段回答，并说明
-22. 分组维度必须使用清单中真实存在的字段：问题说"按城市"但清单无城市字段时，改用清单中存在的维度（如产品类型、客户类型、风险等级）回答"""
+21. **字段名硬约束**：SELECT/JOIN/WHERE/GROUP BY/ORDER BY 中引用的所有字段名，必须来自下方"字段清单"；清单中不存在的字段（如问题提到但数据里没有的维度）必须选择最接近的字段，**绝对禁止编造字段名**（如数据无"城市"列时不得写 city）；若问题所需的维度在清单中不存在，改用清单中最相关的字段回答，**并在 SQL 末尾追加一行 `-- 说明: 数据无「原维度」，已改用「新维度」统计` 形式的注释**（注释必须保留，供界面展示给用户）
+22. 分组维度必须使用清单中真实存在的字段：问题说"按城市"但清单无城市字段时，改用清单中存在的维度（如产品类型、客户类型、风险等级）回答，并加说明注释（见规则21）"""
 
 # ── Few-shot 示例（比规则更有效：LLM 会模仿示例）──
 FEW_SHOT_EXAMPLES = """
-# 示例1（单表即可满足时不要 JOIN；聚合按字段分组）:
+# 示例1（"医生/医师"必须按职位过滤（job_title 含"医师"），科室人数统计
+# 需 JOIN 科室表取名称；不可把全部员工当医生）:
 问题: 统计各科室的医生人数
-SQL: SELECT department_id, COUNT(*) AS cnt FROM medical_staff GROUP BY department_id
+SQL: SELECT d.name, COUNT(*) AS cnt FROM medical_staff s JOIN departments_wards d ON s.department_id = d.dept_ward_id WHERE s.job_title LIKE '%医师%' GROUP BY d.name
 
 # 示例2（日期窗口用 SQLite date 函数）:
 问题: 找出库存将在3个月内过期的药品
@@ -177,6 +178,72 @@ def select_relevant_tables(question: str, schemas: list[dict], top_k: int = TABL
     return [s for _, s in scored[:top_k]]
 
 
+# ── 低基数列值域缓存（防枚举值幻觉；上传/删除域后需 clear） ──
+# domain -> {表名: {列名: [常见取值]}}；仅缓存 ≤15 个 DISTINCT 值的列
+_values_cache: dict[str, dict] = {}
+
+# 可能是枚举/状态/类型的列名特征（英文列名或中文注释含这些词才查值域）
+_ENUM_COL_HINTS = (
+    "type", "level", "status", "gender", "category", "state", "grade", "title",
+    "类型", "等级", "状态", "类别", "性别", "职业", "婚姻", "教育", "部门", "科室",
+    "职位", "职级",
+)
+
+
+def clear_column_values_cache(domain: str | None = None) -> None:
+    """上传/删除域后调用，使新数据的值域即时生效"""
+    if domain:
+        _values_cache.pop(domain, None)
+    else:
+        _values_cache.clear()
+
+
+def _load_column_values(domain: str) -> dict:
+    """惰性加载某域的低基数列值域（只查一次，缓存）"""
+    cached = _values_cache.get(domain)
+    if cached is not None:
+        return cached
+
+    import sqlite3
+    from core.db import get_connection
+    result: dict = {}
+    try:
+        schemas = get_table_schemas(domain)
+        conn = get_connection(domain, readonly=True)
+        try:
+            cn_meta = _load_schema_cn().get(domain, {})
+            for s in schemas:
+                t = s["table_name"]
+                meta = cn_meta.get(t, {})
+                table_vals = {}
+                for c in s["columns"]:
+                    col = c["name"]
+                    col_cn = meta.get("columns", {}).get(col, {}).get("cn", "")
+                    low = col.lower()
+                    # 候选：列名/中文注释含枚举特征词，且不是明显数值/日期列
+                    if not any(h in low or h in col_cn for h in _ENUM_COL_HINTS):
+                        continue
+                    if any(k in low for k in ("date", "time", "amount", "price", "fee", "count", "id", "code", "num", "quantity")):
+                        continue
+                    try:
+                        rows = conn.execute(
+                            f'SELECT DISTINCT "{col}" FROM "{t}" WHERE "{col}" IS NOT NULL AND "{col}" != \'\' LIMIT 21'
+                        ).fetchall()
+                    except Exception:
+                        continue
+                    vals = [str(r[0]) for r in rows if r[0] is not None]
+                    if 0 < len(vals) <= 15:  # 低基数才注入
+                        table_vals[col] = vals
+                if table_vals:
+                    result[t] = table_vals
+        finally:
+            conn.close()
+    except Exception:
+        result = {}
+    _values_cache[domain] = result
+    return result
+
+
 def build_table_context(domain: str = "finance", question: str = "") -> str:
     """构建表结构上下文文本（含中文表名/列名/注释）
 
@@ -222,6 +289,13 @@ def build_table_context(domain: str = "finance", question: str = "") -> str:
             f"行数: {schema['row_count']}\n"
             f"注意: 必须使用完整表名 `{table_name}`"
         )
+        # 值域提示：低基数列的常见取值（防 LLM 用不存在的值——如把"进取"
+        # 写成"高风险"导致 0 行假结论）。仅 ≤15 个值的枚举列注入
+        col_vals = _load_column_values(domain).get(table_name, {})
+        for c in schema["columns"]:
+            vals = col_vals.get(c["name"])
+            if vals:
+                parts.append(f"字段值域: {c['name']} = {' / '.join(vals)}")
 
     # 字段清单硬约束：汇总所有表的完整字段名，供 LLM 核对（防列名幻觉）
     inventory_lines = ["## 可用字段清单（SELECT/JOIN/WHERE/GROUP BY/ORDER BY 只能引用以下字段名）"]
