@@ -177,7 +177,9 @@ async def upload_file(
     record_table_files(domain, [t.name for t in tables], filename)
     # 新数据入库 → 清值域缓存（SQL 生成 prompt 用）
     from core.text2sql import clear_column_values_cache
+    from core.sql_columns import clear_column_schema_cache
     clear_column_values_cache(domain)
+    clear_column_schema_cache(domain)
 
     if tracker:
         tracker.set_done({"tables": [t.model_dump() for t in tables], "domain": domain})
@@ -310,7 +312,9 @@ async def delete_domain(domain_key: str):
         del files[domain_key]
         _save_table_files(files)
     from core.text2sql import clear_column_values_cache
+    from core.sql_columns import clear_column_schema_cache
     clear_column_values_cache(domain_key)
+    clear_column_schema_cache(domain_key)
     return {"ok": True, "domain": domain_key}
 
 
