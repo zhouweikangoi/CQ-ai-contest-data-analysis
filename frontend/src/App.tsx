@@ -83,6 +83,10 @@ function App() {
   const [showUpload, setShowUpload] = useState(false);
   // 当前域的表列表（概览卡展示"域内有哪些表/上传了什么文件"）
   const [currentTables, setCurrentTables] = useState<DomainTableInfo[]>([]);
+  // 顶栏域下拉（手风琴）：各域表列表 + 展开状态
+  const [appDomainOpen, setAppDomainOpen] = useState(false);
+  const [appExpandedDomain, setAppExpandedDomain] = useState<string | null>(null);
+  const [appTablesByDomain, setAppTablesByDomain] = useState<Record<string, DomainTableInfo[]>>({});
   const [reportError, setReportError] = useState("");
   const [modelError, setModelError] = useState("");
   const [qaError, setQaError] = useState("");
@@ -175,6 +179,18 @@ function App() {
     });
     return () => { alive = false; };
   }, [domain]);
+
+  // 顶栏域下拉展开时拉取各域表列表（手风琴展示）
+  useEffect(() => {
+    if (!appDomainOpen || domains.length === 0) return;
+    let alive = true;
+    domains.forEach((d) => {
+      fetchDomainTables(d.key).then((tables) => {
+        if (alive) setAppTablesByDomain((prev) => ({ ...prev, [d.key]: tables }));
+      });
+    });
+    return () => { alive = false; };
+  }, [appDomainOpen, domains]);
 
   // 悬浮球内切主题（派发 app-theme-change）→ 反向同步顶栏图标
   useEffect(() => {
@@ -522,18 +538,71 @@ function App() {
         </div>
         {mode === "sql" && (
           <>
-            <select
-              className="domain-select"
-              value={domain}
-              onChange={(e) => {
-                setDomain(e.target.value);
-                resetConversation(); // 切换域 = 新会话
-              }}
-            >
-              {domains.map((d) => (
-                <option key={d.key} value={d.key}>{domainLabel(d)}</option>
-              ))}
-            </select>
+            {/* 域选择器（手风琴：点域名切换、点箭头展开看域内表/上传文件） */}
+            <div className="app-domain-wrap">
+              <button className="app-domain-trigger" onClick={() => setAppDomainOpen((v) => !v)}>
+                <span className="app-domain-trigger-label">{domainLabel(currentDomain)}</span>
+                <ChevronDown size={13} className={`app-domain-arrow${appDomainOpen ? " open" : ""}`} />
+              </button>
+              {appDomainOpen && (
+                <>
+                  <div className="app-domain-mask" onClick={() => setAppDomainOpen(false)} />
+                  <div className="app-domain-dropdown">
+                    {domains.map((d) => {
+                      const tables = appTablesByDomain[d.key];
+                      const expanded = appExpandedDomain === d.key;
+                      const tableCount = tables?.length ?? d.table_count;
+                      return (
+                        <div key={d.key} className={`app-domain-item${d.key === domain ? " active" : ""}`}>
+                          <div className="app-domain-row">
+                            <span
+                              className="app-domain-name"
+                              onClick={() => {
+                                setDomain(d.key);
+                                resetConversation(); // 切换域 = 新会话
+                                setAppDomainOpen(false);
+                              }}
+                            >
+                              {domainLabel(d)}
+                              {d.key === domain && <span className="app-domain-check">✓</span>}
+                            </span>
+                            <span className="app-domain-count">{tableCount} 张表</span>
+                            <button
+                              className={`app-domain-expand${expanded ? " open" : ""}`}
+                              title={expanded ? "收起表列表" : "查看域内表（上传文件）"}
+                              onClick={() => setAppExpandedDomain(expanded ? null : d.key)}
+                            >
+                              <ChevronDown size={12} />
+                            </button>
+                          </div>
+                          {expanded && (
+                            <div className="app-domain-tables">
+                              {tables && tables.length > 0 ? (
+                                tables.map((t) => {
+                                  const display = t.file_name
+                                    ? t.file_name
+                                    : t.cn
+                                      ? `${t.cn}(${t.name})`
+                                      : t.name;
+                                  return (
+                                    <div key={t.name} className="app-domain-table" title={`${t.name} · ${t.row_count.toLocaleString()} 行`}>
+                                      <span className="app-domain-table-name">📄 {display}</span>
+                                      <span className="app-domain-table-rows">{t.row_count.toLocaleString()} 行</span>
+                                    </div>
+                                  );
+                                })
+                              ) : (
+                                <div className="app-domain-table dim">{tables ? "（暂无表）" : "加载中…"}</div>
+                              )}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </>
+              )}
+            </div>
             <button className="upload-btn-header" onClick={() => setShowUpload(true)}>
               <Upload size={14} /> 上传数据
             </button>

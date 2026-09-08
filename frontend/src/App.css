@@ -118,14 +118,70 @@ button { font-family: inherit; }
   font-weight: 600; box-shadow: 0 2px 8px rgba(79, 70, 229, 0.3);
 }
 
-/* ── Domain Select ── */
-.domain-select {
+/* ── Domain Select（手风琴自定义下拉） ── */
+.app-domain-wrap { position: relative; display: inline-block; }
+.app-domain-trigger {
+  display: inline-flex; align-items: center; gap: 6px;
   padding: 6px 10px; border-radius: 8px;
   border: 1px solid var(--border);
   background: var(--surface); color: var(--text-1);
   font-size: 13px; cursor: pointer; outline: none;
+  max-width: 220px;
 }
-.domain-select:focus { border-color: var(--brand-500); box-shadow: 0 0 0 3px rgba(99,102,241,0.12); }
+.app-domain-trigger:hover { border-color: var(--brand-500); }
+.app-domain-trigger-label {
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.app-domain-arrow { flex-shrink: 0; transition: transform 0.18s; color: var(--text-3); }
+.app-domain-arrow.open { transform: rotate(180deg); }
+.app-domain-mask { position: fixed; inset: 0; z-index: 40; background: transparent; }
+.app-domain-dropdown {
+  position: absolute; top: calc(100% + 6px); left: 0; z-index: 41;
+  min-width: 260px; max-width: 320px; max-height: 320px; overflow-y: auto;
+  padding: 5px; border-radius: 12px;
+  background: var(--surface); border: 1px solid var(--border);
+  box-shadow: 0 12px 32px rgba(0,0,0,0.12);
+  animation: float-in 0.15s ease;
+}
+.app-domain-item { border-radius: 8px; }
+.app-domain-item.active { background: var(--brand-50, rgba(99,102,241,0.08)); }
+.app-domain-row {
+  display: flex; align-items: center; gap: 8px;
+  padding: 6px 8px; font-size: 13px;
+}
+.app-domain-name {
+  display: inline-flex; align-items: center; gap: 6px; min-width: 0; flex: 1;
+  cursor: pointer; color: var(--text-1);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.app-domain-item.active .app-domain-name { color: var(--brand-600); font-weight: 700; }
+.app-domain-name:hover { color: var(--brand-600); }
+.app-domain-check { color: var(--brand-600); font-weight: 700; }
+.app-domain-count {
+  font-size: 11px; color: var(--text-3); white-space: nowrap; flex-shrink: 0;
+}
+.app-domain-expand {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 22px; height: 22px; border: none; border-radius: 6px;
+  background: transparent; color: var(--text-3); cursor: pointer;
+  flex-shrink: 0; transition: all 0.15s;
+}
+.app-domain-expand:hover { background: var(--brand-50, rgba(99,102,241,0.12)); color: var(--brand-600); }
+.app-domain-expand svg { transition: transform 0.18s; }
+.app-domain-expand.open svg { transform: rotate(180deg); }
+.app-domain-tables {
+  padding: 0 8px 8px 26px; display: flex; flex-direction: column; gap: 3px;
+}
+.app-domain-table {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 3px 6px; border-radius: 6px; font-size: 12px;
+}
+.app-domain-table:hover { background: var(--bg-2, rgba(0,0,0,0.03)); }
+.app-domain-table.dim { color: var(--text-3); font-size: 11px; }
+.app-domain-table-name {
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-1);
+}
+.app-domain-table-rows { font-size: 11px; color: var(--text-3); white-space: nowrap; flex-shrink: 0; }
 
 /* ── Upload Button (Header) ── */
 .upload-btn-header {
