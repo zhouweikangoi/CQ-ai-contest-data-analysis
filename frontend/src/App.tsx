@@ -1,6 +1,6 @@
 import { useState, useCallback, useEffect, useMemo, lazy, Suspense } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { BarChart3, Database, Table2, Upload, LogOut, FileText, Moon, Sun, Download, Printer, Gauge, ChevronDown, FileCode2, PanelRightClose, PanelRightOpen, Maximize2, X, Bot } from "lucide-react";
+import { BarChart3, Database, Table2, Upload, LogOut, FileText, Moon, Sun, Download, Printer, ChevronDown, FileCode2, PanelRightClose, PanelRightOpen, Maximize2, X, Bot } from "lucide-react";
 import type { Message, DomainInfo, User, Conversation } from "./types";
 import { fetchDomains, smartAskStream } from "./api/chat";
 import { getToken, getStoredUser, clearAuth, logout as apiLogout } from "./api/auth";
@@ -26,7 +26,6 @@ import UploadPanel from "./components/UploadPanel";
 import ReportDisplay from "./components/ReportDisplay";
 import MarkdownReport from "./components/MarkdownReport";
 import ModelDisplay from "./components/ModelDisplay";
-import LoginPanel from "./components/LoginPanel";
 import SessionList from "./components/SessionList";
 import FloatingAssistant from "./components/FloatingAssistant";
 import TableQaPanel from "./components/TableQaPanel";
@@ -68,8 +67,8 @@ function App() {
   // 认证状态：从 localStorage 恢复
   const [user, setUser] = useState<User | null>(() => getStoredUser());
   const [token, setToken] = useState<string>(() => getToken());
-  // 是否已进入系统（登录用户 或 游客）
-  const [entered, setEntered] = useState<boolean>(() => !!getStoredUser());
+  // 是否已进入系统：网页版精简后默认直入（游客/已登录用户都不再经过登录界面）
+  const [entered, setEntered] = useState<boolean>(true);
   const [activeConversationId, setActiveConversationId] = useState<number | null>(null);
   const [sessionError, setSessionError] = useState("");
   const [domains, setDomains] = useState<DomainInfo[]>([
@@ -378,26 +377,13 @@ function App() {
     setSessionId(newSessionId());
   }, []);
 
-  const handleLogin = useCallback((u: User, t: string) => {
-    setUser(u);
-    setToken(t);
-    setEntered(true);
-    resetConversation();
-  }, [resetConversation]);
-
-  const handleGuest = useCallback(() => {
-    setUser(null);
-    setToken("");
-    setEntered(true);
-    resetConversation();
-  }, [resetConversation]);
-
   const handleLogout = useCallback(async () => {
     if (token) await apiLogout(token);
     clearAuth();
     setUser(null);
     setToken("");
-    setEntered(false);
+    // 精简后不再弹登录界面：退出 = 回到游客态继续使用
+    setEntered(true);
     setActiveConversationId(null);
     resetConversation();
   }, [token, resetConversation]);
@@ -479,20 +465,6 @@ function App() {
   return (
     <div className="app">
       <Toast />
-      {/* 悬浮球数据分析助手（主交互入口） */}
-      <FloatingAssistant
-        token={token}
-        domains={domains}
-        domain={domain}
-        onDomainChange={setDomain}
-        onUploadSuccess={async (d) => {
-          await refreshDomains();
-          setDomain(d);
-        }}
-      />
-      {!entered && (
-        <LoginPanel onLogin={handleLogin} onGuest={handleGuest} />
-      )}
 
       {entered && (
         <>
@@ -528,12 +500,6 @@ function App() {
             onClick={() => handleSetMode("table")}
           >
             <Table2 size={14} /> 表格题库
-          </button>
-          <button
-            className={`mode-btn ${mode === "metrics" ? "active" : ""}`}
-            onClick={() => handleSetMode("metrics")}
-          >
-            <Gauge size={14} /> 性能监控
           </button>
         </div>
         {mode === "sql" && (
@@ -613,10 +579,12 @@ function App() {
             {user ? user.username.slice(0, 1).toUpperCase() : "客"}
           </div>
           <span className="user-name">{user ? user.username : "游客"}</span>
-          <button className="logout-btn" onClick={handleLogout}>
-            <LogOut size={13} />
-            {user ? "退出" : "切换"}
-          </button>
+          {/* 精简后无登录界面：游客态不显示切换按钮，登录态保留退出 */}
+          {user && (
+            <button className="logout-btn" onClick={handleLogout}>
+              <LogOut size={13} /> 退出
+            </button>
+          )}
         </div>
       </header>
 

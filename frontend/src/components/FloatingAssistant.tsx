@@ -905,9 +905,12 @@ export default function FloatingAssistant({
             <button className="floating-icon-btn" title="上传数据" onClick={() => setShowUpload(true)}>
               <Upload size={14} />
             </button>
-            <button className="floating-icon-btn" title="历史会话" onClick={() => setOverlay({ type: "sessions" })}>
-              <History size={14} />
-            </button>
+            {/* 历史会话 / 用户中心：登录后才显示（精简后无登录界面，未登录时隐藏避免死胡同） */}
+            {user && (
+              <button className="floating-icon-btn" title="历史会话" onClick={() => setOverlay({ type: "sessions" })}>
+                <History size={14} />
+              </button>
+            )}
             {/* 桌面版：在浏览器打开完整网页版（与 exe 共用同一后端/数据） */}
             {desktop && (
               <button
@@ -925,15 +928,16 @@ export default function FloatingAssistant({
             >
               {theme === "dark" ? <Sun size={14} /> : <Moon size={14} />}
             </button>
-            <button
-              className="floating-icon-btn"
-              title={user ? `用户：${user.username}` : "登录 / 注册"}
-              onClick={() => setOverlay({ type: "user" })}
-            >
-              {user
-                ? <span className="fa-user-avatar" title={user.username}>{user.username.charAt(0)}</span>
-                : <UserRound size={14} />}
-            </button>
+            {/* 用户中心/登录：未登录时隐藏（登录界面已精简，避免误入登录页） */}
+            {user && (
+              <button
+                className="floating-icon-btn"
+                title={`用户：${user.username}`}
+                onClick={() => setOverlay({ type: "user" })}
+              >
+                <span className="fa-user-avatar" title={user.username}>{user.username.charAt(0)}</span>
+              </button>
+            )}
             <button
               className="floating-close-btn"
               title="收起面板"
