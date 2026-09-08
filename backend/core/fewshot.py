@@ -54,13 +54,23 @@ def list_examples(domain: str | None = None, enabled_only: bool = True) -> list[
 
 
 def add_example(domain: str, question: str, sql: str, note: str = "") -> dict:
+    """入库一条示例：先过语义校验，校验不过默认禁用并在 note 记录原因
+    （防运行时新增的示例教坏 LLM——与 seed_from_builtin 行为一致）"""
+    probs = validate_example(domain, question, sql) if domain else []
+    full_note = note
+    if probs:
+        full_note = ("; ".join(probs) + ("；" if note else "") + note)[:200]
+    enabled = 0 if probs else 1
     conn = _conn()
     try:
         conn.execute(
-            "INSERT INTO few_shot (domain, question, sql, note, created_at) VALUES (?,?,?,?,?)",
-            (domain, question, sql.strip(), note, datetime.now().isoformat(timespec="seconds")))
+            "INSERT INTO few_shot (domain, question, sql, enabled, note, created_at) "
+            "VALUES (?,?,?,?,?,?)",
+            (domain, question, sql.strip(), enabled, full_note,
+             datetime.now().isoformat(timespec="seconds")))
         conn.commit()
-        return {"ok": True}
+        return {"ok": True, "enabled": bool(enabled),
+                "warnings": probs if probs else None}
     finally:
         conn.close()
 
