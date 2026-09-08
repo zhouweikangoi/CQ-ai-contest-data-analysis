@@ -7,6 +7,7 @@ import { downloadDocx, downloadHtml, downloadMarkdown } from "../lib/exportMarkd
 import { loadConversationMessages } from "../lib/conversationMessages";
 import { INTENT_LABEL, INTENT_PENDING_LABEL } from "../lib/intents";
 import { EXAMPLES } from "../lib/examples";
+import { clearDomainTablesCache, fetchDomainTables, type DomainTableInfo } from "../lib/domainTables";
 import ChatInput from "./ChatInput";
 import LoginPanel from "./LoginPanel";
 import ResultTable from "./ResultTable";
@@ -113,6 +114,8 @@ export default function FloatingAssistant({
   const [open, setOpen] = useState(false);
   // 自定义域选择器下拉开合（原生 select 在透明窗口渲染粗糙）
   const [domainOpen, setDomainOpen] = useState(false);
+  // 各域的表列表（域下拉展开时拉取，展示"域内有哪些表/上传了什么文件"）
+  const [tablesByDomain, setTablesByDomain] = useState<Record<string, DomainTableInfo[]>>({});
   const [messages, setMessages] = useState<Message[]>(() => {
     // 会话恢复：仅未登录（游客/桌面球）从本地恢复最近对话；
     // 登录后走后端会话（避免本地记录与后端双写、重启恢复出重复）
@@ -296,6 +299,18 @@ export default function FloatingAssistant({
       fetchDomains().then(setDomains).catch(() => {});
     }
   }, [desktop]);
+
+  // 域下拉展开时拉取各域表列表（展示"域内有哪些表/上传了什么文件"）
+  useEffect(() => {
+    if (!domainOpen || domains.length === 0) return;
+    let alive = true;
+    domains.forEach((d) => {
+      fetchDomainTables(d.key).then((tables) => {
+        if (alive) setTablesByDomain((prev) => ({ ...prev, [d.key]: tables }));
+      });
+    });
+    return () => { alive = false; };
+  }, [domainOpen, domains]);
 
   // 恢复会话 id（登录用户续聊同一会话）
   useEffect(() => {
@@ -829,19 +844,31 @@ export default function FloatingAssistant({
                 <>
                   <div className="fa-domain-mask" onClick={() => setDomainOpen(false)} />
                   <div className="fa-domain-dropdown">
-                    {domains.map((d) => (
-                      <button
-                        key={d.key}
-                        className={`fa-domain-option${d.key === domain ? " active" : ""}`}
-                        onClick={() => {
-                          handleDomainChange(d.key);
-                          setDomainOpen(false);
-                        }}
-                      >
-                        <span className="fa-domain-option-label">{d.label}</span>
-                        {d.key === domain && <Check size={13} />}
-                      </button>
-                    ))}
+                    {domains.map((d) => {
+                      const tables = tablesByDomain[d.key];
+                      const tableText = tables?.length
+                        ? tables.map((t) => (t.cn ? `${t.cn}(${t.name})` : t.name)).join("、")
+                        : "";
+                      return (
+                        <button
+                          key={d.key}
+                          className={`fa-domain-option${d.key === domain ? " active" : ""}`}
+                          onClick={() => {
+                            handleDomainChange(d.key);
+                            setDomainOpen(false);
+                          }}
+                        >
+                          <span className="fa-domain-option-main">
+                            <span className="fa-domain-option-label">{d.label}</span>
+                            {d.key === domain && <Check size={13} />}
+                            {/* 第二行：域内表（上传文件）列表，加载中/暂无时给占位 */}
+                            <span className="fa-domain-option-tables" title={tableText}>
+                              {tableText || (tables ? "（暂无表）" : `${d.table_count} 张表 · 加载中…`)}
+                            </span>
+                          </span>
+                        </button>
+                      );
+                    })}
                   </div>
                 </>
               )}
@@ -1163,10 +1190,12 @@ export default function FloatingAssistant({
           onClose={() => setShowUpload(false)}
           onDomainsChanged={() => {
             // 删除自定义域后刷新域列表（桌面模式内部维护）
+            clearDomainTablesCache();
             fetchDomains().then(setDomains).catch(() => {});
           }}
           onSuccess={(d) => {
             setShowUpload(false);
+            clearDomainTablesCache();
             if (desktop) {
               // 桌面模式内部维护域列表：重新拉取（新域出现）并自动切换到新域
               fetchDomains().then(setDomains).catch(() => {});

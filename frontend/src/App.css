@@ -425,6 +425,34 @@ button { font-family: inherit; }
   display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px;
   margin-bottom: 12px;
 }
+/* 本域数据表（上传文件）列表 */
+.overview-tables {
+  margin-bottom: 12px; padding: 10px 14px;
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius-md); box-shadow: var(--shadow-sm);
+}
+.overview-tables-title {
+  display: block; font-size: 12px; font-weight: 700;
+  color: var(--text-3); margin-bottom: 8px;
+}
+.overview-tables-body {
+  display: flex; flex-wrap: wrap; gap: 6px;
+}
+.overview-table-chip {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 4px 10px; font-size: 12px;
+  background: var(--brand-50, rgba(99,102,241,0.06));
+  border: 1px solid var(--brand-100, rgba(99,102,241,0.18));
+  border-radius: 14px; color: var(--text-1);
+  cursor: default; max-width: 100%;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.overview-table-rows {
+  font-size: 11px; color: var(--text-3);
+}
+.overview-tables-empty {
+  font-size: 12px; color: var(--text-3);
+}
 .overview-card {
   background: var(--surface); border: 1px solid var(--border);
   border-radius: var(--radius-md); padding: 14px 16px;
@@ -1720,8 +1748,19 @@ button { font-family: inherit; }
   color: var(--brand-600); font-weight: 700;
   background: var(--brand-50, rgba(99,102,241,0.1));
 }
+/* option 内两行布局：第一行 label+勾选，第二行表名小字 */
+.fa-domain-option-main {
+  display: flex; flex-direction: column; align-items: flex-start;
+  gap: 2px; min-width: 0; flex: 1;
+}
 .fa-domain-option-label {
+  display: flex; align-items: center; gap: 6px; width: 100%;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+/* 第二行：域内表（上传文件）列表，单行省略，悬停 title 看全 */
+.fa-domain-option-tables {
+  max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-size: 11px; font-weight: 400; color: var(--text-3);
 }
 .floating-icon-btn {
   display: flex; align-items: center; justify-content: center;

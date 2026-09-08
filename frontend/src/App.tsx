@@ -8,6 +8,7 @@ import { loadConversationMessages } from "./lib/conversationMessages";
 import { downloadMarkdown, downloadHtml, downloadDocx } from "./lib/exportMarkdown";
 import { toast } from "./lib/toast";
 import { EXAMPLES, domainLabel } from "./lib/examples";
+import { clearDomainTablesCache, fetchDomainTables, type DomainTableInfo } from "./lib/domainTables";
 import { INTENT_LABEL, INTENT_PENDING_LABEL } from "./lib/intents";
 import { formatNum } from "./lib/format";
 import ChatInput from "./components/ChatInput";
@@ -80,6 +81,8 @@ function App() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [loading, setLoading] = useState(false);
   const [showUpload, setShowUpload] = useState(false);
+  // 当前域的表列表（概览卡展示"域内有哪些表/上传了什么文件"）
+  const [currentTables, setCurrentTables] = useState<DomainTableInfo[]>([]);
   const [reportError, setReportError] = useState("");
   const [modelError, setModelError] = useState("");
   const [qaError, setQaError] = useState("");
@@ -164,6 +167,15 @@ function App() {
     document.documentElement.dataset.domain = domain;
   }, [domain]);
 
+  // 当前域的表列表（概览卡"本域数据表"）
+  useEffect(() => {
+    let alive = true;
+    fetchDomainTables(domain).then((tables) => {
+      if (alive) setCurrentTables(tables);
+    });
+    return () => { alive = false; };
+  }, [domain]);
+
   // 悬浮球内切主题（派发 app-theme-change）→ 反向同步顶栏图标
   useEffect(() => {
     const onThemeChange = (e: Event) => {
@@ -176,6 +188,7 @@ function App() {
 
   const refreshDomains = useCallback(async () => {
     try {
+      clearDomainTablesCache();
       const list = await fetchDomains();
       setDomains(list);
     } catch {
@@ -683,6 +696,23 @@ function App() {
                 <div className="overview-card">
                   <span className="overview-label">分析能力</span>
                   <span className="overview-value">SQL + 报告 + 建模</span>
+                </div>
+              </div>
+
+              {/* 本域数据表（上传的文件）列表 */}
+              <div className="overview-tables">
+                <span className="overview-tables-title">📋 本域数据表</span>
+                <div className="overview-tables-body">
+                  {currentTables.length === 0 ? (
+                    <span className="overview-tables-empty">暂无表数据</span>
+                  ) : (
+                    currentTables.map((t) => (
+                      <span key={t.name} className="overview-table-chip" title={`${t.name} · ${t.row_count.toLocaleString()} 行`}>
+                        {t.cn || t.name}
+                        <span className="overview-table-rows">{t.row_count.toLocaleString()} 行</span>
+                      </span>
+                    ))
+                  )}
                 </div>
               </div>
 
