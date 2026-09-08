@@ -708,7 +708,7 @@ function App() {
                   ) : (
                     currentTables.map((t) => (
                       <span key={t.name} className="overview-table-chip" title={`${t.name} · ${t.row_count.toLocaleString()} 行`}>
-                        {t.cn || t.name}
+                        {t.file_name || t.cn || t.name}
                         <span className="overview-table-rows">{t.row_count.toLocaleString()} 行</span>
                       </span>
                     ))

@@ -1737,30 +1737,54 @@ button { font-family: inherit; }
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.22);
   animation: float-in 0.15s ease;
 }
+/* 域项（手风琴）：一行 = 域名（点击切换）+ 表数 + 展开箭头 */
+.fa-domain-item { border-radius: 8px; }
+.fa-domain-item.active { background: var(--brand-50, rgba(99,102,241,0.1)); }
 .fa-domain-option {
-  display: flex; align-items: center; justify-content: space-between; gap: 8px;
-  width: 100%; padding: 7px 10px; font-size: 12.5px; font-family: inherit;
+  display: flex; align-items: center; gap: 8px;
+  width: 100%; padding: 7px 10px; font-size: 12.5px;
   color: var(--text-1); background: transparent; border: none; border-radius: 8px;
-  cursor: pointer; transition: background 0.15s;
-}
-.fa-domain-option:hover { background: var(--brand-50, rgba(99,102,241,0.08)); }
-.fa-domain-option.active {
-  color: var(--brand-600); font-weight: 700;
-  background: var(--brand-50, rgba(99,102,241,0.1));
-}
-/* option 内两行布局：第一行 label+勾选，第二行表名小字 */
-.fa-domain-option-main {
-  display: flex; flex-direction: column; align-items: flex-start;
-  gap: 2px; min-width: 0; flex: 1;
+  cursor: default;
 }
 .fa-domain-option-label {
-  display: flex; align-items: center; gap: 6px; width: 100%;
-  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  display: flex; align-items: center; gap: 6px; min-width: 0; flex: 1;
+  cursor: pointer;
 }
-/* 第二行：域内表（上传文件）列表，单行省略，悬停 title 看全 */
-.fa-domain-option-tables {
-  max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+.fa-domain-option-label:hover .fa-domain-name { color: var(--brand-600); }
+.fa-domain-item.active .fa-domain-name { color: var(--brand-600); font-weight: 700; }
+.fa-domain-name {
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  transition: color 0.15s;
+}
+.fa-domain-count {
   font-size: 11px; font-weight: 400; color: var(--text-3);
+  white-space: nowrap; flex-shrink: 0;
+}
+/* 展开箭头按钮 */
+.fa-domain-expand {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 22px; height: 22px; border: none; border-radius: 6px;
+  background: transparent; color: var(--text-3); cursor: pointer;
+  flex-shrink: 0; transition: all 0.15s;
+}
+.fa-domain-expand:hover { background: var(--brand-50, rgba(99,102,241,0.12)); color: var(--brand-600); }
+.fa-domain-expand svg { transition: transform 0.18s; }
+.fa-domain-expand.open svg { transform: rotate(180deg); }
+/* 展开区：域内表（上传文件）列表 */
+.fa-domain-tables {
+  padding: 2px 10px 8px 22px; display: flex; flex-direction: column; gap: 3px;
+}
+.fa-domain-table {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 3px 6px; border-radius: 6px; font-size: 12px;
+}
+.fa-domain-table:hover { background: var(--bg-2, rgba(0,0,0,0.03)); }
+.fa-domain-table.dim { color: var(--text-3); font-size: 11px; }
+.fa-domain-table-name {
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-1);
+}
+.fa-domain-table-rows {
+  font-size: 11px; color: var(--text-3); white-space: nowrap; flex-shrink: 0;
 }
 .floating-icon-btn {
   display: flex; align-items: center; justify-content: center;

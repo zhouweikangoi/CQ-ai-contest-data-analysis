@@ -5,8 +5,10 @@
  */
 
 export interface DomainTableInfo {
-  /** 表名（自定义域 = 上传文件名去扩展名） */
+  /** 表名（自定义域 = 上传文件名清洗后的安全名） */
   name: string;
+  /** 上传时的原始文件名（自定义域文件上传有值；内置域/数据库导入为空） */
+  file_name: string;
   /** 表中文名/注释（可能为空） */
   cn: string;
   row_count: number;
@@ -24,6 +26,7 @@ export function fetchDomainTables(domain: string): Promise<DomainTableInfo[]> {
       for (const t of data.tables || []) {
         tables.push({
           name: t.name,
+          file_name: t.file_name || "",
           cn: t.cn || "",
           row_count: typeof t.row_count === "number" ? t.row_count : 0,
         });
@@ -31,6 +34,10 @@ export function fetchDomainTables(domain: string): Promise<DomainTableInfo[]> {
       return tables;
     })
     .catch(() => [] as DomainTableInfo[]);
+  // 失败/空结果不缓存：下次展开可重试（如冷启动后端未就绪的首次拉取）
+  p.then((tables) => {
+    if (tables.length === 0) cache.delete(domain);
+  });
   cache.set(domain, p);
   return p;
 }

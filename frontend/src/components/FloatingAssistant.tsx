@@ -116,6 +116,8 @@ export default function FloatingAssistant({
   const [domainOpen, setDomainOpen] = useState(false);
   // 各域的表列表（域下拉展开时拉取，展示"域内有哪些表/上传了什么文件"）
   const [tablesByDomain, setTablesByDomain] = useState<Record<string, DomainTableInfo[]>>({});
+  // 手风琴：当前展开表列表的域（默认收起，避免多表平铺过长）
+  const [expandedDomain, setExpandedDomain] = useState<string | null>(null);
   const [messages, setMessages] = useState<Message[]>(() => {
     // 会话恢复：仅未登录（游客/桌面球）从本地恢复最近对话；
     // 登录后走后端会话（避免本地记录与后端双写、重启恢复出重复）
@@ -846,27 +848,54 @@ export default function FloatingAssistant({
                   <div className="fa-domain-dropdown">
                     {domains.map((d) => {
                       const tables = tablesByDomain[d.key];
-                      const tableText = tables?.length
-                        ? tables.map((t) => (t.cn ? `${t.cn}(${t.name})` : t.name)).join("、")
-                        : "";
+                      const expanded = expandedDomain === d.key;
+                      const tableCount = tables?.length ?? d.table_count;
                       return (
-                        <button
-                          key={d.key}
-                          className={`fa-domain-option${d.key === domain ? " active" : ""}`}
-                          onClick={() => {
-                            handleDomainChange(d.key);
-                            setDomainOpen(false);
-                          }}
-                        >
-                          <span className="fa-domain-option-main">
-                            <span className="fa-domain-option-label">{d.label}</span>
-                            {d.key === domain && <Check size={13} />}
-                            {/* 第二行：域内表（上传文件）列表，加载中/暂无时给占位 */}
-                            <span className="fa-domain-option-tables" title={tableText}>
-                              {tableText || (tables ? "（暂无表）" : `${d.table_count} 张表 · 加载中…`)}
+                        <div key={d.key} className={`fa-domain-item${d.key === domain ? " active" : ""}`}>
+                          {/* 第一行：域名（点击切换）+ 表数 + 展开箭头（点击看表列表） */}
+                          <div className="fa-domain-option">
+                            <span
+                              className="fa-domain-option-label"
+                              onClick={() => {
+                                handleDomainChange(d.key);
+                                setDomainOpen(false);
+                              }}
+                            >
+                              <span className="fa-domain-name">{d.label}</span>
+                              {d.key === domain && <Check size={13} />}
                             </span>
-                          </span>
-                        </button>
+                            <span className="fa-domain-count">{tableCount} 张表</span>
+                            <button
+                              className={`fa-domain-expand${expanded ? " open" : ""}`}
+                              title={expanded ? "收起表列表" : "查看域内表（上传文件）"}
+                              onClick={() => setExpandedDomain(expanded ? null : d.key)}
+                            >
+                              <ChevronDown size={12} />
+                            </button>
+                          </div>
+                          {/* 展开区：域内表（上传文件）列表，默认收起 */}
+                          {expanded && (
+                            <div className="fa-domain-tables">
+                              {tables && tables.length > 0 ? (
+                                tables.map((t) => {
+                                  const display = t.file_name
+                                    ? t.file_name
+                                    : t.cn
+                                      ? `${t.cn}(${t.name})`
+                                      : t.name;
+                                  return (
+                                    <div key={t.name} className="fa-domain-table" title={`${t.name} · ${t.row_count.toLocaleString()} 行`}>
+                                      <span className="fa-domain-table-name">📄 {display}</span>
+                                      <span className="fa-domain-table-rows">{t.row_count.toLocaleString()} 行</span>
+                                    </div>
+                                  );
+                                })
+                              ) : (
+                                <div className="fa-domain-table dim">{tables ? "（暂无表）" : "加载中…"}</div>
+                              )}
+                            </div>
+                          )}
+                        </div>
                       );
                     })}
                   </div>

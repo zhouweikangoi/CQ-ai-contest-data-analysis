@@ -27,6 +27,39 @@ from core.progress import create_tracker, get_tracker
 
 router = APIRouter()
 
+# ─── 表→原始文件名映射（展示层用：上传的表显示上传时的文件名） ───
+# 表名会被清洗为安全名（中文→下划线），原始文件名存此 manifest 供 UI 展示
+_TABLE_FILES_PATH = Path(Config.CUSTOM_DOMAINS_FILE).parent / "table_files.json"
+
+
+def _load_table_files() -> dict:
+    """{domain: {表名: 原始文件名}}"""
+    if _TABLE_FILES_PATH.exists():
+        try:
+            return json.loads(_TABLE_FILES_PATH.read_text(encoding="utf-8"))
+        except Exception:
+            return {}
+    return {}
+
+
+def _save_table_files(data: dict) -> None:
+    try:
+        _TABLE_FILES_PATH.write_text(
+            json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+    except Exception:
+        pass
+
+
+def record_table_files(domain: str, table_names: list[str], file_name: str) -> None:
+    """记录一次上传产生的 表名 → 原始文件名（Excel 多 sheet 共用同一文件名）"""
+    if not table_names or not file_name:
+        return
+    data = _load_table_files()
+    domain_map = data.setdefault(domain, {})
+    for t in table_names:
+        domain_map[t] = file_name
+    _save_table_files(data)
+
 
 # ─── 响应模型 ─────────────────────────────────────────────────
 
@@ -139,6 +172,9 @@ async def upload_file(
 
     tables = [TableInfo(name=t["name"], rows=t["rows"]) for t in result["tables"]]
     resp = UploadResponse(tables=tables, domain=domain)
+
+    # 记录 表名 → 原始文件名（UI 展示"上传的文件名"用）
+    record_table_files(domain, [t.name for t in tables], filename)
 
     if tracker:
         tracker.set_done({"tables": [t.model_dump() for t in tables], "domain": domain})
@@ -263,9 +299,13 @@ async def delete_domain(domain_key: str):
         except Exception:
             pass
 
-    # 删除注册信息
+    # 删除注册信息 + 表文件 manifest
     del custom[domain_key]
     save_custom_domains(custom)
+    files = _load_table_files()
+    if domain_key in files:
+        del files[domain_key]
+        _save_table_files(files)
     return {"ok": True, "domain": domain_key}
 
 
@@ -281,6 +321,8 @@ async def get_domain_schema(domain: str):
     except Exception as e:
         return {"domain": domain, "tables": [], "error": str(e)}
     cn_meta = _load_schema_cn().get(domain, {})
+    # 表 → 原始上传文件名（UI 显示用；内置域/数据库导入无记录）
+    file_map = _load_table_files().get(domain, {})
 
     tables = []
     for s in schemas:
@@ -288,6 +330,7 @@ async def get_domain_schema(domain: str):
         sample_rows = s.get("sample_rows") or []
         tables.append({
             "name": s["table_name"],
+            "file_name": file_map.get(s["table_name"], ""),
             "cn": meta.get("table_cn", ""),
             "row_count": s.get("row_count", 0),
             "columns": [
