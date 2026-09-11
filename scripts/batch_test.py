@@ -63,7 +63,9 @@ def load_task_questions(domain_dir: str, task_file: str) -> list:
 def ask_system(question: str, domain: str) -> dict:
     """调用系统 API 获取回答"""
     try:
-        resp = httpx.post(API_URL, json={"question": question, "domain": domain}, timeout=150.0,
+        # 单题预算：API 侧最坏 = 快速执行 30s + 改写 LLM 调用 + 宽松执行 90s ≈ 140s，
+        # 再加上 SQL 生成时间，客户端超时必须留足（否则慢题会被误判为请求失败）
+        resp = httpx.post(API_URL, json={"question": question, "domain": domain}, timeout=240.0,
                           trust_env=False)  # 本地服务直连，避免被系统 HTTP_PROXY 劫持
         return resp.json()
     except Exception as e:
@@ -187,13 +189,18 @@ def run_test(domains_to_test: list[str], mode: str, limit: int = 0, resume: bool
                     sample_match += 1
                     sample_result = " ✅完全匹配"
                 else:
-                    # 检查是否能返回相同结果
+                    # 检查是否能返回相同结果（同样装超时：慢 SQL 不能把整批挂住）
                     try:
                         db_path = Config.get_db_path(domain_key)
                         conn = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True)
-                        gen_rows = conn.execute(gen_sql).fetchall()
-                        exp_rows = conn.execute(expected_sql).fetchall()
-                        conn.close()
+                        _deadline = time.monotonic() + 30.0
+                        conn.set_progress_handler(
+                            lambda: 1 if time.monotonic() > _deadline else 0, 100000)
+                        try:
+                            gen_rows = conn.execute(gen_sql).fetchall()
+                            exp_rows = conn.execute(expected_sql).fetchall()
+                        finally:
+                            conn.close()
                         if gen_rows == exp_rows:
                             sample_match += 1
                             sample_result = " ✅结果一致"

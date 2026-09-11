@@ -52,8 +52,21 @@ def _get_model():
             return _model
         try:
             from sentence_transformers import SentenceTransformer
-            _model = SentenceTransformer(_EMBED_MODEL)
-            logger.info("RAG embedding model loaded: %s", _EMBED_MODEL)
+            # 本地缓存优先：SentenceTransformer 默认会先联网问 HuggingFace Hub
+            # 对比版本（国内直连 HF 慢+重试，实测 26~70s），而模型早已缓存在
+            # ~/.cache/huggingface；local_files_only 直接读缓存只要 0.2s。
+            import time as _t
+            _t0 = _t.time()
+            try:
+                _model = SentenceTransformer(_EMBED_MODEL, local_files_only=True)
+                logger.info("RAG embedding model loaded (local cache): %s in %.1fs",
+                            _EMBED_MODEL, _t.time() - _t0)
+            except Exception as _local_err:
+                logger.warning("本地无 %s 缓存(%s)，回退联网下载（首次较慢）",
+                               _EMBED_MODEL, str(_local_err)[:80])
+                _model = SentenceTransformer(_EMBED_MODEL)
+                logger.info("RAG embedding model loaded (downloaded): %s in %.1fs",
+                            _EMBED_MODEL, _t.time() - _t0)
         except Exception as e:
             logger.warning("Failed to load embedding model: %s", e)
             _model = None

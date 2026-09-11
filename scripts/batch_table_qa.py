@@ -40,11 +40,12 @@ def save_results(results: dict) -> None:
 
 def ask(question_id: str, question: str, task: str) -> dict:
     """调用 API 回答一题"""
+    # 单题预算：大表 SQL 路线含超时重试（30s 快跑 + LLM 改写 + 90s 兜底），客户端留足
     resp = httpx.post(API_URL, json={
         "task": task,
         "question_id": question_id,
         "question": question,
-    }, timeout=180, trust_env=False)  # 本地服务直连，避免被系统 HTTP_PROXY 劫持
+    }, timeout=240, trust_env=False)  # 本地服务直连，避免被系统 HTTP_PROXY 劫持
     return resp.json()
 
 

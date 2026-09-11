@@ -8,17 +8,21 @@
 - 游客（无 token）→ 内存会话（core/session.py，1h TTL）
 """
 from typing import Optional
+import asyncio
 import json
 
 from fastapi import APIRouter
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 
+from config import Config
+from core.meta_qa import answer_meta
 from core.router import classify_intent, classify_granularity
 from core.summary import generate_summary_and_options
 from core.text2sql import generate_sql, generate_sql_stream, fix_sql
 from core.safety import validate_sql
-from core.db import execute_query
+from core.db import execute_query, QueryTimeoutError
+from core.sql_rewrite import rewrite_latest_per_group
 from core.chart_infer import infer_chart_type
 from core.report import generate_report
 from core.modeling import analyze
@@ -150,12 +154,49 @@ def is_empty_result(rows: list) -> bool:
 
 
 # ── 查询执行 + 自适应修复 ──
+async def _rewrite_slow_sql(
+    question: str, sql: str, timeout_msg: str, domain: str,
+    conv_history: list[dict] | None = None,
+) -> str:
+    """
+    慢 SQL 语义等价改写：成功返回新 SQL，失败返回空串（调用方走宽松预算兜底）。
+
+    改写必须保持语义等价——实测把 WHERE 过滤挪进窗口函数 PARTITION 会改变结果
+    （同一题 15 行 → 355 行），所以只推荐"先分组聚合再 JOIN"这一种安全模板。
+    """
+    from core.text2sql import fix_sql
+
+    fix_msg = (
+        f"{timeout_msg}。请改写这条 SQL 以消除相关子查询（外层每一行都重新执行一次"
+        "子查询是慢的根因）。硬性要求（违反任何一条都会改变答案）："
+        "① 语义完全等价：结果必须与原子查询完全一致，包括并列值取到多行的情况；"
+        "② 只允许“先分组聚合再 JOIN 回主表”这一种改法：把子查询改写成 "
+        "(SELECT 分组列, MAX(目标列) AS 别名 FROM 子查询表 GROUP BY 分组列)，"
+        "再 JOIN 回主表并保持原比较条件；"
+        "③ 聚合子查询内部只能保留原子查询内部已有的条件（原子查询没有 WHERE 就不加），"
+        "绝对不能把外层 WHERE 的条件搬进去（例如外层的 状态=1 必须原样留在最外层）；"
+        "④ 外层 WHERE 的所有条件原样保留；"
+        "⑤ 不要用 ROW_NUMBER/RANK 等只保留一行一组的写法（并列多行会被丢掉）。"
+        "只输出改写后的 SQL。")
+    try:
+        fixed = await fix_sql(question, sql, fix_msg, domain=domain,
+                              conv_history=conv_history)
+        new_sql = (fixed.get("sql") or "").strip()
+        if new_sql and new_sql.upper() != sql.strip().upper():
+            return new_sql
+    except Exception:
+        pass
+    return ""
+
+
 async def execute_query_with_retry(
     question: str, sql: str, domain: str,
     conv_history: list[dict] | None = None,
 ) -> dict:
     """
-    执行查询并处理两个"静默假结论"场景：
+    执行查询并处理三类问题：
+    0. 慢 SQL：先做确定性等价改写（"每组最新一条"相关子查询 → 行值 IN 聚合，
+       实测 150s → 0.16s）→ 用放宽预算执行 → 仍超时才让 LLM 做语义等价改写
     1. SQL 用 date('now') 相对时间过滤且返回 0 行（静态历史快照无当前时间
        数据）→ 自动让 LLM 去掉时间条件重试
     2. 最终 0 行且带 WHERE → 返回友好 notice（条件过严/取值可能不存在）
@@ -165,15 +206,27 @@ async def execute_query_with_retry(
     from core.chart_infer import infer_chart_type
     from core.text2sql import fix_sql
 
-    def _exec(s: str):
-        qr = execute_query(s, domain=domain)
+    def _exec(s: str, timeout: float | None = None):
+        qr = execute_query(s, domain=domain, timeout=timeout)
         return qr["columns"], qr["rows"]
 
     notice = ""
+    # ① 确定性等价改写（不调 LLM，只做可证明等价的变换）：
+    #    "每组最新一条"的相关子查询改成一次聚合，实测 150s 跑不完 → 0.16s；
+    #    匹配不上就原样执行
+    sql, _ = rewrite_latest_per_group(sql)
     try:
-        columns, rows = _exec(sql)
-    except Exception:
-        raise
+        columns, rows = _exec(sql, timeout=Config.SQL_TIMEOUT_EXECUTE_SECONDS)
+    except QueryTimeoutError as te:
+        # ② 仍超时 → LLM 语义等价改写（严格提示词）作最后手段；
+        #    LLM 改写有改语义的风险（曾把外层 is_alert=1 下推进聚合子查询，
+        #    同一题 15 行变 355 行），所以必须先走确定性改写、再兜底预算
+        rewritten = await _rewrite_slow_sql(
+            question, sql, str(te), domain, conv_history)
+        if not rewritten:
+            raise
+        sql = rewritten
+        columns, rows = _exec(sql, timeout=Config.SQL_TIMEOUT_EXECUTE_SECONDS)
 
     # 0 结果 + 带 WHERE → 自动修复一次（防"静默假结论"）：
     # date('now') 相对时间 → 历史快照无当前数据，去掉时间条件；
@@ -221,7 +274,45 @@ async def execute_query_with_retry(
     return {"columns": columns, "rows": rows, "chart": chart, "notice": notice, "sql": sql}
 
 
+def _truncation_notice(notice: str, sql: str, question: str, n_rows: int) -> str:
+    """
+    不变量①：结果被截断时必须显式告知。
+
+    实测案例：用户问"这是什么数据"，模型生成 `SELECT * FROM Sheet1 LIMIT 10`
+    只返回 10 行且毫无提示，用户以为看到了全部数据。
+    """
+    import re as _re
+
+    extra = ""
+    if n_rows and n_rows >= Config.MAX_RESULT_ROWS:
+        extra = (f"结果已按系统上限截断为 {Config.MAX_RESULT_ROWS} 行，"
+                 f"如需完整数据请缩小查询范围")
+    else:
+        m = _re.search(r"\blimit\s+(\d+)", sql or "", _re.I)
+        if m and not _re.search(r"前\s*\d+|top\s*\d+|最多|限制", question or "", _re.I):
+            extra = f"仅返回前 {m.group(1)} 条（查询含 LIMIT {m.group(1)}）"
+    if not extra:
+        return notice
+    return f"{notice}；{extra}" if notice else extra
+
+
+def _overview_notice(notice: str, columns: list, rows: list) -> str:
+    """
+    不变量②：有结果就不能只给裸表。
+
+    没有摘要/正文时补一句结果概览（列构成 + 规模），避免用户面对一张
+    没有任何解释的表——实测"这是什么数据"就落在这种情况。
+    """
+    if not rows or not columns:
+        return notice
+    cols = "、".join(str(c) for c in columns[:6]) + ("…" if len(columns) > 6 else "")
+    extra = f"结果概览：{len(rows)} 行 × {len(columns)} 列（{cols}）"
+    return f"{notice}；{extra}" if notice else extra
+
+
 @router.post("/ask", response_model=AskResponse)
+# ─── 回答层不变量（与通道无关，挡住整类不一致） ─────────────────
+
 async def ask(req: AskRequest):
     """智能路由：自动分类并执行对应分析"""
     if not req.question.strip():
@@ -237,6 +328,16 @@ async def ask(req: AskRequest):
                 conv_history = _history_from_messages(msgs)
     else:
         conv_history = get_history(req.session_id) if req.session_id else []
+
+    # ── 数据说明类问题（有哪些表/多少行/字段含义/取值/空值）：确定性回答，不执行 SQL ──
+    meta_answer = answer_meta(req.question, req.domain)
+    if meta_answer:
+        resp = AskResponse(intent="meta", answer=meta_answer)
+        if user:
+            resp.conversation_id = _save_turn(
+                user, req.conversation_id, req.domain, req.question,
+                {"question": meta_answer})
+        return resp
 
     intent = classify_intent(req.question)
 
@@ -370,12 +471,20 @@ async def ask(req: AskRequest):
                         options.append(o)
                 options = options[:6]
 
+        # 不变量①：截断必须显式告知；②：有结果就不能只给裸表
+        notice = _truncation_notice(notice, sql, req.question, len(rows))
+        if rows and not summary:
+            notice = _overview_notice(notice, columns, rows)
+
         # RAG 持久 few-shot 积累（质量门禁：仅"执行成功且非 0 行且非
         # date('now') 时间过滤"的 SQL 入库，防止错误答案污染索引）
         if rows and "date('now'" not in sql.lower() and not conv_history:
             try:
                 from core import rag
-                await rag.add_sql_example(req.question, sql, req.domain)
+                # 积累是锦上添花，绝不能拖慢主链路：embedding 冷启动可达数十秒，
+                # 超时即跳过（本次不入库，不影响回答）
+                await asyncio.wait_for(
+                    rag.add_sql_example(req.question, sql, req.domain), timeout=3.0)
             except Exception:
                 pass
 
@@ -447,6 +556,25 @@ async def ask_stream(req: AskRequest):
                 conv_history = _history_from_messages(msgs)
     else:
         conv_history = get_history(req.session_id) if req.session_id else []
+
+    # ── 数据说明类问题：确定性回答（不生成 SQL），直接以 result 事件返回 ──
+    meta_answer = answer_meta(req.question, req.domain)
+    if meta_answer:
+        async def _meta_stream():
+            yield _sse_event("intent", {"intent": "meta"})
+            conv_id = None
+            if user:
+                conv_id = _save_turn(
+                    user, req.conversation_id, req.domain, req.question,
+                    {"question": meta_answer})
+            yield _sse_event("result", {
+                "intent": "meta",
+                "answer": meta_answer,
+                "conversation_id": conv_id,
+            })
+            yield _sse_event("done", {})
+
+        return StreamingResponse(_meta_stream(), media_type="text/event-stream")
 
     intent = classify_intent(req.question)
 
@@ -618,12 +746,19 @@ async def ask_stream(req: AskRequest):
                             options.append(o)
                     options = options[:6]
 
+            # 不变量①：截断必须显式告知；②：有结果就不能只给裸表
+            notice = _truncation_notice(notice, sql, req.question, len(rows))
+            if rows and not summary:
+                notice = _overview_notice(notice, columns, rows)
+
             # RAG 持久 few-shot 积累（质量门禁：仅执行成功且非 0 行、
             # 非 date('now')、非多轮追问的 SQL 入库）
             if rows and "date('now'" not in sql.lower() and not conv_history:
                 try:
                     from core import rag
-                    await rag.add_sql_example(req.question, sql, req.domain)
+                    # 同上：积累不能拖慢主链路，超时即跳过
+                    await asyncio.wait_for(
+                        rag.add_sql_example(req.question, sql, req.domain), timeout=3.0)
                 except Exception:
                     pass
 

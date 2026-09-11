@@ -66,7 +66,12 @@ class Config:
         return self.get_db_path()
 
     # 安全
+    # SQL 执行预算（秒），两档：
+    #   SQL_TIMEOUT_SECONDS        快速预算——首次执行用，慢查询尽快暴露以触发改写重试
+    #   SQL_TIMEOUT_EXECUTE_SECONDS 最终预算——改写失败时兜底重跑，避免"正确但慢"的
+    #                               查询拿不到结果（正确性优先于速度）
     SQL_TIMEOUT_SECONDS: int = 30
+    SQL_TIMEOUT_EXECUTE_SECONDS: int = 90
     MAX_RESULT_ROWS: int = 1000
 
     # 服务

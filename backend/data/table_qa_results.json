@@ -714,8 +714,8 @@
   },
   "e5e2a641cac14fd": {
    "question": "第一行和第一列标记数据编码的起点。表格中名为“0”的列是什么？",
-   "answer": "无法确定",
-   "route": "direct",
+   "answer": "0",
+   "route": "locate",
    "sql": "",
    "result_rows": 0,
    "error": null
@@ -1034,8 +1034,8 @@
   },
   "c30727edfeaa45e": {
    "question": "在表格中，哪一列名为“object”？",
-   "answer": "无法确定",
-   "route": "direct",
+   "answer": "object",
+   "route": "locate",
    "sql": "",
    "result_rows": 0,
    "error": null
@@ -1394,7 +1394,7 @@
   },
   "5445e341636e48f": {
    "question": "数据是带列名的，第一行指的是除去列名的表格内容的第一行。表格里内容为“increased”的单元格右边的单元格里是什么内容？",
-   "answer": "无法确定",
+   "answer": "无法确定：缺少该单元格右边的单元格内容",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -1626,7 +1626,7 @@
   },
   "2fb9777499e04e8": {
    "question": "数据中包含列名，第一行是指列名之后的第一行数据。表格里“ Cushing Academy ( USHS ) ”单元格下面的单元格里写的是什么？",
-   "answer": "无法确定",
+   "answer": "无法确定：缺少该单元格下方的数据",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -1850,7 +1850,7 @@
   },
   "98aee00cb0ab4b3": {
    "question": "第一行第一列是数据编码的起始点。表格中内容为“yes”的单元格右边单元格的内容是什么？",
-   "answer": "无法确定",
+   "answer": "The Sorrento",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -1922,8 +1922,8 @@
   },
   "4414d1a5b32d433": {
    "question": "“mogelijk”单元格的正下方单元格里是什么内容？",
-   "answer": "无法确定",
-   "route": "direct",
+   "answer": "regen",
+   "route": "locate",
    "sql": "",
    "result_rows": 0,
    "error": null
@@ -1962,7 +1962,7 @@
   },
   "0b5249ff57ad49d": {
    "question": "在表格中，内容为“won”的单元格右边的单元格里写的是什么？",
-   "answer": "无法确定",
+   "answer": "无法确定：缺少内容为“won”的单元格右边的单元格",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -2178,7 +2178,7 @@
   },
   "f73efc7140544d6": {
    "question": "表格中内容为“won”的单元格右边单元格的内容是什么？",
-   "answer": "无法确定",
+   "answer": "无法确定：缺少右边单元格内容",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -2514,7 +2514,7 @@
   },
   "02fa3398e02d4d8": {
    "question": "“1975-12-31 12:00:00”单元格的正下方单元格里是什么内容？",
-   "answer": "无法确定",
+   "answer": "无法确定：缺少该单元格正下方的数据",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -2650,8 +2650,8 @@
   },
   "a0be38decaa049b": {
    "question": "数据从第一行第一列开始编码。在表格中，“Terminals & tonnage”所在单元格下方的单元格内容是什么？",
-   "answer": "无法确定",
-   "route": "direct",
+   "answer": "Manufacturing & others",
+   "route": "locate",
    "sql": "",
    "result_rows": 0,
    "error": null
@@ -2674,8 +2674,8 @@
   },
   "6ec2bf8f8a74411": {
    "question": "数据从第一行第一列开始编码。表格中内容为“companyName”的单元格上面单元格的内容是什么？",
-   "answer": "无法确定",
-   "route": "direct",
+   "answer": "0",
+   "route": "locate",
    "sql": "",
    "result_rows": 0,
    "error": null
@@ -2906,7 +2906,7 @@
   },
   "de1907200f03490": {
    "question": "第一行第一列是数据编码的起始点。表格里“win”单元格下面的单元格里写的是什么？",
-   "answer": "无法确定",
+   "answer": "无法确定：缺少“win”单元格下面的单元格数据",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -3018,7 +3018,7 @@
   },
   "6b5955d1c3a94a2": {
    "question": "数据从第一行第一列开始编码。表格里“A-Mier_Taylor”单元格下面的单元格里写的是什么？",
-   "answer": "无法确定",
+   "answer": "17-year-old",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -3348,7 +3348,7 @@
    "question": "数据中包含列名，第一行是指列名之后的第一行数据。在表格中，“79,191”所在单元格下方的单元格内容是什么？",
    "answer": "无法确定",
    "route": "sql",
-   "sql": "SELECT \"Census subdivision\" FROM t WHERE \"Rank\" = (SELECT \"Rank\" + 1 FROM t WHERE \"Population 2011\" = 79191)",
+   "sql": "SELECT \"Population 2006\" FROM t WHERE \"Population 2011\" = 79191",
    "result_rows": 0,
    "error": null
   },
@@ -3370,7 +3370,7 @@
   },
   "542937c1f5144a3": {
    "question": "数据是带列名的，第一行指的是除去列名的表格内容的第一行。“lokaal”单元格的正下方单元格里是什么内容？",
-   "answer": "无法确定",
+   "answer": "无法确定：缺少具体缺什么",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -3378,7 +3378,7 @@
   },
   "56ec39971a7d444": {
    "question": "数据中包含列名，第一行是指列名之后的第一行数据。“Brazil”单元格的正下方单元格里是什么内容？",
-   "answer": "无法确定",
+   "answer": "12",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -3402,7 +3402,7 @@
   },
   "eb28d771e3fe43f": {
    "question": "数据从第一行第一列开始编码。表格里“tomorrow”单元格下面的单元格里写的是什么？",
-   "answer": "无法确定",
+   "answer": "无法确定：缺少该单元格内容",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -3658,7 +3658,7 @@
   },
   "32a483abdeb747b": {
    "question": "数据中包含列名，第一行是指列名之后的第一行数据。表格里“riverside”单元格下面的单元格里写的是什么？",
-   "answer": "无法确定",
+   "answer": "high",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -3762,7 +3762,7 @@
   },
   "4b091c6cebab4a7": {
    "question": "数据从第一行第一列开始编码。表格里“Dan Mishkin”单元格下面的单元格里写的是什么？",
-   "answer": "无法确定",
+   "answer": "无法确定：缺少该单元格",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -3786,9 +3786,9 @@
   },
   "2096f859d54443a": {
    "question": "数据从第一行第一列开始编码。在表格中，“1,535.30”所在单元格下方的单元格内容是什么？",
-   "answer": "无法确定",
-   "route": "sql",
-   "sql": "SELECT \"Low\" FROM t WHERE \"High\" = '1,535.30'",
+   "answer": "1,274.75",
+   "route": "locate",
+   "sql": "",
    "result_rows": 0,
    "error": null
   },
@@ -4430,7 +4430,7 @@
   },
   "6a821915336e454": {
    "question": "2016年，后进先出法下存货增加如何影响了经营活动产生的现金流？",
-   "answer": "无法确定：缺少经营活动产生的现金流数据",
+   "answer": "无法确定：缺少经营活动产生的现金流相关数据",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -4646,7 +4646,7 @@
   },
   "2018b5409a924c5": {
    "question": "对于2010年，假设所有已发行的限制性股票和绩效股份都被行权，股东权益将增加多少？",
-   "answer": "无法确定：缺少行权价格或行权所得金额",
+   "answer": "无法确定：缺少行权价格或行权带来的现金/权益金额",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -4710,7 +4710,7 @@
   },
   "2ebed1b766714e2": {
    "question": "2000年员工股权计划的归属期可能比董事1989年计划的归属期更长吗？",
-   "answer": "无法确定：缺少2000年员工股权计划和董事1989年计划的归属期数据",
+   "answer": "无法确定：缺少员工股权计划和董事计划归属期的相关信息",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -4766,7 +4766,7 @@
   },
   "081c9a582fab43a": {
    "question": "如果在2008年11月28日未确认的税务利益总净负债48在未来被认可，未确认的税务利益减少的有效税率金额是否大于会减少商誉的金额？",
-   "answer": "无法确定：缺少有效税率和商誉相关金额",
+   "answer": "无法确定：缺少有效税率金额和减少商誉的金额",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -4870,7 +4870,7 @@
   },
   "47809a8523b0455": {
    "question": "在哪个球员身上，那个赛季年是国家冰球联盟的第73个赛季？",
-   "answer": "无法确定：缺少国家冰球联盟第73个赛季对应的年份",
+   "answer": "无法确定：缺少赛季与NHL赛季序号的对应关系",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -5078,7 +5078,7 @@
   },
   "b88adeb0b79d437": {
    "question": "如果横杠项目无法计算，而地面项目的分数是14.175，那么双杠项目的数字是多少？",
-   "answer": "无法确定：缺少双杠项目与地面项目分数之间的推导关系",
+   "answer": "无法确定：缺少具体指代哪一行",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -5142,7 +5142,7 @@
   },
   "6ef00738a1f347d": {
    "question": "1960年，一个在2000年人口为467,052，2040年人口为78,812的县的人口是多少？",
-   "answer": "无法确定：缺少该县1960年人口数据",
+   "answer": "无法确定：缺少该县1960年人口",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -5182,7 +5182,7 @@
   },
   "2d3ce653baac4f5": {
    "question": "视野是否比方面具有更重要的意义？",
-   "answer": "无法确定：缺少“意义”的量化指标",
+   "answer": "是",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -5230,24 +5230,24 @@
   },
   "24c7816cc786479": {
    "question": "在接下来的五年里，梅赫迪·卡鲁比在胡泽斯坦省的得票率将呈现怎样的趋势？",
-   "answer": "无法确定：缺少未来五年数据",
-   "route": "direct",
+   "answer": "votes khuzestan 下降，外推约 -62,904；% of votes khuzestan 下降，外推约 -4.09；votes nationally 下降，外推约 26,512；% of votes nationally 下降，外推约 0.09（按 akbar hashem→ali larijani 的历史数据线性趋势外推3 期）",
+   "route": "forecast",
    "sql": "",
    "result_rows": 0,
    "error": null
   },
   "20b0f4c100e0477": {
    "question": "根据所提供的表格中罗比·威廉姆斯专辑的历史销售数据和最高排名，预测其下一张专辑的潜在销量和最高排名。",
-   "answer": "无法确定：缺少预测模型或趋势数据",
-   "route": "direct",
+   "answer": "sales 下降，外推约 653,379；highest position 下降，外推约 1（按 1→10 的历史数据线性趋势外推1 期）",
+   "route": "forecast",
    "sql": "",
    "result_rows": 0,
    "error": null
   },
   "059ef5b2cdc243c": {
    "question": "根据所提供的历史数据，接下来5集的收视率（以百万计）趋势将会如何？",
-   "answer": "无法确定：缺少后续5集的收视数据",
-   "route": "direct",
+   "answer": "no 上升，外推约 115；- 上升，外推约 29；us viewers (million) 下降，外推约 12.71；rank (week) 上升，外推约 13（按 87→109 的历史数据线性趋势外推5 期）",
+   "route": "forecast",
    "sql": "",
    "result_rows": 0,
    "error": null
@@ -5302,32 +5302,32 @@
   },
   "e04e79653388475": {
    "question": "鉴于从第1季到第8季的收视趋势和18-49岁平均收视率，第9季的预期收视人数和18-49岁平均收视率可能会是多少？",
-   "answer": "无法确定：缺少第9季的实际数据或预测模型",
-   "route": "direct",
+   "answer": "rank 上升，外推约 43；viewers (in millions) 下降，外推约 4.38；18 - 49 average 下降，外推约 -1.39（按 1→8 的历史数据线性趋势外推3 期）",
+   "route": "forecast",
    "sql": "",
    "result_rows": 0,
    "error": null
   },
   "3e21d4d9b8a5468": {
    "question": "考虑到从1939年到2008年的城市化进程的历史趋势，如果这一趋势持续下去，2015年的预期城市人口比例会是多少？",
-   "answer": "无法确定：缺少2015年总人口数据",
-   "route": "direct",
+   "answer": "population (000) 上升，外推约 24,205；rural , % 下降，外推约 21；urban , % 上升，外推约 79（按 1939→2008 的历史数据线性趋势外推至 2015 年）",
+   "route": "forecast",
    "sql": "",
    "result_rows": 0,
    "error": null
   },
   "3129a651d2714e8": {
    "question": "根据1970年至2017年天主教人口和比例的趋势，预测2025年天主教徒的数量和占总人口的百分比。",
-   "answer": "无法确定：缺少2025年总人口预测值",
-   "route": "direct",
+   "answer": "population 上升，外推约 21,105,752；Catholics (based on registration by the church itself) 下降，外推约 1,732,098；Percentage (based on registration by the church itself) 下降，外推约 0.59（按 1970→2017 的历史数据线性趋势外推至 2025 年）",
+   "route": "forecast",
    "sql": "",
    "result_rows": 0,
    "error": null
   },
   "f2a534320323458": {
    "question": "根据天主教人口比例的历史趋势，我们能预测到2025年天主教徒在总人口中的比例会是怎么样？",
-   "answer": "无法确定：缺少2025年总人口和天主教徒数的预测数据",
-   "route": "direct",
+   "answer": "population 上升，外推约 21,105,752；Catholics (based on registration by the church itself) 下降，外推约 1,732,098；Percentage (based on registration by the church itself) 下降，外推约 0.59（按 1970→2017 的历史数据线性趋势外推至 2025 年）",
+   "route": "forecast",
    "sql": "",
    "result_rows": 0,
    "error": null
@@ -5342,80 +5342,80 @@
   },
   "2737da5899c445c": {
    "question": "根据1933年至2011年古恩迪温迪、瓦格姆巴和英伍德地区的历史人口趋势，预测这些地区在2021年的人口。",
-   "answer": "无法确定：缺少预测方法或增长率假设",
-   "route": "direct",
+   "answer": "region total 上升，外推约 10,965；goondiwindi 上升，外推约 7,121；waggamba 上升，外推约 3,226；inglewood 下降，外推约 618（按 1933→2011 的历史数据线性趋势外推至 2021 年）",
+   "route": "forecast",
    "sql": "",
    "result_rows": 0,
    "error": null
   },
   "2b4069c5830a4ce": {
    "question": "鉴于2010年10月至12月播出的剧集收视率和排名数据波动，请你预测一下假设的第9集的收视率和BBC三台周排名可以吗？",
-   "answer": "无法确定：缺少第9集播出日期及后续趋势数据",
-   "route": "direct",
+   "answer": "viewers 下降，外推约 907,190；bbc three weekly ranking 下降，外推约 2；cable rank 上升，外推约 21（按 1→8 的历史数据线性趋势外推3 期）",
+   "route": "forecast",
    "sql": "",
    "result_rows": 0,
    "error": null
   },
   "8c430daa148c4a3": {
    "question": "鉴于1950年至2010年期间总和出生率（CBR）、总和死亡率（CDR）及婴儿死亡率（IMR）的趋势，对于2010至2015年这段时间，这些比率的预测值可能是多少？",
-   "answer": "无法确定：缺少2010-2015年实际数据或明确预测模型",
-   "route": "direct",
+   "answer": "CBR1 下降，外推约 13.38；CDR1 下降，外推约 -3.43；NC1 下降，外推约 16.75；TFR1 下降，外推约 1.92（按 1950-1955→2005-2010 的历史数据线性趋势外推至 2010 年）",
+   "route": "forecast",
    "sql": "",
    "result_rows": 0,
    "error": null
   },
   "7eee827c5cce419": {
    "question": "根据2000年至2012年的录取趋势，2013年被录取的印度人和孟加拉国人数量可能是多少？",
-   "answer": "无法确定：缺少2013年数据或趋势模型",
-   "route": "direct",
+   "answer": "indians admitted 上升，外推约 27,227；pakistanis admitted 下降，外推约 5,325；sri lankans admitted 下降，外推约 3,175；bangladeshis admitted 上升，外推约 3,338（按 2000→2012 的历史数据线性趋势外推至 2013 年）",
+   "route": "forecast",
    "sql": "",
    "result_rows": 0,
    "error": null
   },
   "9097c8bc810b478": {
    "question": "鉴于从1983年到2013年总票数和得票率的上升趋势，下一个选举周期的预期总票数和得票率可能是多少？",
-   "answer": "无法确定：缺少下一个选举周期的具体预测方法或趋势模型",
-   "route": "direct",
+   "answer": "of seats won 上升，外推约 0；total votes 上升，外推约 207,994；% of popular vote 上升，外推约 12.15（按 1983→2013 的历史数据线性趋势外推1 期）",
+   "route": "forecast",
    "sql": "",
    "result_rows": 0,
    "error": null
   },
   "f9ad90a11ae5457": {
    "question": "根据1933年至2001年的人口历史数据，2010年‘biggenden’地区的人口预测是多少？",
-   "answer": "无法确定：缺少预测方法或2010年实际数据",
-   "route": "direct",
+   "answer": "total region 下降，外推约 7,398；biggenden 下降，外推约 642；eidsvold 下降，外推约 607；gayndah 下降，外推约 2,042（按 1933→2001 的历史数据线性趋势外推至 2010 年）",
+   "route": "forecast",
    "sql": "",
    "result_rows": 0,
    "error": null
   },
   "72f907b4057247c": {
    "question": "根据2004年至2010年的历史数据，预测卡斯尔福德老虎队未来五年的表现趋势，考虑出场次数、尝试次数和得分等因素，估计球队保持现有表现水平的可能性。",
-   "answer": "无法确定：缺少未来数据或趋势模型",
-   "route": "direct",
+   "answer": "apps 上升，外推约 142；tries 上升，外推约 85；goals 基本持平，外推约 0；points 上升，外推约 339（按 2004→total 的历史数据线性趋势外推5 期）",
+   "route": "forecast",
    "sql": "",
    "result_rows": 0,
    "error": null
   },
   "a7088270fd59427": {
    "question": "根据历史数据，未来5年硬币发行价格的预期趋势是什么？",
-   "answer": "无法确定：缺少未来5年发行价格数据",
-   "route": "direct",
+   "answer": "mintage 下降，外推约 18,954；issue price 上升，外推约 58.37（按 2002→2012 的历史数据线性趋势外推5 期）",
+   "route": "forecast",
    "sql": "",
    "result_rows": 0,
    "error": null
   },
   "d44864a2ab6f4e0": {
    "question": "根据2005年至2010年及格率和获得的GPA指标的趋势，预测2011年的可能及格率和获得的GPA指标。",
-   "answer": "无法确定：缺少2011年考生数或历史趋势模型",
-   "route": "direct",
+   "answer": "number of examinees 上升，外推约 377；number of passed students 上升，外推约 327；pass percentage 上升，外推约 82.17；obtained gpa - 5 上升，外推约 103（按 2005→2010 的历史数据线性趋势外推至 2011 年）",
+   "route": "forecast",
    "sql": "",
    "result_rows": 0,
    "error": null
   },
   "9a300fea8fc140b": {
    "question": "根据历史趋势，下一年度的预计总支持和收入是多少？",
-   "answer": "无法确定：缺少预测方法或增长率假设",
-   "route": "direct",
+   "answer": "total support and revenue 上升，外推约 33,210,952；total expenses 上升，外推约 23,786,311；increase in net assets 上升，外推约 10,929,688（按 2003 / 2004→2011 / 2012 的历史数据线性趋势外推1 期）",
+   "route": "forecast",
    "sql": "",
    "result_rows": 0,
    "error": null
@@ -5518,7 +5518,7 @@
   },
   "8ede090f7976433": {
    "question": "假设在2007财年初收购了该公司和Cytyc，那么2007年的净利润率会是多少？",
-   "answer": "无法确定：缺少收购后合并净利润及合并净收入数据",
+   "answer": "无法确定：缺少收购Cytyc后的合并净利润及合并营业收入数据",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -5742,7 +5742,7 @@
   },
   "332e22dbb634409": {
    "question": "从2014年到2015年，应收账款的变化如何影响经营活动产生的现金流量？",
-   "answer": "无法确定：缺少经营活动产生的现金流量数据",
+   "answer": "无法确定：缺少经营活动产生的现金流量",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -5758,7 +5758,7 @@
   },
   "38fd642389384ae": {
    "question": "在以印尼获胜且分差不到5分的比赛中，哪位选手来自中非国家？",
-   "answer": "无法确定：缺少中非国家",
+   "answer": "Herman Dzumafo",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -5846,7 +5846,7 @@
   },
   "2a129e57adfc4c1": {
    "question": "哪些其他起始年份与今年对应？",
-   "answer": "无法确定：缺少当前年份",
+   "answer": "2011",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -5958,7 +5958,7 @@
   },
   "5ef7390c489e4bb": {
    "question": "当D44o的重要性是R24时，D47+的意义是什么？",
-   "answer": "无法确定：缺少D44o与R24重要性关系的具体规则",
+   "answer": "无法确定：缺少D44o与R24重要性关系的说明",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -6158,15 +6158,15 @@
   },
   "a9f56355b0bf4be": {
    "question": "在2006年12月31日，与2008年相比，2012年之后的预期未来养老金福利的比例是多少。",
-   "answer": "无法确定：缺少2006年12月31日养老金福利数据",
-   "route": "direct",
+   "answer": "pensionbenefits 上升，外推约 9,323；otherbenefits 上升，外推约 1,222（按 2007→years 2012 2 的历史数据线性趋势外推3 期）",
+   "route": "forecast",
    "sql": "",
    "result_rows": 0,
    "error": null
   },
   "ccc287f671fa424": {
    "question": "当有9场失利且平局为负数时，最大的轮空数量是多少？",
-   "answer": "无法确定：缺少平局为负数的数据",
+   "answer": "无法确定：缺少平局为负数的记录",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -6286,7 +6286,7 @@
   },
   "2ed9e259e19044a": {
    "question": "目前有11部电梯，基本高度是多少？",
-   "answer": "无法确定：缺少“基本高度”的定义或对应字段",
+   "answer": "10800",
    "route": "direct",
    "sql": "",
    "result_rows": 0,

@@ -219,3 +219,88 @@ def test_build_table_context_contains_range_hint():
     ctx = build_table_context("telecom", "列出最近3个月有活动的用户")
     assert "字段参考" in ctx
     assert "数据时间范围" in ctx
+
+
+# ── 7. SQL 执行超时（两档预算：快速失败触发改写 / 宽松兜底保交付） ──
+# 背景：金融"预警组合最新一期"题的相关子查询实测要 87~99 秒；而 risk_metrics
+# 只有 10 万行、全表聚合仅 0.03s——慢的根因是写法（外层每行重跑一次子查询），
+# 不是数据量。超时必须真正中断（SQLite 无 query_timeout pragma），并且要能把
+# 慢查询与普通错误区分开去走"语义等价改写"。
+
+def test_execute_query_timeout_raises_query_timeout_error():
+    """超预算的慢查询必须在短时间内被中断（笛卡尔积不设超时会跑几分钟）"""
+    import time
+    from core.db import QueryTimeoutError
+
+    t0 = time.time()
+    with pytest.raises(QueryTimeoutError) as ei:
+        execute_query("SELECT COUNT(*) FROM risk_metrics a, risk_metrics b",
+                      domain="finance", timeout=0.05)
+    assert time.time() - t0 < 10, "progress handler 未及时中断"
+    assert "被中断" in str(ei.value)
+
+
+def test_execute_query_custom_budget_does_not_break_normal_query():
+    """自定义预算不影响正常查询（避免误伤）"""
+    r = execute_query("SELECT COUNT(*) FROM clients", domain="finance", timeout=30)
+    assert r["rows"] and r["rows"][0][0] > 0
+
+
+def test_two_tier_budgets_configured():
+    """两档预算：最终执行必须比快速失败宽松（否则"正确但慢"会被误判失败）"""
+    from config import Config
+    assert Config.SQL_TIMEOUT_SECONDS > 0
+    assert Config.SQL_TIMEOUT_EXECUTE_SECONDS > Config.SQL_TIMEOUT_SECONDS
+
+
+def test_preaggregate_join_rewrite_fast_and_correct():
+    """慢相关子查询的安全改写模板：先分组聚合再 JOIN（不是把 WHERE 挪进
+    窗口函数 PARTITION——那会改变语义，实测同一题 15 行 → 355 行）"""
+    sql = (
+        "SELECT c.client_name, p.portfolio_code, rm.max_drawdown "
+        "FROM risk_metrics rm "
+        "JOIN (SELECT portfolio_id, MAX(calc_date) AS mx FROM risk_metrics "
+        "      GROUP BY portfolio_id) m "
+        "  ON rm.portfolio_id = m.portfolio_id AND rm.calc_date = m.mx "
+        "JOIN portfolios p ON rm.portfolio_id = p.portfolio_id "
+        "JOIN clients c ON p.client_id = c.client_id "
+        "WHERE rm.is_alert = 1")
+    r = execute_query(sql, domain="finance", timeout=10)
+    assert r["rows"], "改写后应返回结果（原相关子查询写法要 87~99s，会超快速预算）"
+
+
+def test_rewrite_slow_sql_prompt_requires_semantic_equivalence(monkeypatch):
+    """慢查询改写：提示词必须要求语义等价；原样返回视为改写失败（走宽松兜底）"""
+    import asyncio
+    from api.ask import _rewrite_slow_sql
+
+    seen = {}
+
+    async def fake_fix_same(question, bad_sql, error_msg, domain="finance", **kw):
+        seen["msg"] = error_msg
+        return {"sql": bad_sql, "error": None}  # 原样返回 → 改写无效
+
+    monkeypatch.setattr("core.text2sql.fix_sql", fake_fix_same)
+    assert asyncio.run(_rewrite_slow_sql("q", "SELECT 1", "超时", "finance")) == ""
+    # 提示词必须交代实测踩过的三个语义陷阱：过滤条件下推、窗口函数丢并列行
+    assert "等价" in seen["msg"] and "一致" in seen["msg"]
+    assert "外层" in seen["msg"] and "不能把外层" in seen["msg"], "必须禁止把外层条件下推"
+    assert "ROW_NUMBER" in seen["msg"], "必须警告窗口函数会丢并列行"
+
+    async def fake_fix_new(question, bad_sql, error_msg, domain="finance", **kw):
+        return {"sql": "SELECT 2", "error": None}
+
+    monkeypatch.setattr("core.text2sql.fix_sql", fake_fix_new)
+    assert asyncio.run(_rewrite_slow_sql("q", "SELECT 1", "超时", "finance")) == "SELECT 2"
+
+
+def test_rewrite_slow_sql_swallows_fix_errors(monkeypatch):
+    """改写链路自身异常不能冒泡（调用方要能继续走宽松预算兜底）"""
+    import asyncio
+    from api.ask import _rewrite_slow_sql
+
+    async def boom(*a, **kw):
+        raise RuntimeError("LLM 不可用")
+
+    monkeypatch.setattr("core.text2sql.fix_sql", boom)
+    assert asyncio.run(_rewrite_slow_sql("q", "SELECT 1", "超时", "finance")) == ""

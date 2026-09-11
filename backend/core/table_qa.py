@@ -11,6 +11,7 @@
 - 大表（≥ 12K 字符）→ 转为 SQLite，LLM 生成 SQL → 执行 → LLM 转最终答案
 """
 import json
+import logging
 import re
 import sqlite3
 import tempfile
@@ -19,8 +20,11 @@ from pathlib import Path
 import pandas as pd
 
 from core.llm import call_deepseek
-from core.db import get_connection
+from core.db import get_connection, _install_timeout
+from core.sql_rewrite import rewrite_latest_per_group
 from config import Config
+
+logger = logging.getLogger(__name__)
 
 # 非结构化数据目录（来自配置，可通过环境变量覆盖）
 DATA_DIR = Path(Config.NONSTRUCTURED_DATA_DIR)
@@ -300,7 +304,8 @@ _SMALL_SYSTEM = """你是一个数据分析专家。根据提供的表格内容�
 5. 表格中"数字 ( 数字 )"的形式表示负数，括号内是绝对值，计算时取负号
 6. 表格中的货币符号（$、￥ 等）与千分位逗号在计算时忽略
 7. 多条件问题（含"同时满足…且…"）逐条核对每个条件，给出满足全部条件的答案
-8. 数值答案保留合理精度（百分比一般两位小数），不要带单位文字"""
+8. 数值答案保留合理精度（百分比一般两位小数），不要带单位文字
+9. 问题给出筛选条件时（如"人口为467052的县"、"11部电梯"、"第N行"），**先在表中定位满足条件的行**，再读该行对应列的值——不要因为"没有直接写着答案的那一行"就放弃；表里确实找不到才输出无法确定"""
 
 _LARGE_SYSTEM = """你是一个数据分析专家。根据提供的表名、表结构和示例数据，生成 SQLite 查询语句来回答问题。
 规则：
@@ -368,40 +373,51 @@ async def _answer_large(question: str, df: pd.DataFrame) -> dict:
             return {"answer": "", "route": "sql", "error": "LLM 未生成有效 SQL"}
 
         # Step 2: 执行 SQL（失败时回传错误给 LLM 修正，最多 2 次）
+        # 每次执行装 progress-handler 超时：临时库没有索引，相关子查询极易卡死。
+        # 前两次用快速预算（超时信息进 fix prompt 促使改写），最后一次放宽预算兜底
+        # （正确但慢的查询仍能拿到结果）
         result = None
         exec_error = None
         for fix_attempt in range(3):
+            # 确定性等价改写（幂等）："每组最新一条"相关子查询 → 行值 IN 聚合
+            sql, _ = rewrite_latest_per_group(sql)
+            budget = (Config.SQL_TIMEOUT_EXECUTE_SECONDS if fix_attempt >= 2
+                      else Config.SQL_TIMEOUT_SECONDS)
             conn = sqlite3.connect(db_path)
             try:
+                _install_timeout(conn, budget)
                 cursor = conn.execute(sql)
                 columns = [d[0] for d in cursor.description] if cursor.description else []
                 rows = cursor.fetchall()
                 result = (columns, rows)
             except Exception as e:
                 exec_error = str(e)
-                # 最后一次尝试后不再修正
-                if fix_attempt >= 2:
-                    break
-                fix_messages = [
-                    {"role": "system", "content": _LARGE_SYSTEM},
-                    {"role": "user", "content": (
-                        f"{schema_prompt}\n\n问题: {question}\n"
-                        f"你之前生成的 SQL 执行报错:\n{sql}\n\n错误信息: {exec_error}\n"
-                        f"请修正 SQL（注意列名加双引号、SQLite 函数限制），只输出修正后的 SQL。"
-                    )},
-                ]
-                raw_fix = await call_deepseek(fix_messages, temperature=0.1, max_tokens=1024)
-                sql = _extract_sql(raw_fix)
-                if not sql:
-                    exec_error = "LLM 修正后未返回有效 SQL"
-                    break
+                result = None
             finally:
                 conn.close()
 
             if result is not None:
+                break  # 执行成功
+            if fix_attempt >= 2:
+                break  # 最后一次尝试后不再修正
+            fix_messages = [
+                {"role": "system", "content": _LARGE_SYSTEM},
+                {"role": "user", "content": (
+                    f"{schema_prompt}\n\n问题: {question}\n"
+                    f"你之前生成的 SQL 执行报错:\n{sql}\n\n错误信息: {exec_error}\n"
+                    f"请修正 SQL（注意列名加双引号、SQLite 函数限制）；若错误是执行超时，"
+                    f"请消除相关子查询（先按分组聚合再 JOIN 回主表）并保持语义等价。"
+                    f"只输出修正后的 SQL。"
+                )},
+            ]
+            raw_fix = await call_deepseek(fix_messages, temperature=0.1, max_tokens=1024)
+            sql = _extract_sql(raw_fix)
+            if not sql:
+                exec_error = "LLM 修正后未返回有效 SQL"
                 break
-            return {"answer": "", "route": "sql", "error": f"SQL 执行失败: {exec_error}"}
 
+        if result is None:
+            return {"answer": "", "route": "sql", "error": f"SQL 执行失败: {exec_error}"}
         columns, rows = result
         if not columns:
             return {"answer": "", "route": "sql", "error": "SQL 无返回结果"}
@@ -442,6 +458,211 @@ def _extract_sql(text: str) -> str:
     return ""
 
 
+# ─── 表格定位类问题：确定性解析（列名查找 / 按内容定位单元格取邻格） ──
+
+_NEIGHBOR_MAP = [
+    (re.compile(r"右边|右侧|右方|右面"), (0, 1)),
+    (re.compile(r"左边|左侧|左方|左面"), (0, -1)),
+    (re.compile(r"下面|下方|正下方|下边"), (1, 0)),
+    (re.compile(r"上面|上方|正上方|上边"), (-1, 0)),
+]
+_COL_LOOKUP_RE = re.compile(
+    r"哪一列[^“”\"']*[“\"']([^”\"']+)[”\"']"      # 哪一列名为"object"
+    r"|名为\s*[“\"']([^”\"']+)[”\"']\s*的列"        # 名为"0"的列
+)
+_CELL_TARGET_RE = re.compile(
+    r"内容为\s*[“\"']([^”\"']+)[”\"']"              # 内容为"yes"的单元格
+    r"|[“\"']([^”\"']+)[”\"']\s*(?:所在)?单元格"     # "mogelijk"单元格
+)
+
+
+def _locate_answer(df: pd.DataFrame, question: str) -> str | None:
+    """
+    表格定位类问题的确定性解答（列名查找 / 按内容定位单元格并取邻格）。
+
+    动机：全量测评里 table_query 有 20 题是纯定位题
+    （如"内容为 X 的单元格右边的单元格是什么"、"哪一列名为 Y"），
+    模型一律答"无法确定"——其实遍历表格字符串即可精确回答，零成本零幻觉。
+    """
+    if df.empty:
+        return None
+    q = question or ""
+
+    # 1) 列名查找：答案就是匹配到的表头
+    m = _COL_LOOKUP_RE.search(q)
+    if m:
+        name = next((g for g in m.groups() if g), "").strip()
+        if name:
+            for col in df.columns:
+                if str(col).strip().lower() == name.lower():
+                    return str(col).strip()
+
+    # 2) 单元格导航：定位目标值所在格 → 取指定方向的邻格
+    nav = next(((rgx, d) for rgx, d in _NEIGHBOR_MAP if rgx.search(q)), None)
+    if not nav:
+        return None
+    _, (dr, dc) = nav
+    m2 = _CELL_TARGET_RE.search(q)
+    if not m2:
+        return None
+    target = next((g for g in m2.groups() if g), "").strip().lower()
+    if not target:
+        return None
+
+    n_rows, n_cols = len(df), len(df.columns)
+    for r in range(n_rows):
+        for c in range(n_cols):
+            if str(df.iat[r, c]).strip().lower() != target:
+                continue
+            nr, nc = r + dr, c + dc
+            if 0 <= nr < n_rows and 0 <= nc < n_cols:
+                return str(df.iat[nr, nc]).strip()
+            # 目标在第一行、取"上面"→ 表头就是它的上方单元格
+            if nr < 0 and 0 <= nc < n_cols and r == 0:
+                return str(df.columns[nc]).strip()
+            return None
+    return None
+
+
+# ─── 预测/趋势类问题：确定性趋势外推（复用 core.modeling） ──────
+
+_FORECAST_RE = re.compile(r"预测|预计|预期|趋势|走势|未来|下一个|下一届|下一年|下一期|接下来|展望")
+_CN_NUM = {"一": 1, "二": 2, "两": 2, "三": 3, "四": 4, "五": 5,
+           "六": 6, "七": 7, "八": 8, "九": 9, "十": 10}
+
+
+def _is_forecast_question(question: str) -> bool:
+    return bool(_FORECAST_RE.search(question or ""))
+
+
+def _forecast_periods(question: str) -> int:
+    """从问题里取外推期数（"未来5年"→5、"接下来5集"→5、"下一个"→1），默认 3"""
+    m = re.search(
+        r"(?:未来|接下来|后续|之后|下)\s*(\d+|[一二两三四五六七八九十]+)\s*"
+        r"(?:年|期|集|个|届|季度|月|轮|张|次)?",
+        question or "",
+    )
+    if m:
+        t = m.group(1)
+        if t.isdigit():
+            return max(1, min(int(t), 20))
+        if t in _CN_NUM:
+            return _CN_NUM[t]
+    if re.search(r"下一个|下一届|下一年|下一期|下个", question or ""):
+        return 1
+    return 3
+
+
+_TIME_COL_RE = re.compile(r"year|date|period|time|season|episode|election|年|期", re.I)
+
+
+def _looks_like_time_axis(col: str, vals: list[float]) -> bool:
+    """判断某列是不是时间轴（年份/期号），外推时应该拿它当 x 轴而不是当指标"""
+    if _TIME_COL_RE.search(str(col)):
+        return True
+    if len(vals) >= 3 and all(abs(v - round(v)) < 1e-9 for v in vals):
+        increasing = all(b >= a for a, b in zip(vals, vals[1:]))
+        if increasing and 1900 <= vals[0] <= 2100:
+            return True
+        if increasing and abs(vals[-1] - vals[0] - (len(vals) - 1)) < 1e-6:
+            return True
+    return False
+
+
+def _numeric_series(df: pd.DataFrame, min_points: int = 4):
+    """
+    挑出可做趋势外推的数值列 → [(列名, [数值])]
+
+    要求：点数足够、列基本填满、**排除时间轴列**（否则会把"year 上升"这种
+    无意义结果写进答案）。
+    """
+    out = []
+    for col in df.columns:
+        cleaned = df[col].astype(str).str.replace(r"[,$%\s]", "", regex=True)
+        vals = pd.to_numeric(cleaned, errors="coerce")
+        vlist = [float(v) for v in vals.dropna().tolist()]
+        if len(vlist) < min_points or len(vlist) < 0.6 * len(df):
+            continue
+        if _looks_like_time_axis(str(col), vlist):
+            continue
+        out.append((str(col), vlist))
+    return out
+
+
+def _table_last_year(df: pd.DataFrame) -> int | None:
+    """取表格第一列最后一行里的年份（用于把"预测2015年"换算成外推期数）"""
+    try:
+        m = re.search(r"(19|20)\d{2}", str(df.iloc[-1, 0]))
+        return int(m.group(0)) if m else None
+    except Exception:
+        return None
+
+
+def _forecast_periods(question: str, df: pd.DataFrame | None = None) -> tuple[int, str]:
+    """
+    确定外推期数与依据说明。
+
+    优先按问题给出的目标年份换算：问题问 2015 年、表止于 2008 年 → 外推 7 期
+    （比固定 3 期准得多，全量测评里 17 道预测题多数都点明了目标年份）。
+    """
+    years = [int(y) for y in re.findall(r"(?:19|20)\d{2}", question or "")]
+    if df is not None and years:
+        last = _table_last_year(df)
+        ahead = [y for y in years if last is not None and y > last]
+        if ahead:
+            target = min(ahead)
+            return max(1, min(target - last, 30)), f"至 {target} 年"
+    m = re.search(
+        r"(?:未来|接下来|后续|之后|下)\s*(\d+|[一二两三四五六七八九十]+)\s*"
+        r"(?:年|期|集|个|届|季度|月|轮|张|次)?",
+        question or "",
+    )
+    if m:
+        t = m.group(1)
+        if t.isdigit():
+            return max(1, min(int(t), 30)), f"{int(t)} 期"
+        if t in _CN_NUM:
+            return _CN_NUM[t], f"{_CN_NUM[t]} 期"
+    if re.search(r"下一个|下一届|下一年|下一期|下个", question or ""):
+        return 1, "下一期"
+    return 3, "3 期"
+
+
+def _forecast_answer(df: pd.DataFrame, question: str) -> str | None:
+    """
+    对表内数值列做线性趋势外推，返回"方向 + 预测值 + 依据"。
+
+    动机：全量测评发现 43 道"无法确定"里有 17 道（40%）是"预测未来X期"类问题，
+    模型一律答"缺少预测模型"——而项目本来就有趋势外推能力（core.modeling，
+    结构化路径在用），只是表格问答这条链路没接上。
+    """
+    series = _numeric_series(df)
+    if not series:
+        return None
+    from core.modeling import trend_forecast
+
+    periods, note = _forecast_periods(question, df)
+    try:
+        first, last = str(df.iloc[0, 0])[:12], str(df.iloc[-1, 0])[:12]
+        span = f"{first}→{last}"
+    except Exception:
+        span = ""
+
+    parts = []
+    for col, vals in series[:4]:
+        fc = trend_forecast(vals, periods=periods)
+        if not fc.get("forecast"):
+            continue
+        v = fc["forecast"][-1]
+        shown = f"{v:,.0f}" if all(abs(x - round(x)) < 1e-9 for x in vals) else f"{v:,.2f}"
+        direction = "上升" if fc["slope"] > 0 else ("下降" if fc["slope"] < 0 else "基本持平")
+        parts.append(f"{col} {direction}，外推约 {shown}")
+    if not parts:
+        return None
+    basis = f"（按 {span} 的历史数据线性趋势外推{note}）" if span else f"（线性趋势外推{note}）"
+    return "；".join(parts) + basis
+
+
 # ─── 主入口 ───────────────────────────────────────────────────
 
 async def answer_question(task: str, qid: str, question: str) -> dict:
@@ -458,6 +679,27 @@ async def answer_question(task: str, qid: str, question: str) -> dict:
     table_text = get_table_text(task, qid)
     if not table_text:
         return {"answer": "", "route": "", "error": f"未找到题目 {qid} 的表格数据"}
+
+    # 表格定位类（列名查找 / 按内容取邻格）→ 确定性解析，零成本零幻觉
+    try:
+        df_locate = parse_table(table_text)
+        if not df_locate.empty:
+            located = _locate_answer(df_locate, question)
+            if located:
+                return {"answer": located, "route": "locate", "error": None}
+    except Exception as e:  # noqa: BLE001 - 定位失败退回常规路径
+        logger.debug("单元格定位失败，回退常规路径: %s", e)
+
+    # 预测/趋势类 → 先试确定性趋势外推（复用 modeling，避免"缺少预测模型"式放弃）
+    if _is_forecast_question(question):
+        try:
+            df = parse_table(table_text)
+            if not df.empty:
+                forecast = _forecast_answer(df, question)
+                if forecast:
+                    return {"answer": forecast, "route": "forecast", "error": None}
+        except Exception as e:  # noqa: BLE001 - 外推失败退回常规路径
+            logger.debug("趋势外推失败，回退常规路径: %s", e)
 
     # 小表 → 直接推理
     if len(table_text) < LARGE_TABLE_THRESHOLD:

@@ -10,6 +10,7 @@ import asyncio
 import json
 import re
 
+from config import Config
 from core.llm import call_deepseek
 from core.text2sql import generate_sql, fix_sql, build_table_context
 from core.safety import validate_sql
@@ -76,7 +77,9 @@ async def _execute_sub_query(question: str, domain: str, max_fix_retries: int = 
         return {"sql": sql, "columns": [], "rows": [], "error": f"SQL 校验失败: {err_msg}"}
 
     try:
-        query_result = execute_query(sql, domain=domain)
+        # 子查询结果是报告的最终输入，用宽松预算（避免正确但慢的子查询被判失败）
+        query_result = execute_query(
+            sql, domain=domain, timeout=Config.SQL_TIMEOUT_EXECUTE_SECONDS)
         return {"sql": sql, "columns": query_result["columns"], "rows": query_result["rows"], "error": None}
     except Exception as e:
         return {"sql": sql, "columns": [], "rows": [], "error": f"查询失败: {str(e)}"}

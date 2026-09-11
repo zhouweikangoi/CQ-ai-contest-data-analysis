@@ -6,9 +6,11 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 from typing import Optional
 
+from config import Config
 from core.text2sql import generate_sql, fix_sql
 from core.safety import validate_sql
 from core.db import execute_query
+from core.sql_rewrite import rewrite_latest_per_group
 from core.chart_infer import infer_chart_type
 from core.session import add_turn, get_history
 from core import auth as auth_core
@@ -108,7 +110,11 @@ async def chat(req: ChatRequest):
 
     # Step 3: 执行查询
     try:
-        query_result = execute_query(sql, domain=req.domain)
+        # 确定性等价改写："每组最新一条"的相关子查询 → 行值 IN 聚合（实测 150s → 0.16s）
+        sql, _ = rewrite_latest_per_group(sql)
+        # 最终执行用宽松预算：正确但慢的查询仍返回结果（快速失败改写见 /ask）
+        query_result = execute_query(
+            sql, domain=req.domain, timeout=Config.SQL_TIMEOUT_EXECUTE_SECONDS)
         chart = infer_chart_type(query_result["columns"], query_result["rows"], sql)
 
         # 记录对话轮次（供追问使用）

@@ -7,6 +7,7 @@ import re
 
 import numpy as np
 
+from config import Config
 from core.llm import call_deepseek
 from core.text2sql import generate_sql, fix_sql
 from core.safety import validate_sql
@@ -353,7 +354,9 @@ async def analyze(question: str, domain: str = "finance") -> dict:
                 "error": f"SQL 校验失败: {err_msg}"}
 
     try:
-        query_result = execute_query(sql, domain=domain)
+        # 建模取数是最终执行，用宽松预算（正确但慢的查询仍能进入建模）
+        query_result = execute_query(
+            sql, domain=domain, timeout=Config.SQL_TIMEOUT_EXECUTE_SECONDS)
     except Exception as e:
         return {"summary": "", "modeling": {}, "sql": sql, "columns": [], "rows": [],
                 "error": f"查询失败: {str(e)}"}
@@ -381,7 +384,9 @@ async def analyze(question: str, domain: str = "finance") -> dict:
             ok2, err2 = validate_sql(fixed_sql, domain=domain)
             if ok2:
                 try:
-                    q2 = execute_query(fixed_sql, domain=domain)
+                    q2 = execute_query(
+                        fixed_sql, domain=domain,
+                        timeout=Config.SQL_TIMEOUT_EXECUTE_SECONDS)
                     columns, rows = q2["columns"], q2["rows"]
                     sql = fixed_sql
                     model_col, values = _pick_model_column(columns, rows)
