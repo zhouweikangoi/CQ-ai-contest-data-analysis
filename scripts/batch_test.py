@@ -7,6 +7,7 @@
   python batch_test.py --domain 金融     # 只跑金融域
 """
 import json
+import re
 import time
 import argparse
 import httpx
@@ -27,8 +28,23 @@ DOMAIN_MAP = {
 }
 
 
+SUBMIT_DIR_NAME = "题一_结构化"
+
+
+def _submit_path(domain_cn: str) -> Path:
+    """提交格式文件路径（与赛题 task 文件同构：id / problem / sql）"""
+    submit_dir = Path(__file__).parent.parent / "output" / SUBMIT_DIR_NAME
+    submit_dir.mkdir(parents=True, exist_ok=True)
+    return submit_dir / f"{domain_cn}_result.json"
+
+
+def _dump_submission(domain_cn: str, items: list) -> None:
+    with open(_submit_path(domain_cn), "w", encoding="utf-8") as f:
+        json.dump(items, f, ensure_ascii=False, indent=1)
+
+
 def load_sample_answers(domain_dir: str) -> dict:
-    """加载样例答案 → {problem_text: expected_sql}"""
+    """加载样例答案 → {problem_text: expected_sql}（样例里 sql 为空的会被跳过）"""
     path = Path(domain_dir) / "样例答案.json"
     if not path.exists():
         return {}
@@ -47,26 +63,38 @@ def load_task_questions(domain_dir: str, task_file: str) -> list:
 def ask_system(question: str, domain: str) -> dict:
     """调用系统 API 获取回答"""
     try:
-        resp = httpx.post(API_URL, json={"question": question, "domain": domain}, timeout=60.0)
+        resp = httpx.post(API_URL, json={"question": question, "domain": domain}, timeout=150.0,
+                          trust_env=False)  # 本地服务直连，避免被系统 HTTP_PROXY 劫持
         return resp.json()
     except Exception as e:
         return {"error": str(e), "sql": "", "columns": [], "rows": []}
 
 
-def validate_sql_executable(sql: str, domain: str = "") -> tuple[bool, str]:
-    """验证 SQL 能否在对应域的数据库中执行"""
+def validate_sql_executable(sql: str, domain: str = "", timeout_seconds: float = 30.0) -> tuple[bool, str]:
+    """验证 SQL 能否在对应域的数据库中执行
+
+    注意：SQLite 没有 query_timeout，必须用 progress handler 中断，
+    否则遇到笛卡尔积等超慢查询会永久挂住（实测踩过：整批卡死 20 分钟）。
+    """
     if not sql.strip():
         return False, "空 SQL"
+    import time as _time
     try:
         db_path = Config.get_db_path(domain)
         conn = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True)
-        conn.execute(f"PRAGMA query_timeout = 10000")
-        cursor = conn.execute(sql)
-        row_count = len(cursor.fetchall())
-        conn.close()
-        return True, f"执行成功，返回 {row_count} 行"
+        deadline = _time.monotonic() + timeout_seconds
+        conn.set_progress_handler(lambda: 1 if _time.monotonic() > deadline else 0, 100000)
+        try:
+            cursor = conn.execute(sql)
+            row_count = len(cursor.fetchall())
+            return True, f"执行成功，返回 {row_count} 行"
+        finally:
+            conn.close()
     except Exception as e:
-        return False, str(e)
+        msg = str(e)
+        if "interrupted" in msg.lower():
+            return False, f"执行超时（>{timeout_seconds:.0f}s，多为相关子查询/全表扫描，SQL 可能正确但偏慢）"
+        return False, msg
 
 
 def normalize_sql(sql: str) -> str:
@@ -78,15 +106,17 @@ def normalize_sql(sql: str) -> str:
     return sql.lower()
 
 
-def run_test(domains_to_test: list[str], mode: str):
+def run_test(domains_to_test: list[str], mode: str, limit: int = 0, resume: bool = False):
     """运行测试"""
     total = 0
     passed_exec = 0  # SQL 可执行
     failed_exec = 0  # SQL 不可执行
+    empty_result = 0  # 可执行但 0 行（可能是错误口径，需人工抽查）
     sample_match = 0
     sample_total = 0
     errors = []
     results_output = []
+    submissions = {}  # 域 → 提交格式 [{id, problem, sql}]
 
     for domain_cn in domains_to_test:
         info = DOMAIN_MAP[domain_cn]
@@ -100,12 +130,29 @@ def run_test(domains_to_test: list[str], mode: str):
         if mode == "sample":
             # 只跑有样例答案的题
             questions = [q for q in questions if q["problem"] in sample_answers]
+        if limit:
+            questions = questions[:limit]
 
         print(f"\n{'='*60}")
         print(f"📊 {domain_cn} ({domain_key}) — {len(questions)} 题")
         print(f"{'='*60}")
 
+        submissions[domain_cn] = []
+        # 断点续跑：复用提交文件里已有 SQL 的题目（长跑中断后不必从头再来）
+        done_ids = set()
+        if resume and _submit_path(domain_cn).exists():
+            try:
+                for it in json.loads(_submit_path(domain_cn).read_text(encoding="utf-8")):
+                    if (it.get("sql") or "").strip():
+                        submissions[domain_cn].append(it)
+                        done_ids.add(it["id"])
+            except Exception:
+                done_ids = set()
+            if done_ids:
+                print(f"  ⏩ 断点续跑：已完成 {len(done_ids)} 题，跳过")
         for i, q in enumerate(questions):
+            if q["id"] in done_ids:
+                continue
             total += 1
             problem = q["problem"]
             # 去掉"请输出对应SQL语句"后缀，让问题更自然
@@ -123,6 +170,7 @@ def run_test(domains_to_test: list[str], mode: str):
                 errors.append({"id": q["id"], "domain": domain_cn, "problem": problem, "error": gen_error})
                 failed_exec += 1
                 results_output.append({"id": q["id"], "problem": problem, "sql": "", "error": gen_error})
+                submissions[domain_cn].append({"id": q["id"], "problem": problem, "sql": ""})
                 continue
 
             # 验证 SQL 可执行性
@@ -156,6 +204,10 @@ def run_test(domains_to_test: list[str], mode: str):
 
             if ok:
                 passed_exec += 1
+                # 注意：不能用 "0 行" in msg——"返回 10 行" 也含该子串
+                m = re.search(r"返回 (\d+) 行", msg)
+                if m and int(m.group(1)) == 0:
+                    empty_result += 1
                 print(f" ✅ 可执行{sample_result}")
             else:
                 failed_exec += 1
@@ -171,16 +223,28 @@ def run_test(domains_to_test: list[str], mode: str):
                 "exec_error": msg if not ok else None,
                 "sample_match": "match" in sample_result.lower() if sample_result else None,
             })
+            submissions[domain_cn].append({"id": q["id"], "problem": problem, "sql": gen_sql})
+
+            # 增量落盘：长跑中途中断不丢结果
+            if (i + 1) % 10 == 0:
+                _dump_submission(domain_cn, submissions[domain_cn])
 
             # 限流：避免 API 过载
             time.sleep(0.3)
+
+    # 保存提交格式（与赛题 task 文件同构：id / problem / sql）
+    for domain_cn, items in submissions.items():
+        _dump_submission(domain_cn, items)
+        print(f"  📤 提交文件: {_submit_path(domain_cn)}（{len(items)} 题）")
 
     # 输出总结
     print(f"\n{'='*60}")
     print(f"📋 测试总结")
     print(f"{'='*60}")
     print(f"  总题数: {total}")
-    print(f"  SQL 可执行: {passed_exec}/{total} ({passed_exec/total*100:.1f}%)")
+    if total:
+        print(f"  SQL 可执行: {passed_exec}/{total} ({passed_exec/total*100:.1f}%)")
+        print(f"  其中 0 行结果（需人工抽查口径）: {empty_result}")
     print(f"  SQL 不可执行: {failed_exec}/{total}")
     if sample_total > 0:
         print(f"  样例答案匹配: {sample_match}/{sample_total} ({sample_match/sample_total*100:.1f}%)")
@@ -208,6 +272,7 @@ if __name__ == "__main__":
     parser.add_argument("--all", action="store_true", help="跑全部题")
     parser.add_argument("--domain", type=str, help="指定域（金融/医疗/通信）")
     parser.add_argument("--limit", type=int, default=0, help="限制每个域的题数")
+    parser.add_argument("--resume", action="store_true", help="跳过提交文件里已有 SQL 的题目（断点续跑）")
     args = parser.parse_args()
 
     if args.domain:
@@ -216,4 +281,4 @@ if __name__ == "__main__":
         domains = ["金融", "医疗", "通信"]
 
     mode = "sample" if args.sample else "all"
-    run_test(domains, mode)
+    run_test(domains, mode, args.limit, args.resume)

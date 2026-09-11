@@ -44,7 +44,7 @@ def ask(question_id: str, question: str, task: str) -> dict:
         "task": task,
         "question_id": question_id,
         "question": question,
-    }, timeout=180)
+    }, timeout=180, trust_env=False)  # 本地服务直连，避免被系统 HTTP_PROXY 劫持
     return resp.json()
 
 

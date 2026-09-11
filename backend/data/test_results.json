@@ -1,43 +1,179 @@
 {
   "summary": {
-    "total": 4,
-    "passed_exec": 4,
+    "total": 21,
+    "passed_exec": 21,
     "failed_exec": 0,
-    "sample_match": 3,
-    "sample_total": 4
+    "sample_match": 0,
+    "sample_total": 0
   },
   "results": [
     {
-      "id": 1,
-      "problem": "查下咱医院有多少个科室？，请输出对应SQL语句",
-      "sql": "SELECT COUNT(*) FROM departments_wards",
+      "id": 171,
+      "problem": "找出推荐关系最广的用户，请输出对应SQL语句",
+      "sql": "SELECT referral_customer_id, COUNT(*) AS referral_count FROM customers WHERE referral_customer_id IS NOT NULL GROUP BY referral_customer_id ORDER BY referral_count DESC LIMIT 10",
       "executable": true,
       "exec_error": null,
-      "sample_match": false
+      "sample_match": null
     },
     {
-      "id": 2,
-      "problem": "列出所有姓张的患者名字和手机号，请输出对应SQL语句",
-      "sql": "SELECT patient_name, contact_phone FROM patient_master_index WHERE patient_name LIKE '张%'",
+      "id": 172,
+      "problem": "列出被推荐用户的平均消费，请输出对应SQL语句",
+      "sql": "SELECT AVG(c.total_spend) AS avg_spend FROM customers c WHERE c.referral_customer_id IS NOT NULL",
       "executable": true,
       "exec_error": null,
-      "sample_match": false
+      "sample_match": null
     },
     {
-      "id": 1,
-      "problem": "找出所有在北京的用户，请输出对应SQL语句",
-      "sql": "SELECT customer_id, customer_name \nFROM customers \nWHERE address_json LIKE '%北京%'",
+      "id": 173,
+      "problem": "显示产品价格的分布情况，请输出对应SQL语句",
+      "sql": "SELECT base_fee, COUNT(*) AS cnt FROM products GROUP BY base_fee ORDER BY base_fee",
       "executable": true,
       "exec_error": null,
-      "sample_match": false
+      "sample_match": null
     },
     {
-      "id": 2,
-      "problem": "列出所有欠费的用户，请输出对应SQL语句",
-      "sql": "SELECT customer_id, customer_name, customer_status\nFROM customers\nWHERE customer_status = '欠费'",
+      "id": 174,
+      "problem": "找出数据量最大的产品，请输出对应SQL语句",
+      "sql": "SELECT product_id, COUNT(*) AS cnt FROM subscriptions GROUP BY product_id ORDER BY cnt DESC LIMIT 1",
       "executable": true,
       "exec_error": null,
-      "sample_match": false
+      "sample_match": null
+    },
+    {
+      "id": 175,
+      "problem": "找出消费增长最快的用户，请输出对应SQL语句",
+      "sql": "SELECT customer_id, customer_name, total_spend, avg_monthly_spend FROM customers ORDER BY total_spend DESC LIMIT 20\n-- 说明: 数据无「消费增长」时间序列字段，已改用累计消费总额排序近似反映消费能力",
+      "executable": true,
+      "exec_error": null,
+      "sample_match": null
+    },
+    {
+      "id": 176,
+      "problem": "找出潜在流失用户，请输出对应SQL语句",
+      "sql": "SELECT customer_id, customer_name, customer_status, last_recharge_date, loyalty_months, avg_monthly_spend FROM customers WHERE customer_status IN ('停机', '预销户') OR (last_recharge_date IS NOT NULL AND last_recharge_date < date('now', '-90 days')) ORDER BY last_recharge_date ASC\n-- 说明: 数据为静态历史快照（last_recharge_date 范围 2025-09-18 ~ 2025-12-16），\"最近90天\"以 date('now') 计算可能偏离数据实际时间跨度，此处按停机/预销户状态及最近充值时间倒序识别潜在流失用户",
+      "executable": true,
+      "exec_error": null,
+      "sample_match": null
+    },
+    {
+      "id": 177,
+      "problem": "列出用户价值分层，请输出对应SQL语句",
+      "sql": "SELECT customer_id, customer_name, total_spend, avg_monthly_spend, loyalty_months, vip_level, credit_level FROM customers ORDER BY total_spend DESC\n-- 说明: 数据无「用户价值分层」字段，已改用 total_spend、avg_monthly_spend、loyalty_months、vip_level、credit_level 等价值相关指标列出",
+      "executable": true,
+      "exec_error": null,
+      "sample_match": null
+    },
+    {
+      "id": 178,
+      "problem": "显示用户的交叉购买倾向，请输出对应SQL语句",
+      "sql": "SELECT c.customer_id, c.customer_name, COUNT(DISTINCT s.product_id) AS product_count FROM customers c JOIN subscriptions s ON c.customer_id = s.customer_id GROUP BY c.customer_id, c.customer_name ORDER BY product_count DESC",
+      "executable": true,
+      "exec_error": null,
+      "sample_match": null
+    },
+    {
+      "id": 179,
+      "problem": "找出异常流量使用模式，请输出对应SQL语句",
+      "sql": "SELECT msisdn, call_type, data_volume_mb, call_start_time FROM cdr_detail WHERE data_volume_mb < 0 OR data_volume_mb > 10240 ORDER BY data_volume_mb DESC\n-- 说明: 数据无「异常流量」专用标记字段，已按流量异常值（负值或超大流量）口径识别",
+      "executable": true,
+      "exec_error": null,
+      "sample_match": null
+    },
+    {
+      "id": 180,
+      "problem": "显示用户的通话行为聚类，请输出对应SQL语句",
+      "sql": "SELECT msisdn, call_type, duration_seconds, data_volume_mb, sms_count, roaming_flag, call_result FROM cdr_detail\n-- 说明: 数据无「聚类标签」字段，已返回通话行为明细（通话类型、时长、流量、短信、漫游、呼叫结果）供后端聚类建模",
+      "executable": true,
+      "exec_error": null,
+      "sample_match": null
+    },
+    {
+      "id": 181,
+      "problem": "列出用户的资费敏感度，请输出对应SQL语句",
+      "sql": "SELECT customer_id, customer_name, avg_monthly_spend, total_spend, vip_level, credit_level FROM customers ORDER BY avg_monthly_spend ASC\n-- 说明: 数据无「资费敏感度」字段，已改用「月均消费 avg_monthly_spend」升序作为资费敏感度的近似口径（消费越低越敏感）",
+      "executable": true,
+      "exec_error": null,
+      "sample_match": null
+    },
+    {
+      "id": 182,
+      "problem": "显示渠道效率分析，请输出对应SQL语句",
+      "sql": "SELECT channel_code, COUNT(*) AS subscription_count, SUM(actual_monthly_fee) AS total_monthly_fee, AVG(actual_monthly_fee) AS avg_monthly_fee FROM subscriptions GROUP BY channel_code ORDER BY subscription_count DESC\n-- 说明: 数据无「渠道效率」专用指标，已改用办理渠道编码统计订购量与实际月费作为效率参考",
+      "executable": true,
+      "exec_error": null,
+      "sample_match": null
+    },
+    {
+      "id": 183,
+      "problem": "找出服务瓶颈，请输出对应SQL语句",
+      "sql": "SELECT first_level_reason, COUNT(*) AS record_count, AVG(duration_seconds) AS avg_duration, AVG(hold_duration_seconds) AS avg_hold, AVG(transfer_count) AS avg_transfer, AVG(satisfaction_score) AS avg_satisfaction FROM service_records GROUP BY first_level_reason ORDER BY record_count DESC\n-- 说明: 数据无「瓶颈」直接指标，已改用服务记录的一级原因分类统计（记录量、时长、等待、转接、满意度）识别服务瓶颈",
+      "executable": true,
+      "exec_error": null,
+      "sample_match": null
+    },
+    {
+      "id": 184,
+      "problem": "显示问题集中度分析，请输出对应SQL语句",
+      "sql": "SELECT first_level_reason, COUNT(*) AS cnt FROM service_records GROUP BY first_level_reason ORDER BY cnt DESC\n-- 说明: 数据无「问题」字段，已改用「一级原因分类(first_level_reason)」统计问题集中度",
+      "executable": true,
+      "exec_error": null,
+      "sample_match": null
+    },
+    {
+      "id": 185,
+      "problem": "找出客服技能匹配度，请输出对应SQL语句",
+      "sql": "SELECT skill_group, COUNT(*) AS cnt FROM service_records GROUP BY skill_group\n-- 说明: 数据无「技能匹配度」字段，已改用「技能组」统计服务记录数量",
+      "executable": true,
+      "exec_error": null,
+      "sample_match": null
+    },
+    {
+      "id": 186,
+      "problem": "列出营销活动的边际效应，请输出对应SQL语句",
+      "sql": "SELECT campaign_id, campaign_name, campaign_type, budget_amount, actual_cost, participants_count, conversion_count, conversion_rate, roi, start_date, end_date FROM marketing_campaigns ORDER BY actual_cost DESC\n-- 说明: 数据无「边际效应」直接字段，已改用活动成本(actual_cost)、参与人数(participants_count)、转化人数(conversion_count)、转化率(conversion_rate)、ROI(roi)等明细指标返回，供后端建模分析边际效应",
+      "executable": true,
+      "exec_error": null,
+      "sample_match": null
+    },
+    {
+      "id": 187,
+      "problem": "显示活动时间优化分析，请输出对应SQL语句",
+      "sql": "SELECT campaign_id, campaign_name, campaign_type, start_date, end_date, extend_date, status, participants_count, conversion_count, conversion_rate, roi, actual_cost, budget_amount FROM marketing_campaigns ORDER BY start_date DESC\n-- 说明: 数据为静态历史快照，start_date 范围为 2024-12-16 ~ 2025-12-16，无当前系统时间数据，已改为按活动开始日期倒序返回明细，供活动时间优化分析使用",
+      "executable": true,
+      "exec_error": null,
+      "sample_match": null
+    },
+    {
+      "id": 188,
+      "problem": "显示设备老化分析，请输出对应SQL语句",
+      "sql": "SELECT resource_id, resource_name, resource_type, vendor, equipment_model, installation_date, maintenance_status, fault_count_30d, mttr_hours, maintenance_cost, last_maintenance_date, next_maintenance_date FROM network_resources ORDER BY installation_date ASC\n-- 说明: 数据无「设备老化」专用字段，已改用「安装日期(installation_date)」升序排列，安装越早代表设备越老化",
+      "executable": true,
+      "exec_error": null,
+      "sample_match": null
+    },
+    {
+      "id": 189,
+      "problem": "找出投资回报率低的设备，请输出对应SQL语句",
+      "sql": "SELECT resource_id, resource_name, resource_type, maintenance_cost, current_utilization FROM network_resources ORDER BY maintenance_cost ASC LIMIT 10\n-- 说明: 数据无「投资回报率」字段，已改用「维护成本(maintenance_cost)」升序近似衡量设备投入产出效率",
+      "executable": true,
+      "exec_error": null,
+      "sample_match": null
+    },
+    {
+      "id": 190,
+      "problem": "列出网络拓扑中的关键节点，请输出对应SQL语句",
+      "sql": "SELECT resource_id, resource_name, resource_type, parent_resource_id FROM network_resources WHERE parent_resource_id IS NOT NULL ORDER BY resource_type, resource_id\n-- 说明: 数据无「网络拓扑关键节点」专用字段，已改用 network_resources 中作为父资源（parent_resource_id 非空）的资源作为拓扑关键节点口径",
+      "executable": true,
+      "exec_error": null,
+      "sample_match": null
+    },
+    {
+      "id": 191,
+      "problem": "显示系统整体健康度，请输出对应SQL语句",
+      "sql": "SELECT maintenance_status, COUNT(*) AS cnt, AVG(current_utilization) AS avg_utilization, AVG(avg_signal_strength) AS avg_signal, SUM(fault_count_30d) AS total_faults, AVG(mttr_hours) AS avg_mttr FROM network_resources GROUP BY maintenance_status\n-- 说明: 数据无「系统健康度」指标，已改用网络资源的维护状态、利用率、信号强度、故障次数、平均修复时间综合反映",
+      "executable": true,
+      "exec_error": null,
+      "sample_match": null
     }
   ],
   "errors": []

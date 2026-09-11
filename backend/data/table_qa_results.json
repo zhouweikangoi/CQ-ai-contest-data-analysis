@@ -2,7 +2,7 @@
  "table_query": {
   "2646e8725e97437": {
    "question": "第一行和第一列标记数据编码的起点。表格中哪一列被称为“谓词”？",
-   "answer": "谓词",
+   "answer": "predicate",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -34,7 +34,7 @@
   },
   "5b8609f2df8a438": {
    "question": "默认情况下，数据不包含行名称，而数据的第一列指的是完整表格的第一列。表中第1列的列名是什么？",
-   "answer": "无法确定",
+   "answer": "0",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -42,7 +42,7 @@
   },
   "d7f4b0cf255f4bb": {
    "question": "在表格中，哪一列被称为“subject”？",
-   "answer": "subject",
+   "answer": "1978 European Athletics Championships – men's long jump",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -66,7 +66,7 @@
   },
   "826b037b074c425": {
    "question": "数据默认没有行名称，而第一列是完整表格的第一列。在表格中哪一列的名称为“0”？",
-   "answer": "无法确定",
+   "answer": "0",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -90,7 +90,7 @@
   },
   "ed28397c2f024cb": {
    "question": "数据默认没有行名称，而第一列是完整表格的第一列。在该表中，哪一列的名称为“谓词”？",
-   "answer": "无法确定",
+   "answer": "predicate",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -122,7 +122,7 @@
   },
   "c1a7b7b231f94eb": {
    "question": "表格中哪一列被称为“行业”？",
-   "answer": "无法确定",
+   "answer": "Industry",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -138,7 +138,7 @@
   },
   "87df6f2c484346c": {
    "question": "表格中第2列的列名是什么？",
-   "answer": "无法确定",
+   "answer": "1",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -146,7 +146,7 @@
   },
   "d0eea8a35e56481": {
    "question": "第一行和第一列标记了数据编码的起点。表格中哪一列被称为“1”？",
-   "answer": "1",
+   "answer": "shooting",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -154,7 +154,7 @@
   },
   "b55b5b48856f41e": {
    "question": "该表中名为“subject”的列是什么？",
-   "answer": "无法确定",
+   "answer": "subject",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -162,7 +162,7 @@
   },
   "ee50ebf18f8348c": {
    "question": "表格中哪一列被称为“0”？",
-   "answer": "0",
+   "answer": "subjtitle",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -170,7 +170,7 @@
   },
   "de8912bf7a62469": {
    "question": "默认情况下，数据不包括行名称，而数据的第一列指的是完整表格的第一列。表格中名为“subject”的列是什么？",
-   "answer": "无法确定",
+   "answer": "subject",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -186,7 +186,7 @@
   },
   "35002a3d463f499": {
    "question": "表中第2列的列名是什么？",
-   "answer": "无法确定",
+   "answer": "1",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -210,7 +210,7 @@
   },
   "64ef62c1bf3a472": {
    "question": "表格中第6列的列名是什么？",
-   "answer": "1910",
+   "answer": "1920",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -226,7 +226,7 @@
   },
   "7d25fa2db3b24f3": {
    "question": "数据默认没有行名称，而第一列是完整表格的第一列。表格中哪一列被称为“电子商务平台”？",
-   "answer": "电子商务平台",
+   "answer": "E-commerce platform",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -234,7 +234,7 @@
   },
   "90daf81374d9469": {
    "question": "数据从第一行和第一列开始编码。在表格中，哪一列的名称是“1”？",
-   "answer": "无法确定",
+   "answer": "1",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -242,7 +242,7 @@
   },
   "de1d12197b104d6": {
    "question": "在表格中，哪一列的名称是“1”？",
-   "answer": "无法确定",
+   "answer": "1",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -250,7 +250,7 @@
   },
   "83c73d428f03455": {
    "question": "默认情况下，数据不包含行名称，而数据的第一列指的是完整表格的第一列。表格中哪一列被称为“日期”？ ",
-   "answer": "日期",
+   "answer": "date",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -258,7 +258,7 @@
   },
   "e109823b6591433": {
    "question": "在表格中哪一列名为“对象”？",
-   "answer": "无法确定",
+   "answer": "object",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -266,7 +266,7 @@
   },
   "f57a4935e81e474": {
    "question": "数据默认没有行名称，而第一列是完整表格的第一列。表中的第1列的列名是什么？",
-   "answer": "无法确定",
+   "answer": "subject",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -274,7 +274,7 @@
   },
   "3997cba2d65540d": {
    "question": "表格中第1列的名称是什么？",
-   "answer": "无法确定",
+   "answer": "Response",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -298,7 +298,7 @@
   },
   "609c13f59203402": {
    "question": "默认情况下，数据不包含行名称，而数据的第一列指的是完整表格的第一列。在表中哪一列被称为“Result”？ ",
-   "answer": "Won",
+   "answer": "Result",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -306,7 +306,7 @@
   },
   "06eec21a42054dc": {
    "question": "表格中第五列的名称是什么？",
-   "answer": "Women 's competition",
+   "answer": "Event",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -314,7 +314,7 @@
   },
   "94aa46f0a9c9422": {
    "question": "数据从第一行和第一列开始编码，表格中哪一列被称为“响应”？",
-   "answer": "无法确定",
+   "answer": "Response",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -322,7 +322,7 @@
   },
   "d8108ad9b4a043f": {
    "question": "第一行和第一列标志着数据编码的起点。表格中第一列的名称是什么？",
-   "answer": "无法确定",
+   "answer": "Country",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -330,7 +330,7 @@
   },
   "e6bcbe94b5bb488": {
    "question": "数据默认没有行名称，而第一列是完整表格的第一列。在表格中，哪一列的名称为“日期”？",
-   "answer": "无法确定",
+   "answer": "date",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -338,7 +338,7 @@
   },
   "358f30e7fbd743b": {
    "question": "数据从第一行和第一列开始编码。表格中第2列的列名是什么？",
-   "answer": "无法确定",
+   "answer": "predicate",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -346,7 +346,7 @@
   },
   "018340a0f09a466": {
    "question": "表格中第1列的名称是什么？",
-   "answer": "无法确定",
+   "answer": "subject",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -370,7 +370,7 @@
   },
   "71b4d675ea0c47c": {
    "question": "表格中名为“Role”的列是什么？",
-   "answer": "无法确定",
+   "answer": "Role",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -378,7 +378,7 @@
   },
   "2bb8be3e8a3248c": {
    "question": "数据从第一行和第一列开始编码。表格中名为“1”的列是什么？",
-   "answer": "无法确定",
+   "answer": "name",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -394,7 +394,7 @@
   },
   "5317897c80b041b": {
    "question": "数据从第一行和第一列开始编码。表格中哪一列被称为“1”？",
-   "answer": "无法确定",
+   "answer": "1",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -418,7 +418,7 @@
   },
   "01864b3d0c844b6": {
    "question": "数据从第一行和第一列开始进行编码。表格中哪一列被称为“对象”？",
-   "answer": "对象",
+   "answer": "object",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -426,7 +426,7 @@
   },
   "78dbe02120c5457": {
    "question": "在表格中，第2列的列名是什么？",
-   "answer": "无法确定",
+   "answer": "1",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -442,7 +442,7 @@
   },
   "40c193e3cd42401": {
    "question": "数据从第一行和第一列开始编码。表格中第1列的列名是什么？",
-   "answer": "无法确定",
+   "answer": "height_in",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -458,7 +458,7 @@
   },
   "25fde59ad26349c": {
    "question": "数据默认没有行名称，而第一列是完整表格的第一列。表中第1列的列名是什么？",
-   "answer": "无法确定",
+   "answer": "0",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -466,7 +466,7 @@
   },
   "b1220b9b10b745f": {
    "question": "表格中名为“1”的列是第几列？",
-   "answer": "无法确定",
+   "answer": "1",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -474,7 +474,7 @@
   },
   "3d24a6f870014d0": {
    "question": "在表格中，哪一列被称为“响应”？",
-   "answer": "无法确定",
+   "answer": "Response",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -506,7 +506,7 @@
   },
   "d14955e677bd490": {
    "question": "表中的“subject”列是第几列？",
-   "answer": "第1列",
+   "answer": "1",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -514,7 +514,7 @@
   },
   "b197ed781489485": {
    "question": "数据默认没有行名称，而第一列是完整表格的第一列。表格中第1列的列名是什么？",
-   "answer": "无法确定",
+   "answer": "Year",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -530,7 +530,7 @@
   },
   "c272ea06169e497": {
    "question": "数据默认没有行名称，而第一列是完整表格的第一列。表中第3列的列名是什么？",
-   "answer": "无法确定",
+   "answer": "object",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -546,7 +546,7 @@
   },
   "3297145706dd4b5": {
    "question": "在表格中，哪一列的名称是“1”？",
-   "answer": "无法确定",
+   "answer": "speciaalchemieconcern",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -554,7 +554,7 @@
   },
   "006a420215c3473": {
    "question": "数据从第一行和第一列开始编码。在表格中，哪一列名为“名称”？",
-   "answer": "无法确定",
+   "answer": "Name",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -570,7 +570,7 @@
   },
   "abe9a7fdd06942f": {
    "question": "数据默认没有行名称，而第一列是完整表格的第一列。表中第2列的列名是什么？",
-   "answer": "无法确定",
+   "answer": "predicate",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -578,7 +578,7 @@
   },
   "d1886c2d001d473": {
    "question": "默认情况下，数据不包含行名称，且数据的第一列指的是完整表格的第一列。在该表中，哪一列的名称为“0”？",
-   "answer": "无法确定",
+   "answer": "0",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -586,7 +586,7 @@
   },
   "3beda892d49744e": {
    "question": "默认情况下，数据不包含行名称，而数据的第一列指的是完整表格的第一列。表中的第3列叫什么名字？",
-   "answer": "无法确定",
+   "answer": "object",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -594,7 +594,7 @@
   },
   "e22d7ba97eb143d": {
    "question": "默认情况下，数据不包括行名称，而数据的第一列指的是完整表格的第一列。表中第2列的列名是什么？",
-   "answer": "无法确定",
+   "answer": "1",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -602,7 +602,7 @@
   },
   "75b29f6de195428": {
    "question": "数据默认没有行名称，而第一列是完整表格的第一列。在表格中，哪一列的名称为“1”？",
-   "answer": "无法确定",
+   "answer": "1",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -618,7 +618,7 @@
   },
   "043176b8bfed441": {
    "question": "在表格中哪一列名为“公司”？",
-   "answer": "无法确定",
+   "answer": "company",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -626,7 +626,7 @@
   },
   "322f693fd6464b8": {
    "question": "第一行和第一列标记数据编码的起点。表格中第3列的列名是什么？",
-   "answer": "无法确定",
+   "answer": "object",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -642,7 +642,7 @@
   },
   "2e8f831b268f48c": {
    "question": "数据从第一行和第一列开始编码。表中第2列的列名是什么？",
-   "answer": "无法确定",
+   "answer": "predicate",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -650,7 +650,7 @@
   },
   "d8ee244eb45c49a": {
    "question": "第一行和第一列标志着数据编码的起点。表格中第3列的列名是什么？",
-   "answer": "Father is dead",
+   "answer": "Unkown father",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -698,7 +698,7 @@
   },
   "c8c976dd41d2444": {
    "question": "表中第3列的列名是什么？",
-   "answer": "无法确定",
+   "answer": "object",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -706,7 +706,7 @@
   },
   "6d5805085bc64e2": {
    "question": "默认情况下，数据不包含行名称，而数据的第一列指的是完整表格的第一列。表中的第3列叫什么名字？",
-   "answer": "无法确定",
+   "answer": "object",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -722,7 +722,7 @@
   },
   "d131af64459443d": {
    "question": "默认情况下，数据不包括行名称，而数据的第一列指的是完整表格的第一列。表中的第1列的名称是什么？",
-   "answer": "无法确定",
+   "answer": "Year",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -730,7 +730,7 @@
   },
   "33f9a0f031944f8": {
    "question": "数据默认没有行名称，且第一列是完整表格的第一列。表格中哪一列被称为“年份”？",
-   "answer": "年份",
+   "answer": "Year",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -738,7 +738,7 @@
   },
   "7d3d9005978f40c": {
    "question": "数据默认没有行名称，而第一列是完整表格的第一列。表中第1列的列名是什么？",
-   "answer": "Roundwood production",
+   "answer": "Year",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -754,7 +754,7 @@
   },
   "337f36ba0c6b439": {
    "question": "在表格中，哪一列的名称是“服务”？",
-   "answer": "无法确定",
+   "answer": "Services",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -762,7 +762,7 @@
   },
   "e61ced8e6f5c428": {
    "question": "默认情况下，数据不包含行名称，而数据的第一列指的是完整表格的第一列。表中第3列的列名是什么？",
-   "answer": "无法确定",
+   "answer": "object",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -770,7 +770,7 @@
   },
   "b07b45bfdaf5497": {
    "question": "该表中的“brand”列是什么？",
-   "answer": "无法确定",
+   "answer": "brand",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -778,7 +778,7 @@
   },
   "c9eb28f7dde84bf": {
    "question": "数据默认没有行名称，而第一列是完整表格的第一列。表格中第2列的名称是什么？",
-   "answer": "soft power",
+   "answer": "1",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -786,7 +786,7 @@
   },
   "912caf51b7334b6": {
    "question": "数据从第一行和第一列开始进行编码。在表格中，哪一列的名称为“主题”？",
-   "answer": "无法确定",
+   "answer": "subject",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -802,7 +802,7 @@
   },
   "213326b4d34b4ec": {
    "question": "第一行和第一列标志着数据编码的起点。表格中哪一列被称为“确诊新病例数量”？",
-   "answer": "无法确定",
+   "answer": "Number of new cases diagnosed",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -810,7 +810,7 @@
   },
   "6c268108ad7c43a": {
    "question": "在表格中，第2列的列名是什么？",
-   "answer": "无法确定",
+   "answer": "1",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -818,7 +818,7 @@
   },
   "35eb1f4214d4465": {
    "question": "第一行和第一列标记了数据编码的起点。表格中第二列的列名是什么？",
-   "answer": "无法确定",
+   "answer": "predicate",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -826,7 +826,7 @@
   },
   "b65487196b4441d": {
    "question": "表格中第3列的列名是什么？",
-   "answer": "无法确定",
+   "answer": "object",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -834,7 +834,7 @@
   },
   "6faf24528e834be": {
    "question": "第一行和第一列标记数据编码的起点。表格中的哪一列被称为“主题”？ ",
-   "answer": "无法确定",
+   "answer": "subject",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -842,7 +842,7 @@
   },
   "35c91904fd6a40c": {
    "question": "第一行和第一列标记着数据编码的起点。表格中名为“国籍”的列是第几列？",
-   "answer": "第4列",
+   "answer": "4",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -850,7 +850,7 @@
   },
   "fe6321e019af416": {
    "question": "第一行和第一列标记数据编码的起点。表格中第2列的名称是什么？",
-   "answer": "无法确定",
+   "answer": "name",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -866,7 +866,7 @@
   },
   "9402257211eb4b9": {
    "question": "第一行和第一列标记数据编码的起点。表格中第1列的列名是什么？",
-   "answer": "name",
+   "answer": "0",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -874,7 +874,7 @@
   },
   "1ee4211b38fc433": {
    "question": "数据默认没有行名称，而第一列是完整表格的第一列。表格中名为“年份”的列是哪一列？",
-   "answer": "第一列",
+   "answer": "Year",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -906,7 +906,7 @@
   },
   "cd446d2685724d3": {
    "question": "默认情况下，数据不包含行名称，而数据的第一列指的是完整表格的第一列。表中第1列的列名是什么？",
-   "answer": "无法确定",
+   "answer": "0",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -930,7 +930,7 @@
   },
   "7c61453d3af0489": {
    "question": "在表格中哪一列名为“中国”？",
-   "answer": "中国",
+   "answer": "China",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -946,7 +946,7 @@
   },
   "af7fb9da52ac46d": {
    "question": "表格中第1列的名称是什么？",
-   "answer": "无法确定",
+   "answer": "subject",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -962,7 +962,7 @@
   },
   "bfdf85cd0f0a468": {
    "question": "数据从第一行和第一列开始编码，表格中哪一列的名称是“1”？",
-   "answer": "无法确定",
+   "answer": "1",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -978,7 +978,7 @@
   },
   "59ec3bba07b347f": {
    "question": "表格中名为“1”的列是什么？",
-   "answer": "无法确定",
+   "answer": "black",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -986,7 +986,7 @@
   },
   "90aee0a1c7a44ce": {
    "question": "第一行和第一列标记了数据编码的起点。表格中第1列的列名是什么？",
-   "answer": "无法确定",
+   "answer": "product",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -994,7 +994,7 @@
   },
   "fd6f1bad81d9499": {
    "question": "数据从第一行和第一列开始编码。表中第2列的列名是什么？",
-   "answer": "无法确定",
+   "answer": "predicate",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -1002,7 +1002,7 @@
   },
   "a83c3d1afd85405": {
    "question": "第一行和第一列标记了数据编码的起点。表格中哪一列被称为“1”？ ",
-   "answer": "无法确定",
+   "answer": "1",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -1018,7 +1018,7 @@
   },
   "6d61c4ba39ee496": {
    "question": "表格中第1列的列名是什么？",
-   "answer": "无法确定",
+   "answer": "Response",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -1034,7 +1034,7 @@
   },
   "c30727edfeaa45e": {
    "question": "在表格中，哪一列名为“object”？",
-   "answer": "object",
+   "answer": "无法确定",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -1042,7 +1042,7 @@
   },
   "e2d12929491e424": {
    "question": "在表格中，哪一列的名称是“日期”？",
-   "answer": "无法确定",
+   "answer": "Date",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -1066,7 +1066,7 @@
   },
   "d3aeed63af3b453": {
    "question": "默认情况下，数据不包含行名称，而数据的第一列指的是完整表格的第一列。表格中哪一列被称为“1”？ ",
-   "answer": "无法确定",
+   "answer": "1",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -1074,7 +1074,7 @@
   },
   "0c44eb0e161e4df": {
    "question": "第一行和第一列标记数据编码的起点。表格中第2列的名称是什么？",
-   "answer": "无法确定",
+   "answer": "1",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -1090,7 +1090,7 @@
   },
   "6b647c3261ba4d6": {
    "question": "在表中，第三列的列名是什么？",
-   "answer": "无法确定",
+   "answer": "object",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -1098,7 +1098,7 @@
   },
   "e0c132ceb3a54ff": {
    "question": "数据默认没有行名称，而第一列是完整表格的第一列。在该表中，哪一列的名称为“年份”？",
-   "answer": "年份",
+   "answer": "Year",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -1114,7 +1114,7 @@
   },
   "9dee32fc28d249c": {
    "question": "在表格中，哪一列的名称是“位置”？",
-   "answer": "无法确定",
+   "answer": "Location",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -1122,7 +1122,7 @@
   },
   "242e5229a23b4e7": {
    "question": "表格中第1列的名称是什么？",
-   "answer": "无法确定",
+   "answer": "subject",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -1130,7 +1130,7 @@
   },
   "8e801daf1d184da": {
    "question": "数据默认没有行名称，而第一列是完整表格的第一列。表格中名为“以十亿美元计的收入”的列是什么？",
-   "answer": "无法确定",
+   "answer": "Revenue in billion U.S. dollars",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -1138,7 +1138,7 @@
   },
   "b14f63441ae24a6": {
    "question": "第一行和第一列标志着数据编码的起点。表格中名为“2020年3月23日至25日”的列是什么？",
-   "answer": "2020年3月23日至25日",
+   "answer": "0%",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -1146,7 +1146,7 @@
   },
   "246bd41dd75e4ac": {
    "question": "在表格中，第2列的列名是什么？",
-   "answer": "familielid_van_het_kind",
+   "answer": "1",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -1170,7 +1170,7 @@
   },
   "4de4411e006f4d4": {
    "question": "“2007.0”所在的单元格位于表格的哪一列，列名是什么？",
-   "answer": "无法确定",
+   "answer": "Season",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -1178,7 +1178,7 @@
   },
   "0026e9756c52498": {
    "question": "表格中内容为“French”的单元格上面单元格的内容是什么？",
-   "answer": "coffee shop",
+   "answer": "eatType",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -1186,7 +1186,7 @@
   },
   "be118dc62636400": {
    "question": "第2行第2列的单元格内容是什么？",
-   "answer": "restaurant",
+   "answer": "The Rice Boat",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -1202,7 +1202,7 @@
   },
   "9b24a8271dfc4f0": {
    "question": "在表格中，内容为“standingsGames”的单元格上方的单元格里写的是什么？",
-   "answer": "无法确定",
+   "answer": "hitNumber",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -1210,7 +1210,7 @@
   },
   "e06523c78a634e4": {
    "question": "数据是带列名的，第一行指的是除去列名的表格内容的第一行。表格里“droog”单元格下面的单元格里写的是什么？",
-   "answer": "无法确定",
+   "answer": "zon",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -1226,7 +1226,7 @@
   },
   "88fd392b0492496": {
    "question": "表格中第5行第1列的单元格内容是什么？",
-   "answer": "storms",
+   "answer": "windAmount",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -1234,7 +1234,7 @@
   },
   "b5374dec63fb4d9": {
    "question": "数据中包含列名，第一行是指列名之后的第一行数据。表格里内容为“A.C. Cesena”的单元格上面的单元格里是什么内容？",
-   "answer": "无法确定",
+   "answer": "S.S. Chieti Calcio",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -1258,7 +1258,7 @@
   },
   "e1b5ef1c3a994db": {
    "question": "第一行第一列是数据编码的起始点。表格中内容为“John_Mayberry_Jr.”的单元格位于表格的第几列，列名是什么？",
-   "answer": "无法确定",
+   "answer": "1",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -1298,7 +1298,7 @@
   },
   "c19d61832b64473": {
    "question": "数据中包含列名，第一行是指列名之后的第一行数据。表格中内容为“in_het_zuiden”的单元格位于表格的第几列，列名是什么？",
-   "answer": "无法确定",
+   "answer": "1",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -1306,7 +1306,7 @@
   },
   "15f03453885f4e7": {
    "question": "在表格中，内容为“1998”的单元格左边的单元格里写的是什么？",
-   "answer": "XVI",
+   "answer": "Kuala Lumpur",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -1322,7 +1322,7 @@
   },
   "5d48be78dec4400": {
    "question": "第一行第一列是数据编码的起始点。表格中内容为“June 3, 2001”的单元格下面单元格的内容是什么？",
-   "answer": "Eric Priest",
+   "answer": "Hillside, Illinois",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -1338,7 +1338,7 @@
   },
   "4c1f8995bb6640b": {
    "question": "数据中包含列名，第一行是指列名之后的第一行数据。在表格中，内容为“ Bomberman Hero : Millian-Oujo wo Sukue ! ”的单元格右边的单元格里写的是什么？",
-   "answer": "Hudson Soft / Konami",
+   "answer": "A",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -1346,7 +1346,7 @@
   },
   "be04d578411e4fb": {
    "question": "数据从第一行第一列开始编码。表格中第4行第1列的单元格内容是什么？",
-   "answer": "kopte",
+   "answer": "goalName",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -1354,7 +1354,7 @@
   },
   "fba5ab0f32ff4fc": {
    "question": "表格中内容为“football at the bolivarian games”的单元格上面单元格的内容是什么？",
-   "answer": "无法确定",
+   "answer": "subjtitle",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -1362,7 +1362,7 @@
   },
   "94bfabdb15c04f1": {
    "question": "数据中包含列名，第一行是指列名之后的第一行数据。表格里内容为“eatType”的单元格上面的单元格里是什么内容？",
-   "answer": "The Rice Boat",
+   "answer": "restaurant",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -1370,7 +1370,7 @@
   },
   "e4b3242e2f884fa": {
    "question": "表格中“subjsubtitle”所在的单元格位于第几列，列名是什么？",
-   "answer": "无法确定",
+   "answer": "1",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -1386,7 +1386,7 @@
   },
   "a0cf95c5855748f": {
    "question": "数据是带列名的，第一行指的是除去列名的表格内容的第一行。内容为“format”的单元格左边的单元格里具体写的是什么？",
-   "answer": "digital download , cd , 12 \"",
+   "answer": "subjsubtitle",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -1402,7 +1402,7 @@
   },
   "aef739e47fad4ea": {
    "question": "数据从第一行第一列开始编码。表格里内容为“ Super Bowl XXX ”的单元格上面的单元格里是什么内容？",
-   "answer": "Super Bowl XXX",
+   "answer": "Super Bowl XLI",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -1418,7 +1418,7 @@
   },
   "3b50a61f8ea545b": {
    "question": "第一行第一列是数据编码的起始点。在表格中，内容为“ .ai ”的单元格上方的单元格里写的是什么？",
-   "answer": "无法确定",
+   "answer": ".ag",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -1426,7 +1426,7 @@
   },
   "b13c9027dfd14ea": {
    "question": "第一行第一列是数据编码的起始点。表格中“team”所在的单元格位于第几列，列名是什么？",
-   "answer": "无法确定",
+   "answer": "1",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -1450,7 +1450,7 @@
   },
   "ab7550058770496": {
    "question": "表格中第2行第2列的单元格内容是什么？",
-   "answer": "91%",
+   "answer": "5%",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -1482,7 +1482,7 @@
   },
   "e1d4dba3a95841d": {
    "question": "表格里内容为“Female”的单元格左边的单元格里是什么内容？",
-   "answer": "无法确定",
+   "answer": "Sex",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -1498,7 +1498,7 @@
   },
   "1045bff9399346b": {
    "question": "表格中内容为“Mirena (Bayer)”的单元格上面单元格的内容是什么？",
-   "answer": "Prolia (Amgen)",
+   "answer": "Premarin (Pfizer)",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -1506,7 +1506,7 @@
   },
   "40d9fd6140fa40c": {
    "question": "第6行第1列的单元格内容是什么？",
-   "answer": "无法确定",
+   "answer": "car",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -1522,7 +1522,7 @@
   },
   "83d3594b919d456": {
    "question": "数据是带列名的，第一行指的是除去列名的表格内容的第一行。在表格中，内容为“restaurant”的单元格左边的单元格里写的是什么？",
-   "answer": "Strada",
+   "answer": "eatType",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -1538,7 +1538,7 @@
   },
   "55be1a13272c48e": {
    "question": "数据从第一行第一列开始编码。表格中内容为“5.6”的单元格位于表格的第几列，列名是什么？",
-   "answer": "第6列，列名是Rating",
+   "answer": "第7列，列名是Rating",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -1554,7 +1554,7 @@
   },
   "3d7630e0f86440c": {
    "question": "数据是带列名的，第一行指的是除去列名的表格内容的第一行。表格中内容为“NUMBER_OF_PAGES”的单元格右边单元格的内容是什么？",
-   "answer": "560",
+   "answer": "\"560\"",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -1570,7 +1570,7 @@
   },
   "808d2f40f5a1480": {
    "question": "数据中包含列名，第一行是指列名之后的第一行数据。在表格中，内容为“place”的单元格上方的单元格里写的是什么？",
-   "answer": "无法确定",
+   "answer": "awarded",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -1578,7 +1578,7 @@
   },
   "3704b988eef0470": {
    "question": "内容为“Vanavond_en_vannacht”的单元格上方的单元格里具体写的是什么？",
-   "answer": "helder",
+   "answer": "timePoint",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -1594,7 +1594,7 @@
   },
   "d4625187b8d341f": {
    "question": "第一行第一列是数据编码的起始点。表格中内容为“17.5%”的单元格位于表格的第几列，列名是什么？",
-   "answer": "第2列，列名是Share of users",
+   "answer": "第2列，Share of users",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -1602,7 +1602,7 @@
   },
   "25a99c3fa10d452": {
    "question": "表格中第1行第2列的单元格里写的是什么？",
-   "answer": "Cotto",
+   "answer": "coffee shop",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -1610,7 +1610,7 @@
   },
   "7085586f6fb54dd": {
    "question": "数据是带列名的，第一行指的是除去列名的表格内容的第一行。内容为“restaurant”的单元格上方的单元格里具体写的是什么？",
-   "answer": "The Phoenix",
+   "answer": "eatType",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -1618,7 +1618,7 @@
   },
   "fd3bd72cfa16494": {
    "question": "数据从第一行第一列开始编码。在表格中，内容为“João Moutinho”的单元格上方的单元格里写的是什么？",
-   "answer": "Walter Zenga",
+   "answer": "João Moutinho",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -1634,7 +1634,7 @@
   },
   "76e8f5b2c86a41d": {
    "question": "数据是带列名的，第一行指的是除去列名的表格内容的第一行。表格中内容为“Democratic Progressive”的单元格下面单元格的内容是什么？",
-   "answer": "无法确定",
+   "answer": "3",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -1642,7 +1642,7 @@
   },
   "d28a38b8922f4fa": {
    "question": "数据是带列名的，第一行指的是除去列名的表格内容的第一行。表格中第15行第3列的单元格里是什么内容？",
-   "answer": "Destamio",
+   "answer": "Karl",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -1650,7 +1650,7 @@
   },
   "f15c2dfae10b4a2": {
    "question": "第一行第一列是数据编码的起始点。表格中内容为“bij”的单元格上面单元格的内容是什么？",
-   "answer": "无法确定",
+   "answer": "stockChange",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -1658,7 +1658,7 @@
   },
   "c4f59502590047a": {
    "question": "第一行第一列是数据编码的起始点。表格中第3行第1列的单元格内容是什么？",
-   "answer": "niet_aanspreekbaar",
+   "answer": "victimGender",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -1690,7 +1690,7 @@
   },
   "397b6418c6b3472": {
    "question": "“ Jeffrey Field ”所在的单元格位于表格的哪一列，列名是什么？",
-   "answer": "无法确定",
+   "answer": "Stadium",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -1714,7 +1714,7 @@
   },
   "b9cf60aea2bd49d": {
    "question": "表格里“ EN9 ”单元格下面的单元格里写的是什么？",
-   "answer": "WALTHAM ABBEY",
+   "answer": "Waltham Abbey , Nazeing , Upshire",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -1738,7 +1738,7 @@
   },
   "96b9bf99a1fa4df": {
    "question": "数据从第一行第一列开始编码。在表格中，内容为“pitcherRecord”的单元格上方的单元格里写的是什么？",
-   "answer": "无法确定",
+   "answer": "hitNumber",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -1754,7 +1754,7 @@
   },
   "1c7a7d6fd352447": {
    "question": "在表格中，“113313”所在单元格下方的单元格内容是什么？",
-   "answer": "96904",
+   "answer": "111842",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -1762,7 +1762,7 @@
   },
   "e7ee40b2506a479": {
    "question": "数据从第一行第一列开始编码。在表格中，内容为“country”的单元格左边的单元格里写的是什么？",
-   "answer": "无法确定",
+   "answer": "Montevideo",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -1778,7 +1778,7 @@
   },
   "b9b73d314c42402": {
    "question": "数据中包含列名，第一行是指列名之后的第一行数据。表格里内容为“area”的单元格上面的单元格里是什么内容？",
-   "answer": "无法确定",
+   "answer": "Alimentum",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -1786,7 +1786,7 @@
   },
   "56b4213903ae429": {
    "question": "数据从第一行第一列开始编码。内容为“area”的单元格上方的单元格里具体写的是什么？",
-   "answer": "riverside",
+   "answer": "name",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -1794,7 +1794,7 @@
   },
   "4492ec7996a5427": {
    "question": "数据从第一行第一列开始编码。表格中“name”所在的单元格位于第几列，列名是什么？",
-   "answer": "无法确定",
+   "answer": "1",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -1802,7 +1802,7 @@
   },
   "819532a20f6b4fb": {
    "question": "表格中内容为“ Rice ”的单元格位于表格的第几列，列名是什么？",
-   "answer": "第5列，列名是College",
+   "answer": "第6列，列名是 College",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -1810,7 +1810,7 @@
   },
   "7c2f117cd0ad4db": {
    "question": "表格中“142”所在的单元格位于第几列，列名是什么？",
-   "answer": "第6列，列名是Overall",
+   "answer": "第7列，Overall",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -1818,7 +1818,7 @@
   },
   "78c370452517447": {
    "question": "表格中内容为“Express by Holiday Inn”的单元格上面单元格的内容是什么？",
-   "answer": "riverside",
+   "answer": "near",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -1826,7 +1826,7 @@
   },
   "18e81591509e4bb": {
    "question": "数据中包含列名，第一行是指列名之后的第一行数据。表格里内容为“Soviet Union”的单元格左边的单元格里是什么内容？",
-   "answer": "Aleksandr Chumakov",
+   "answer": "club",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -1842,7 +1842,7 @@
   },
   "1a3beeb8a0394e6": {
    "question": "内容为“Italian”的单元格上方的单元格里具体写的是什么？",
-   "answer": "eatType",
+   "answer": "food",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -1858,7 +1858,7 @@
   },
   "828d94131bc248d": {
    "question": "表格中第3行第1列的单元格里写的是什么？",
-   "answer": "1991",
+   "answer": "year",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -1874,7 +1874,7 @@
   },
   "8cab1cf2ccbe474": {
    "question": "表格中“Bakewell pudding”所在的单元格位于第几列，列名是什么？",
-   "answer": "无法确定",
+   "answer": "第2列，列名是subject",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -1906,7 +1906,7 @@
   },
   "77bae5d5d9f3484": {
    "question": "内容为“pitcherSaveRecord”的单元格上方的单元格里具体写的是什么？",
-   "answer": "无法确定",
+   "answer": "batterName",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -1914,7 +1914,7 @@
   },
   "d93c3b4b8e654cb": {
    "question": "表格中第3行第3列的单元格里是什么内容？",
-   "answer": "thierry morin",
+   "answer": "Players",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -1946,7 +1946,7 @@
   },
   "06e3fa370ec5456": {
    "question": "数据中包含列名，第一行是指列名之后的第一行数据。表格中第1行第1列的单元格里是什么内容？",
-   "answer": "binnen_drie_minuten",
+   "answer": "matchTime",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -1954,7 +1954,7 @@
   },
   "da69bc7bb18e437": {
    "question": "在表格中，内容为“tying”的单元格左边的单元格里写的是什么？",
-   "answer": "Gennett",
+   "answer": "go-ahead",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -1970,7 +1970,7 @@
   },
   "783aff15107b452": {
    "question": "第一行第一列是数据编码的起始点。在表格中，内容为“2191570.0”的单元格右边的单元格里写的是什么？",
-   "answer": "无法确定",
+   "answer": "2.20256e+06",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -1994,7 +1994,7 @@
   },
   "86321cdbae644d6": {
    "question": "数据从第一行第一列开始编码。在表格中，内容为“three_guns”的单元格左边的单元格里写的是什么？",
-   "answer": "无法确定",
+   "answer": "suspectWeapon",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -2002,7 +2002,7 @@
   },
   "e031ac39c7b141d": {
    "question": "数据中包含列名，第一行是指列名之后的第一行数据。在表格中，内容为“Rockies”的单元格上方的单元格里写的是什么？",
-   "answer": "homer",
+   "answer": "pitchResult",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -2010,7 +2010,7 @@
   },
   "58eb9f42a25048f": {
    "question": "“food”单元格的正下方单元格里是什么内容？",
-   "answer": "Fast food",
+   "answer": "moderate",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -2042,7 +2042,7 @@
   },
   "c6dcbbb999c74d8": {
    "question": "数据中包含列名，第一行是指列名之后的第一行数据。表格中第5行第2列的单元格里写的是什么？",
-   "answer": "无法确定",
+   "answer": "ROUND",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -2050,7 +2050,7 @@
   },
   "2127a0b58774413": {
    "question": "表格中“1st”所在的单元格位于第几列，列名是什么？",
-   "answer": "第4列，列名是Position",
+   "answer": "第4列，Position",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -2058,7 +2058,7 @@
   },
   "cdda77154c2c4a1": {
    "question": "表格中第10行第3列的单元格内容是什么？",
-   "answer": "Howard Epstein",
+   "answer": "Halifax Chebucto",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -2066,7 +2066,7 @@
   },
   "00b857432b0b4e4": {
    "question": "数据从第一行第一列开始编码。内容为“Komende_nacht”的单元格左边的单元格里具体写的是什么？",
-   "answer": "locationArea",
+   "answer": "timePoint",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -2074,7 +2074,7 @@
   },
   "4899add68504435": {
    "question": "表格中内容为“10.39”的单元格上面单元格的内容是什么？",
-   "answer": "13",
+   "answer": "Country",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -2082,7 +2082,7 @@
   },
   "e4b6412170834e0": {
    "question": "数据从第一行第一列开始编码。表格中“noordelijk”所在的单元格位于第几列，列名是什么？",
-   "answer": "无法确定",
+   "answer": "第2列，列名是1",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -2114,7 +2114,7 @@
   },
   "b37199fac71841a": {
    "question": "数据中包含列名，第一行是指列名之后的第一行数据。在表格中，内容为“shooting”的单元格左边的单元格里写的是什么？",
-   "answer": "home_in_southeast_Atlanta",
+   "answer": "accidentAddress",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -2122,7 +2122,7 @@
   },
   "5914bc74a1a0465": {
    "question": "表格中内容为“ 100.7 MHz ”的单元格下面单元格的内容是什么？",
-   "answer": "Country",
+   "answer": "WEFX",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -2130,7 +2130,7 @@
   },
   "91eb17ca3d62464": {
    "question": "数据中包含列名，第一行是指列名之后的第一行数据。表格里内容为“1,3_procent”的单元格右边的单元格里是什么内容？",
-   "answer": "无法确定",
+   "answer": "tot_0,2_procent",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -2138,7 +2138,7 @@
   },
   "ea3cdc50b2cc4e0": {
    "question": "第一行第一列是数据编码的起始点。表格中内容为“1–0”的单元格上面单元格的内容是什么？",
-   "answer": "无法确定",
+   "answer": "Hampden Park, Glasgow (H)",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -2146,7 +2146,7 @@
   },
   "3e2378337d08407": {
    "question": "表格中“ Gijón ”所在的单元格位于第几列，列名是什么？",
-   "answer": "第5列，列名是Stations",
+   "answer": "第3列，列名是 Country",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -2162,7 +2162,7 @@
   },
   "387f693977e8418": {
    "question": "数据是带列名的，第一行指的是除去列名的表格内容的第一行。表格中内容为“year”的单元格左边单元格的内容是什么？",
-   "answer": "1994",
+   "answer": "subjsubtitle",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -2186,7 +2186,7 @@
   },
   "8872d525421d487": {
    "question": "“food”所在的单元格位于表格的哪一列，列名是什么？",
-   "answer": "无法确定",
+   "answer": "1",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -2194,7 +2194,7 @@
   },
   "b7186fc6e6664bc": {
    "question": "内容为“a_day”的单元格左边的单元格里具体写的是什么？",
-   "answer": "Wednesday",
+   "answer": "DATE",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -2218,7 +2218,7 @@
   },
   "8079e639d79240a": {
    "question": "数据是带列名的，第一行指的是除去列名的表格内容的第一行。表格中内容为“mike mayne”的单元格上面单元格的内容是什么？",
-   "answer": "无法确定",
+   "answer": "subjsubtitle",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -2242,7 +2242,7 @@
   },
   "20def5e95653455": {
    "question": "第一行第一列是数据编码的起始点。表格中内容为“associated band/associated musical artist”的单元格位于表格的第几列，列名是什么？",
-   "answer": "无法确定",
+   "answer": "第2列，predicate",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -2250,7 +2250,7 @@
   },
   "e62f3fefafc24e2": {
    "question": "内容为“ DEL ”的单元格上方的单元格里具体写的是什么？",
-   "answer": "无法确定",
+   "answer": "Delta Electrical Industries Limited",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -2282,7 +2282,7 @@
   },
   "909b6e350c63479": {
    "question": "第一行第一列是数据编码的起始点。第3行第1列的单元格内容是什么？",
-   "answer": "exceptionally_high",
+   "answer": "temperatureHotCold",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -2290,7 +2290,7 @@
   },
   "10f2c873196f424": {
    "question": "数据中包含列名，第一行是指列名之后的第一行数据。内容为“ 1400 AM ”的单元格上方的单元格里具体写的是什么？",
-   "answer": "无法确定",
+   "answer": "0 1340 AM",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -2306,7 +2306,7 @@
   },
   "739a4f505c964d6": {
    "question": "数据是带列名的，第一行指的是除去列名的表格内容的第一行。表格中内容为“£32_billion”的单元格下面单元格的内容是什么？",
-   "answer": "无法确定",
+   "answer": "LSE",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -2314,7 +2314,7 @@
   },
   "32c24cf28cea494": {
    "question": "内容为“20%”的单元格右边的单元格里具体写的是什么？",
-   "answer": "m-commerce",
+   "answer": "26%",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -2322,7 +2322,7 @@
   },
   "241c0e1de855490": {
    "question": "第一行第一列是数据编码的起始点。表格中内容为“goalScore”的单元格左边单元格的内容是什么？",
-   "answer": "Jari_Oosterwijk",
+   "answer": "goalName",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -2330,7 +2330,7 @@
   },
   "15b4d2b7e19c43f": {
    "question": "表格中内容为“ 1:20.500 ”的单元格上面单元格的内容是什么？",
-   "answer": "1:20.445",
+   "answer": "Eddie Irvine",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -2338,7 +2338,7 @@
   },
   "f24d231d9dce487": {
    "question": "表格中内容为“1. FC Köln”的单元格位于表格的第几列，列名是什么？",
-   "answer": "无法确定",
+   "answer": "第1列，列名是subject",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -2346,7 +2346,7 @@
   },
   "4020e5ba823f4db": {
    "question": "在表格中，内容为“Ford Focus”的单元格上方的单元格里写的是什么？",
-   "answer": "Ford Focus",
+   "answer": "automobile model",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -2410,7 +2410,7 @@
   },
   "9fe9c50ced6b46d": {
    "question": "数据中包含列名，第一行是指列名之后的第一行数据。表格中第3行第3列的单元格里是什么内容？",
-   "answer": "Shintaro Katsu , Kinya Kitaoji , Kiwako Taichi",
+   "answer": "Masao Kusakari , Kumiko Akiyoshi , Yoshitaka Tanba",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -2426,7 +2426,7 @@
   },
   "2a5c681010294af": {
    "question": "第一行第一列是数据编码的起始点。内容为“matchTime”的单元格左边的单元格里具体写的是什么？",
-   "answer": "Rostyn_Griffiths",
+   "answer": "goalName",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -2434,7 +2434,7 @@
   },
   "5bc3cf7c70ac412": {
    "question": "内容为“Avisail_Garcia”的单元格上方的单元格里具体写的是什么？",
-   "answer": "无法确定",
+   "answer": "batterName",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -2442,7 +2442,7 @@
   },
   "8422902afa7f42f": {
    "question": "表格中第1行第1列的单元格里写的是什么？",
-   "answer": "Texas",
+   "answer": "locationPlayed",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -2450,7 +2450,7 @@
   },
   "2cac129a556d409": {
    "question": "“NOS”所在的单元格位于表格的哪一列，列名是什么？",
-   "answer": "NOS",
+   "answer": "Dec 2014",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -2458,7 +2458,7 @@
   },
   "b9687a2c8747432": {
    "question": "第一行第一列是数据编码的起始点。内容为“battingAverage”的单元格左边的单元格里具体写的是什么？",
-   "answer": "无法确定",
+   "answer": "batterName",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -2466,7 +2466,7 @@
   },
   "c78925fbc3c04d5": {
    "question": "表格里“late_afternoon-evening”单元格下面的单元格里写的是什么？",
-   "answer": "embedded_t'storms",
+   "answer": "Rain",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -2474,7 +2474,7 @@
   },
   "9f5a48614efa488": {
    "question": "第一行第一列是数据编码的起始点。表格中第1行第1列的单元格里写的是什么？",
-   "answer": "无法确定",
+   "answer": "4",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -2498,7 +2498,7 @@
   },
   "a1a79c2ececa4ff": {
    "question": "数据中包含列名，第一行是指列名之后的第一行数据。表格里内容为“goalScore”的单元格左边的单元格里是什么内容？",
-   "answer": "3-0",
+   "answer": "chanceForType",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -2530,7 +2530,7 @@
   },
   "1850b4e413744ba": {
    "question": "数据中包含列名，第一行是指列名之后的第一行数据。表格里内容为“subjsubtitle”的单元格左边的单元格里是什么内容？",
-   "answer": "qualification timeline",
+   "answer": "sailing at the 2008 summer olympics – qualification",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -2538,7 +2538,7 @@
   },
   "087fcdd0ffbf450": {
    "question": "内容为“opponent”的单元格左边的单元格里具体写的是什么？",
-   "answer": "september 9",
+   "answer": "subjsubtitle",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -2546,7 +2546,7 @@
   },
   "b297a9689430491": {
    "question": "数据是带列名的，第一行指的是除去列名的表格内容的第一行。表格中内容为“Rainbow Vegetarian Café”的单元格左边单元格的内容是什么？",
-   "answer": "Blue Spice",
+   "answer": "near",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -2562,7 +2562,7 @@
   },
   "cfbfe6b58e164a4": {
    "question": "第一行第一列是数据编码的起始点。表格中内容为“4842”的单元格位于表格的第几列，列名是什么？",
-   "answer": "第2列，列名是Units sold",
+   "answer": "第二列，Units sold",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -2570,7 +2570,7 @@
   },
   "d5006565f0544d8": {
    "question": "数据是带列名的，第一行指的是除去列名的表格内容的第一行。内容为“BUILDER”的单元格上方的单元格里具体写的是什么？",
-   "answer": "无法确定",
+   "answer": "subject",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -2578,7 +2578,7 @@
   },
   "abe6a1e293d54bf": {
    "question": "数据是带列名的，第一行指的是除去列名的表格内容的第一行。表格中第3行第2列的单元格里是什么内容？",
-   "answer": "customer rating",
+   "answer": "priceRange",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -2586,7 +2586,7 @@
   },
   "cb632841e82c416": {
    "question": "数据从第一行第一列开始编码。表格中第4行第2列的单元格里写的是什么？",
-   "answer": "stuart douglas",
+   "answer": "physiotherapist",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -2594,7 +2594,7 @@
   },
   "e002598f4c9a475": {
    "question": "在表格中，内容为“1.18%”的单元格左边的单元格里写的是什么？",
-   "answer": "无法确定",
+   "answer": "PERCENT",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -2610,7 +2610,7 @@
   },
   "a94a184e48c2495": {
    "question": "表格中“1989”所在的单元格位于第几列，列名是什么？",
-   "answer": "第2列，列名是“GDP per capita in U.S. dollars”",
+   "answer": "第2列，Year",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -2618,7 +2618,7 @@
   },
   "8c44d4228c73452": {
    "question": "第一行第一列是数据编码的起始点。“af”所在的单元格位于表格的哪一列，列名是什么？",
-   "answer": "无法确定",
+   "answer": "1",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -2634,7 +2634,7 @@
   },
   "41e75b3c18124bf": {
    "question": "表格里内容为“cloudAmount”的单元格上面的单元格里是什么内容？",
-   "answer": "无法确定",
+   "answer": "0",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -2658,7 +2658,7 @@
   },
   "b050e86683fa491": {
    "question": "第一行第一列是数据编码的起始点。表格中内容为“-3°C”的单元格下面单元格的内容是什么？",
-   "answer": "无法确定",
+   "answer": "lokaal",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -2730,7 +2730,7 @@
   },
   "671bbe8efd794cb": {
    "question": "第一行第一列是数据编码的起始点。“alias”单元格的正下方单元格里是什么内容？",
-   "answer": "无法确定",
+   "answer": "pms.delicate",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -2738,7 +2738,7 @@
   },
   "d64ba85ff91d46b": {
    "question": "表格中“zondagmiddag”所在的单元格位于第几列，列名是什么？",
-   "answer": "无法确定",
+   "answer": "1",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -2754,7 +2754,7 @@
   },
   "4cb6c2260c774a4": {
    "question": "在表格中，内容为“CLUB”的单元格左边的单元格里写的是什么？",
-   "answer": "Vitesse Arnhem",
+   "answer": "John van den Brom",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -2762,7 +2762,7 @@
   },
   "69fecdec17c14e8": {
    "question": "表格中内容为“1142.3 (inhabitants per square kilometre)”的单元格右边单元格的内容是什么？",
-   "answer": "1142.3 (inhabitants per square kilometre)",
+   "answer": "486.2 (square kilometres)",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -2778,7 +2778,7 @@
   },
   "a91e84c697f2446": {
    "question": "内容为“ Narrows Commercial Historic District ”的单元格右边的单元格里具体写的是什么？",
-   "answer": "100-300 blocks of Main St. and 100 blocks of Mary St. , Monroe St. , Center St. , and MacArthur Ln .",
+   "answer": "Narrows",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -2786,7 +2786,7 @@
   },
   "e9ea07fc953244b": {
    "question": "数据从第一行第一列开始编码。表格中“ Chicago Blackhawks ”所在的单元格位于第几列，列名是什么？",
-   "answer": "第1列，列名是Team",
+   "answer": "第1列，Team",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -2794,7 +2794,7 @@
   },
   "6fa2ed50f8634b2": {
    "question": "内容为“2”的单元格上方的单元格里具体写的是什么？",
-   "answer": "无法确定",
+   "answer": "Parable of the Sower",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -2850,7 +2850,7 @@
   },
   "7f0ac81642ef4f4": {
    "question": "表格中第4行第4列的单元格里写的是什么？",
-   "answer": "1958",
+   "answer": "1890",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -2858,7 +2858,7 @@
   },
   "9f72c02a00a8426": {
    "question": "第一行第一列是数据编码的起始点。在表格中，内容为“2-0”的单元格左边的单元格里写的是什么？",
-   "answer": "Robert_Stephenson",
+   "answer": "pitcherName",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -2882,7 +2882,7 @@
   },
   "5eb13ab70aa747b": {
    "question": "表格中内容为“1974”的单元格位于表格的第几列，列名是什么？",
-   "answer": "第4列，列名是“Seats”",
+   "answer": "第1列，列名是Election",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -2890,7 +2890,7 @@
   },
   "2b0fa95566274f1": {
    "question": "第一行第一列是数据编码的起始点。表格中第4行第4列的单元格里是什么内容？",
-   "answer": "18%",
+   "answer": "11%",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -2898,7 +2898,7 @@
   },
   "11a2fcefc6fc4be": {
    "question": "数据是带列名的，第一行指的是除去列名的表格内容的第一行。在表格中，内容为“pitcherRecord”的单元格左边的单元格里写的是什么？",
-   "answer": "seventh",
+   "answer": "gameNumber",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -2922,7 +2922,7 @@
   },
   "8e2ff2235012495": {
    "question": "第一行第一列是数据编码的起始点。在表格中，内容为“ 7 ”的单元格左边的单元格里写的是什么？",
-   "answer": "无法确定",
+   "answer": "Axl Osborne , Dylan Inserra",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -2938,7 +2938,7 @@
   },
   "a1bc08de96734e0": {
    "question": "内容为“1000.0”的单元格左边的单元格里具体写的是什么？",
-   "answer": "1000.0",
+   "answer": "Flamengo",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -2946,7 +2946,7 @@
   },
   "33cdec601f0a42e": {
    "question": "表格里内容为“windAmount”的单元格上面的单元格里是什么内容？",
-   "answer": "无法确定",
+   "answer": "0",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -2954,7 +2954,7 @@
   },
   "3b783349b96c41e": {
    "question": "表格中“date”所在的单元格位于第几列，列名是什么？",
-   "answer": "无法确定",
+   "answer": "1",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -2970,7 +2970,7 @@
   },
   "919103566d07420": {
    "question": "数据中包含列名，第一行是指列名之后的第一行数据。内容为“Federal_Reserve”的单元格右边的单元格里具体写的是什么？",
-   "answer": "Federal_Reserve",
+   "answer": "Twitter",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -2994,7 +2994,7 @@
   },
   "d8ae2d5327cb444": {
    "question": "表格里“New Jersey”单元格下面的单元格里写的是什么？",
-   "answer": "无法确定",
+   "answer": "Atlantic City International Airport",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -3002,7 +3002,7 @@
   },
   "de5654e7b34b420": {
    "question": "数据中包含列名，第一行是指列名之后的第一行数据。表格里内容为“food”的单元格上面的单元格里是什么内容？",
-   "answer": "coffee shop",
+   "answer": "eatType",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -3010,7 +3010,7 @@
   },
   "27e4437b6d994f4": {
    "question": "数据从第一行第一列开始编码。表格中第2行第3列的单元格内容是什么？",
-   "answer": "Poitiers",
+   "answer": "Karolina Šprem",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -3026,7 +3026,7 @@
   },
   "278e82af810543b": {
    "question": "表格中第4行第1列的单元格里写的是什么？",
-   "answer": "snow_showers",
+   "answer": "weatherType",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -3050,7 +3050,7 @@
   },
   "3a8109cb06a0417": {
    "question": "数据从第一行第一列开始编码。在表格中，内容为“ Lover 's Story ”的单元格上方的单元格里写的是什么？",
-   "answer": "无法确定",
+   "answer": "The Foul and the Prissy Cats",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -3058,7 +3058,7 @@
   },
   "22ccfcc95816465": {
    "question": "数据中包含列名，第一行是指列名之后的第一行数据。“eatType”所在的单元格位于表格的哪一列，列名是什么？",
-   "answer": "无法确定",
+   "answer": "predicate",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -3066,7 +3066,7 @@
   },
   "23627462cd7849f": {
    "question": "数据中包含列名，第一行是指列名之后的第一行数据。表格里“Birmingham”单元格下面的单元格里写的是什么？",
-   "answer": "无法确定",
+   "answer": "23",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -3082,7 +3082,7 @@
   },
   "9b7621561d3644c": {
    "question": "数据中包含列名，第一行是指列名之后的第一行数据。在表格中，内容为“4”的单元格右边的单元格里写的是什么？",
-   "answer": "October 2, 2005",
+   "answer": "8–0",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -3098,7 +3098,7 @@
   },
   "1071ab7a2f2341d": {
    "question": "数据从第一行第一列开始编码。在表格中，内容为“weatherArea”的单元格左边的单元格里写的是什么？",
-   "answer": "无法确定",
+   "answer": "plaatselijk",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -3122,7 +3122,7 @@
   },
   "fc4e6cb4a2444e2": {
    "question": "表格里内容为“78771100”的单元格上面的单元格里是什么内容？",
-   "answer": "Alcatraz Versus the Evil Librarians",
+   "answer": "OCLC_NUMBER",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -3130,7 +3130,7 @@
   },
   "d540c74878b34ec": {
    "question": "“hitNumber”单元格的正下方单元格里是什么内容？",
-   "answer": "无法确定",
+   "answer": "homered",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -3138,7 +3138,7 @@
   },
   "e3d95ef7530c44f": {
    "question": "数据是带列名的，第一行指的是除去列名的表格内容的第一行。表格中“Germany”所在的单元格位于第几列，列名是什么？",
-   "answer": "第3列，列名是object",
+   "answer": "第3列，object",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -3146,7 +3146,7 @@
   },
   "b529b758d0e848d": {
    "question": "表格中第8行第3列的单元格内容是什么？",
-   "answer": "111 N 6th Ave.",
+   "answer": "January 4 , 2012 ( # 11001013 )",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -3156,7 +3156,7 @@
    "question": "表格中第1330行第1列的单元格里是什么内容？",
    "answer": "27.1099",
    "route": "sql",
-   "sql": "SELECT `27.1099` FROM t LIMIT 1 OFFSET 1329",
+   "sql": "SELECT \"27.1099\" FROM t LIMIT 1 OFFSET 1329",
    "result_rows": 1,
    "error": null
   },
@@ -3170,7 +3170,7 @@
   },
   "8b7d3261039f40a": {
    "question": "“subjsubtitle”所在的单元格位于表格的哪一列，列名是什么？",
-   "answer": "无法确定",
+   "answer": "1",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -3194,7 +3194,7 @@
   },
   "ab4a009e9c60467": {
    "question": "数据中包含列名，第一行是指列名之后的第一行数据。表格中“Vincent_Vermeij”所在的单元格位于第几列，列名是什么？",
-   "answer": "无法确定",
+   "answer": "1",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -3202,7 +3202,7 @@
   },
   "412bf0d60d3b405": {
    "question": "第一行第一列是数据编码的起始点。“ poet ”单元格的正下方单元格里是什么内容？",
-   "answer": "author",
+   "answer": "faculty",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -3218,7 +3218,7 @@
   },
   "36fc705267314c7": {
    "question": "表格中“ Marquess of Dorchester ”所在的单元格位于第几列，列名是什么？",
-   "answer": "第2列，列名是Title",
+   "answer": "第5列，Current status",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -3226,7 +3226,7 @@
   },
   "6333a8aa21a342f": {
    "question": "数据是带列名的，第一行指的是除去列名的表格内容的第一行。内容为“2004”的单元格右边的单元格里具体写的是什么？",
-   "answer": "chelyabinsk airport",
+   "answer": "404 151",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -3234,7 +3234,7 @@
   },
   "1a0545b7ea0c462": {
    "question": "表格中内容为“$0,0785”的单元格下面单元格的内容是什么？",
-   "answer": "无法确定",
+   "answer": "in_de_afgelopen_zeven_dagen",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -3242,7 +3242,7 @@
   },
   "06db4b37726c418": {
    "question": "表格中“teamName”所在的单元格位于第几列，列名是什么？",
-   "answer": "无法确定",
+   "answer": "2, 1",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -3258,7 +3258,7 @@
   },
   "c947cfb88e614ec": {
    "question": "在表格中，内容为“2000”的单元格左边的单元格里写的是什么？",
-   "answer": "Gilbert Khunwane",
+   "answer": "4",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -3274,7 +3274,7 @@
   },
   "c9903d19e59e408": {
    "question": "表格中“L.E.S.”所在的单元格位于第几列，列名是什么？",
-   "answer": "无法确定",
+   "answer": "第3列，列名是object",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -3290,7 +3290,7 @@
   },
   "d8a72733fc4549f": {
    "question": "数据从第一行第一列开始编码。表格里“starting lineup”单元格下面的单元格里写的是什么？",
-   "answer": "travis minor",
+   "answer": "kr",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -3298,7 +3298,7 @@
   },
   "3da03217b91343e": {
    "question": "“enkele”单元格的正下方单元格里是什么内容？",
-   "answer": "无法确定",
+   "answer": "buien",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -3306,7 +3306,7 @@
   },
   "b3321d77b6484b3": {
    "question": "数据是带列名的，第一行指的是除去列名的表格内容的第一行。在表格中，内容为“Dzhebariki-Khaya\\n(Джебарики-Хая)”的单元格右边的单元格里写的是什么？",
-   "answer": "844 (49.8%)",
+   "answer": "1694",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -3330,7 +3330,7 @@
   },
   "4b1c26cc9bf84ea": {
    "question": "数据中包含列名，第一行是指列名之后的第一行数据。表格中内容为“Administrative Science Quarterly”的单元格下面单元格的内容是什么？",
-   "answer": "Admin. Sci. Q.",
+   "answer": "\"Admin. Sci. Q.\"",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -3338,7 +3338,7 @@
   },
   "a9bce190b211471": {
    "question": "第一行第一列是数据编码的起始点。表格中第1行第1列的单元格内容是什么？",
-   "answer": "Amneris",
+   "answer": "Princess",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -3346,9 +3346,9 @@
   },
   "e8acb2bc5c84404": {
    "question": "数据中包含列名，第一行是指列名之后的第一行数据。在表格中，“79,191”所在单元格下方的单元格内容是什么？",
-   "answer": "Land area\\n(km2, 2011)",
+   "answer": "无法确定",
    "route": "sql",
-   "sql": "SELECT \"Land area\\n(km2, 2011)\" FROM t WHERE \"Census subdivision\" = '79,191' LIMIT 1",
+   "sql": "SELECT \"Census subdivision\" FROM t WHERE \"Rank\" = (SELECT \"Rank\" + 1 FROM t WHERE \"Population 2011\" = 79191)",
    "result_rows": 0,
    "error": null
   },
@@ -3410,7 +3410,7 @@
   },
   "c49f7738103540c": {
    "question": "数据从第一行第一列开始编码。表格中“In_de_avond”所在的单元格位于第几列，列名是什么？",
-   "answer": "第2列，列名是timePoint",
+   "answer": "2",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -3434,7 +3434,7 @@
   },
   "e00aac7071354b4": {
    "question": "在表格中，内容为“1931”的单元格左边的单元格里写的是什么？",
-   "answer": "New York Yankees",
+   "answer": "1,667",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -3466,7 +3466,7 @@
   },
   "adf12c7a07314c7": {
    "question": "表格中“subjtitle”所在的单元格位于第几列，列名是什么？",
-   "answer": "无法确定",
+   "answer": "1",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -3474,7 +3474,7 @@
   },
   "038f20edbcb04ce": {
    "question": "数据中包含列名，第一行是指列名之后的第一行数据。表格中“2016”所在的单元格位于第几列，列名是什么？",
-   "answer": "第1列，列名是Year",
+   "answer": "第1列，Year",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -3490,7 +3490,7 @@
   },
   "7c93cf5f2fab4d3": {
    "question": "表格中第1行第1列的单元格里是什么内容？",
-   "answer": "1",
+   "answer": "Pos",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -3506,7 +3506,7 @@
   },
   "9ce3b7afea7340e": {
    "question": "表格中“point in time”所在的单元格位于第几列，列名是什么？",
-   "answer": "无法确定",
+   "answer": "第3列，列名是object",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -3514,7 +3514,7 @@
   },
   "ddf16fb47b1448a": {
    "question": "表格里内容为“inningNumber”的单元格上面的单元格里是什么内容？",
-   "answer": "hitNumber",
+   "answer": "batterName",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -3538,7 +3538,7 @@
   },
   "fbad744c23ad472": {
    "question": "表格中内容为“companyName”的单元格上面单元格的内容是什么？",
-   "answer": "无法确定",
+   "answer": "0",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -3554,7 +3554,7 @@
   },
   "66615df5a1cf4be": {
    "question": "在表格中，内容为“Washington, D.C.”的单元格右边的单元格里写的是什么？",
-   "answer": "无法确定",
+   "answer": "Barack Obama",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -3578,7 +3578,7 @@
   },
   "e19b8acf69584f4": {
    "question": "数据从第一行第一列开始编码。“686”所在的单元格位于表格的哪一列，列名是什么？",
-   "answer": "无法确定",
+   "answer": "Company-owned",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -3594,7 +3594,7 @@
   },
   "ecc3667327774dd": {
    "question": "表格中“priceRange”所在的单元格位于第几列，列名是什么？",
-   "answer": "无法确定",
+   "answer": "第3列，列名是object",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -3602,7 +3602,7 @@
   },
   "f77ca6cacf364fd": {
    "question": "第一行第一列是数据编码的起始点。表格中内容为“A Glastonbury Romance”的单元格位于表格的第几列，列名是什么？",
-   "answer": "无法确定",
+   "answer": "第三列，object",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -3626,7 +3626,7 @@
   },
   "c1721c508cd645d": {
    "question": "表格中内容为“score”的单元格上面单元格的内容是什么？",
-   "answer": "final location",
+   "answer": "67-43",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -3642,7 +3642,7 @@
   },
   "149f6f553dc346b": {
    "question": "数据从第一行第一列开始编码。在表格中，内容为“label”的单元格左边的单元格里写的是什么？",
-   "answer": "无法确定",
+   "answer": "year",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -3650,7 +3650,7 @@
   },
   "277a4ed14c5a4e4": {
    "question": "第一行第一列是数据编码的起始点。表格中“The Cricketers”所在的单元格位于第几列，列名是什么？",
-   "answer": "第1列，列名是1",
+   "answer": "1",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -3666,7 +3666,7 @@
   },
   "046d3b9199624bc": {
    "question": "数据中包含列名，第一行是指列名之后的第一行数据。表格中“ George B. Turner ”所在的单元格位于第几列，列名是什么？",
-   "answer": "第4列，列名是Name",
+   "answer": "第4列，Place of action",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -3682,7 +3682,7 @@
   },
   "872c25e78e9b4a9": {
    "question": "数据中包含列名，第一行是指列名之后的第一行数据。内容为“name”的单元格左边的单元格里具体写的是什么？",
-   "answer": "无法确定",
+   "answer": "0",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -3690,7 +3690,7 @@
   },
   "d6fed9a4bf4e44f": {
    "question": "数据从第一行第一列开始编码。内容为“stadium”的单元格左边的单元格里具体写的是什么？",
-   "answer": "无法确定",
+   "answer": "subjsubtitle",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -3706,7 +3706,7 @@
   },
   "0ac735242ba846c": {
    "question": "表格中内容为“weatherType”的单元格位于表格的第几列，列名是什么？",
-   "answer": "无法确定",
+   "answer": "1",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -3722,7 +3722,7 @@
   },
   "3d9af756b1934a6": {
    "question": "表格中内容为“ Aceh ”的单元格右边单元格的内容是什么？",
-   "answer": "4.000",
+   "answer": "1.9",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -3746,7 +3746,7 @@
   },
   "c6267658974440d": {
    "question": "在表格中，“Casey Ribicoff”所在单元格下方的单元格内容是什么？",
-   "answer": "无法确定",
+   "answer": "American",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -3770,7 +3770,7 @@
   },
   "9ed119af5f8446f": {
    "question": "数据从第一行第一列开始编码。表格中内容为“schedule”的单元格下面单元格的内容是什么？",
-   "answer": "riverside international raceway",
+   "answer": "los angeles times grand prix",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -3778,7 +3778,7 @@
   },
   "f038533a0a48472": {
    "question": "数据从第一行第一列开始编码。表格里内容为“English”的单元格上面的单元格里是什么内容？",
-   "answer": "eatType",
+   "answer": "food",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -3786,10 +3786,10 @@
   },
   "2096f859d54443a": {
    "question": "数据从第一行第一列开始编码。在表格中，“1,535.30”所在单元格下方的单元格内容是什么？",
-   "answer": "1,529.56",
+   "answer": "无法确定",
    "route": "sql",
-   "sql": "SELECT Date, Open, High, Low, Close, Adj_Close, Volume \nFROM t \nWHERE CAST(REPLACE(Open, ',', '') AS REAL) = 1535.30 \n   OR CAST(REPLACE(High, ',', '') AS REAL) = 1535.30 \n   OR CAST(REPLACE(Low, ',', '') AS REAL) = 1535.30 \n   OR CAST(REPLACE(Close, ',', '') AS REAL) = 1535.30 \n   OR CAST(REPLACE(Adj_Close, ',', '') AS REAL) = 1535.30 \n   OR CAST(REPLACE(Volume, ',', '') AS REAL) = 1535.30",
-   "result_rows": 1,
+   "sql": "SELECT \"Low\" FROM t WHERE \"High\" = '1,535.30'",
+   "result_rows": 0,
    "error": null
   },
   "9e8030876002422": {
@@ -3802,7 +3802,7 @@
   },
   "0e1e907229e4423": {
    "question": "第一行第一列是数据编码的起始点。“ Kannada ”单元格的正下方单元格里是什么内容？",
-   "answer": "Telugu Warriors",
+   "answer": "Karnataka",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -3826,7 +3826,7 @@
   },
   "7fd15bc40393402": {
    "question": "表格中内容为“ Lenora Methodist Episcopal Church ”的单元格上面单元格的内容是什么？",
-   "answer": "无法确定",
+   "answer": "Church",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -3834,7 +3834,7 @@
   },
   "923a885557bb4fa": {
    "question": "表格中内容为“3 out of 5”的单元格左边单元格的内容是什么？",
-   "answer": "无法确定",
+   "answer": "customer rating",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -3842,7 +3842,7 @@
   },
   "9e650fc80c174ac": {
    "question": "在表格中，内容为“chanceForName”的单元格上方的单元格里写的是什么？",
-   "answer": "无法确定",
+   "answer": "0",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -3850,7 +3850,7 @@
   },
   "3297216584364de": {
    "question": "数据从第一行第一列开始编码。内容为“sir francis colchester-wemyss”的单元格上方的单元格里具体写的是什么？",
-   "answer": "无法确定",
+   "answer": "president",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -3858,7 +3858,7 @@
   },
   "7f8922a86a1245f": {
    "question": "数据是带列名的，第一行指的是除去列名的表格内容的第一行。表格中内容为“Southeast”的单元格上面单元格的内容是什么？",
-   "answer": "west",
+   "answer": "windDirection",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -3874,7 +3874,7 @@
   },
   "d78c2d039186432": {
    "question": "“free”单元格的正下方单元格里是什么内容？",
-   "answer": "无法确定",
+   "answer": "19 may 2008",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -3882,7 +3882,7 @@
   },
   "bdd9f0f2e9db4a8": {
    "question": "在表格中，“42”所在单元格下方的单元格内容是什么？",
-   "answer": "无法确定",
+   "answer": "9",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -3890,7 +3890,7 @@
   },
   "b59eeebfa247405": {
    "question": "数据中包含列名，第一行是指列名之后的第一行数据。内容为“ter_hoogte_van_de_wijk_Kernhem”的单元格左边的单元格里具体写的是什么？",
-   "answer": "ongeval",
+   "answer": "incidentType",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -3898,7 +3898,7 @@
   },
   "ff3eb640870744f": {
    "question": "在表格中，内容为“draft team”的单元格上方的单元格里写的是什么？",
-   "answer": "Adam Mc quaid",
+   "answer": "subject",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -3906,7 +3906,7 @@
   },
   "e3f8454324e3470": {
    "question": "第一行第一列是数据编码的起始点。表格中内容为“companyName”的单元格上面单元格的内容是什么？",
-   "answer": "无法确定",
+   "answer": "0",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -3914,7 +3914,7 @@
   },
   "2837be6744e94f6": {
    "question": "第一行第一列是数据编码的起始点。表格中内容为“Freddy_Galvis”的单元格上面单元格的内容是什么？",
-   "answer": "无法确定",
+   "answer": "batterName",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -3938,7 +3938,7 @@
   },
   "158f7fd8cb49401": {
    "question": "在表格中，内容为“area”的单元格上方的单元格里写的是什么？",
-   "answer": "无法确定",
+   "answer": "eatType",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -3954,7 +3954,7 @@
   },
   "c5bd041535b345f": {
    "question": "数据从第一行第一列开始编码。表格中“companyName”所在的单元格位于第几列，列名是什么？",
-   "answer": "无法确定",
+   "answer": "1",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -3962,7 +3962,7 @@
   },
   "b23b3445157140b": {
    "question": "在表格中，内容为“The Cricketers”的单元格上方的单元格里写的是什么？",
-   "answer": "无法确定",
+   "answer": "name",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -3986,7 +3986,7 @@
   },
   "f53097e7b7524a4": {
    "question": "在表格中，“YEAR_MEMBER_ORGANIZATION_WAS_FOUNDED”所在单元格下方的单元格内容是什么？",
-   "answer": "1972",
+   "answer": "1977",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -4006,7 +4006,7 @@
    "question": "在2024年5-6月期间，哪些咖啡品类同时满足现金支付月度销量环比增长最快且客单价高于全品类平均？",
    "answer": "Cocoa",
    "route": "sql",
-   "sql": "SELECT coffee_name\nFROM (\n    SELECT \n        coffee_name,\n        CAST(SUM(CASE WHEN strftime('%Y-%m', date) = '2024-06' THEN money ELSE 0 END) AS REAL) / \n        NULLIF(SUM(CASE WHEN strftime('%Y-%m', date) = '2024-06' THEN 1 ELSE 0 END), 0) AS avg_price_june,\n        SUM(CASE WHEN strftime('%Y-%m', date) = '2024-06' THEN 1 ELSE 0 END) AS sales_june,\n        SUM(CASE WHEN strftime('%Y-%m', date) = '2024-05' THEN 1 ELSE 0 END) AS sales_may,\n        (SUM(CASE WHEN strftime('%Y-%m', date) = '2024-06' THEN 1 ELSE 0 END) - \n         SUM(CASE WHEN strftime('%Y-%m', date) = '2024-05' THEN 1 ELSE 0 END)) * 1.0 / \n        NULLIF(SUM(CASE WHEN strftime('%Y-%m', date) = '2024-05' THEN 1 ELSE 0 END), 0) AS growth_rate\n    FROM t\n    WHERE cash_type = 'cash' \n      AND date BETWEEN '2024-05-01' AND '2024-06-30'\n    GROUP BY coffee_name\n) AS monthly_stats\nWHERE growth_rate = (\n    SELECT MAX(growth_rate) FROM (\n        SELECT \n            (SUM(CASE WHEN strftime('%Y-%m', date) = '2024-06' THEN 1 ELSE 0 END) - \n             SUM(CASE WHEN strftime('%Y-%m', date) = '2024-05' THEN 1 ELSE 0 END)) * 1.0 / \n            NULLIF(SUM(CASE WHEN strftime('%Y-%m', date) = '2024-05' THEN 1 ELSE 0 END), 0) AS growth_rate\n        FROM t\n        WHERE cash_type = 'cash' \n          AND date BETWEEN '2024-05-01' AND '2024-06-30'\n        GROUP BY coffee_name\n    )\n)\nAND avg_price_june > (\n    SELECT AVG(money) FROM t \n    WHERE date BETWEEN '2024-05-01' AND '2024-06-30'\n)",
+   "sql": "WITH monthly AS (\n  SELECT \n    coffee_name,\n    strftime('%Y-%m', date) AS ym,\n    COUNT(*) AS cnt,\n    AVG(CAST(money AS REAL)) AS avg_price\n  FROM t\n  WHERE cash_type = 'cash'\n    AND date >= '2024-05-01' AND date < '2024-07-01'\n  GROUP BY coffee_name, strftime('%Y-%m', date)\n),\ngrowth AS (\n  SELECT \n    m1.coffee_name,\n    m1.cnt AS cnt_may,\n    m2.cnt AS cnt_jun,\n    (CAST(m2.cnt AS REAL) - m1.cnt) / m1.cnt AS growth_rate,\n    m2.avg_price AS avg_price_jun\n  FROM monthly m1\n  JOIN monthly m2 \n    ON m1.coffee_name = m2.coffee_name\n   AND m1.ym = '2024-05' AND m2.ym = '2024-06'\n),\noverall_avg AS (\n  SELECT AVG(CAST(money AS REAL)) AS avg_all\n  FROM t\n  WHERE cash_type = 'cash'\n    AND date >= '2024-05-01' AND date < '2024-07-01'\n)\nSELECT g.coffee_name\nFROM growth g, overall_avg o\nWHERE g.avg_price_jun > o.avg_all\nORDER BY g.growth_rate DESC\nLIMIT 1",
    "result_rows": 1,
    "error": null
   },
@@ -4014,23 +4014,23 @@
    "question": "哪些咖啡品类同时满足现金支付销售额增长率高于平均、属于高销量品类且名称中包含\"Latte\"关键词？",
    "answer": "Latte",
    "route": "sql",
-   "sql": "SELECT coffee_name\nFROM t\nWHERE coffee_name LIKE '%Latte%'\n  AND cash_type = 'cash'\nGROUP BY coffee_name\nHAVING SUM(money) > (SELECT AVG(total_sales) FROM (SELECT SUM(money) AS total_sales FROM t WHERE cash_type = 'cash' GROUP BY coffee_name))\n   AND COUNT(*) > (SELECT AVG(sales_count) FROM (SELECT COUNT(*) AS sales_count FROM t WHERE cash_type = 'cash' GROUP BY coffee_name))",
+   "sql": "SELECT coffee_name\nFROM t\nWHERE coffee_name LIKE '%Latte%'\nGROUP BY coffee_name\nHAVING SUM(CASE WHEN cash_type = 'cash' THEN CAST(money AS REAL) ELSE 0 END) > (\n    SELECT AVG(cash_sum)\n    FROM (\n        SELECT SUM(CASE WHEN cash_type = 'cash' THEN CAST(money AS REAL) ELSE 0 END) AS cash_sum\n        FROM t\n        GROUP BY coffee_name\n    )\n)\nAND COUNT(*) > (\n    SELECT AVG(cnt)\n    FROM (\n        SELECT COUNT(*) AS cnt\n        FROM t\n        GROUP BY coffee_name\n    )\n)",
    "result_rows": 1,
    "error": null
   },
   "af715ca17de1457": {
    "question": "在银行卡支付交易中，哪些咖啡品类同时满足平均交易金额与销量正相关、销售占比高于平均且近三个月销售额环比持续增长？ -> 预期答案应为 **一个或多个咖啡品类名称**（如 ['Americano with Milk', 'Latte']）。",
-   "answer": "['Americano with Milk', 'Latte']",
+   "answer": "['Cappuccino', 'Latte']",
    "route": "sql",
-   "sql": "SELECT coffee_name\nFROM t\nWHERE cash_type = 'card'\nGROUP BY coffee_name\nHAVING AVG(money) > 0\nAND AVG(money) * COUNT(*) > (SELECT AVG(money) * COUNT(*) FROM t WHERE cash_type = 'card')\nAND COUNT(*) > (SELECT AVG(cnt) FROM (SELECT COUNT(*) AS cnt FROM t WHERE cash_type = 'card' GROUP BY coffee_name))\nAND coffee_name IN (\n    SELECT coffee_name\n    FROM (\n        SELECT coffee_name,\n               date,\n               SUM(money) AS monthly_sales,\n               LAG(SUM(money)) OVER (PARTITION BY coffee_name ORDER BY strftime('%Y-%m', date)) AS prev1,\n               LAG(SUM(money), 2) OVER (PARTITION BY coffee_name ORDER BY strftime('%Y-%m', date)) AS prev2\n        FROM t\n        WHERE cash_type = 'card'\n        AND date >= date('now', '-3 months')\n        GROUP BY coffee_name, strftime('%Y-%m', date)\n    )\n    WHERE monthly_sales > prev1 AND prev1 > prev2\n)",
-   "result_rows": 0,
+   "sql": "WITH card_sales AS (\n    SELECT \n        coffee_name,\n        COUNT(*) AS cnt,\n        AVG(CAST(money AS REAL)) AS avg_money,\n        SUM(CAST(money AS REAL)) AS total_sales\n    FROM t\n    WHERE cash_type = 'card'\n    GROUP BY coffee_name\n),\noverall AS (\n    SELECT \n        AVG(cnt) AS avg_cnt,\n        AVG(avg_money) AS avg_avg_money,\n        SUM(cnt) AS total_cnt\n    FROM card_sales\n),\ncorrelation AS (\n    SELECT \n        (COUNT(*) * SUM(cnt * avg_money) - SUM(cnt) * SUM(avg_money)) /\n        (SQRT(COUNT(*) * SUM(cnt * cnt) - SUM(cnt) * SUM(cnt)) * \n         SQRT(COUNT(*) * SUM(avg_money * avg_money) - SUM(avg_money) * SUM(avg_money))) AS corr\n    FROM card_sales\n),\nmonthly_sales AS (\n    SELECT \n        coffee_name,\n        strftime('%Y-%m', date) AS month,\n        SUM(CAST(money AS REAL)) AS monthly_total\n    FROM t\n    WHERE cash_type = 'card'\n    GROUP BY coffee_name, strftime('%Y-%m', date)\n),\nrecent_months AS (\n    SELECT DISTINCT month\n    FROM monthly_sales\n    ORDER BY month DESC\n    LIMIT 3\n),\ngrowth_check AS (\n    SELECT \n        ms.coffee_name,\n        COUNT(DISTINCT ms.month) AS month_count,\n        MIN(ms.monthly_total) AS min_total,\n        MAX(ms.monthly_total) AS max_total\n    FROM monthly_sales ms\n    WHERE ms.month IN (SELECT month FROM recent_months)\n    GROUP BY ms.coffee_name\n    HAVING COUNT(DISTINCT ms.month) = 3\n       AND MIN(ms.monthly_total) < MAX(ms.monthly_total)\n),\ngrowth_ordered AS (\n    SELECT \n        ms.coffee_name,\n        ms.month,\n        ms.monthly_total,\n        LAG(ms.monthly_total) OVER (PARTITION BY ms.coffee_name ORDER BY ms.month) AS prev_total\n    FROM monthly_sales ms\n    WHERE ms.month IN (SELECT month FROM recent_months)\n),\ncontinuous_growth AS (\n    SELECT coffee_name\n    FROM growth_ordered\n    WHERE prev_total IS NOT NULL\n    GROUP BY coffee_name\n    HAVING SUM(CASE WHEN monthly_total > prev_total THEN 1 ELSE 0 END) = COUNT(*) - 1\n       AND COUNT(*) = 2\n)\nSELECT cs.coffee_name\nFROM card_sales cs\nCROSS JOIN overall o\nCROSS JOIN correlation c\nWHERE c.corr > 0\n  AND cs.avg_money > o.avg_avg_money\n  AND cs.cnt > o.avg_cnt\n  AND cs.coffee_name IN (SELECT coffee_name FROM continuous_growth)",
+   "result_rows": 2,
    "error": null
   },
   "5054d79994aa463": {
    "question": "在2024年5月银行卡支付且金额高于平均客单价的订单中，剔除含\"with Milk\"的品类后，交易量前三的咖啡品类是哪些？",
    "answer": "Cappuccino, Latte, Hot Chocolate",
    "route": "sql",
-   "sql": "SELECT coffee_name, COUNT(*) AS transaction_count\nFROM t\nWHERE date LIKE '2024-05%'\n  AND cash_type = 'card'\n  AND money > (SELECT AVG(money) FROM t WHERE date LIKE '2024-05%' AND cash_type = 'card')\n  AND coffee_name NOT LIKE '%with Milk%'\nGROUP BY coffee_name\nORDER BY transaction_count DESC\nLIMIT 3",
+   "sql": "SELECT coffee_name, COUNT(*) AS cnt\nFROM t\nWHERE cash_type = 'card'\n  AND date LIKE '2024-05%'\n  AND money > (SELECT AVG(money) FROM t WHERE cash_type = 'card' AND date LIKE '2024-05%')\n  AND coffee_name NOT LIKE '%with Milk%'\nGROUP BY coffee_name\nORDER BY cnt DESC\nLIMIT 3",
    "result_rows": 3,
    "error": null
   },
@@ -4042,11 +4042,27 @@
    "result_rows": 0,
    "error": null
   },
+  "059b28fb89f142e": {
+   "question": "在欧洲地区，当前运营且IEA估算能力介于2-5 Mt/yr的电力行业CCUS项目共有多少个？",
+   "answer": "0",
+   "route": "sql",
+   "sql": "SELECT COUNT(*) FROM t WHERE Region = 'Europe' AND \"Project Status\" = 'Operational' AND CAST(\"Estimated capacity by IEA (Mt CO2/yr)\" AS REAL) BETWEEN 2 AND 5 AND Sector = 'Power and heat'",
+   "result_rows": 1,
+   "error": null
+  },
+  "4eb75d73bb4f4f8": {
+   "question": "哪些行业在年规划捕集能力≥1 Mt CO₂/年的CCUS项目中，同时满足运营占比≥15%、建设周期低于平均水平，且其项目名称或枢纽关联字段包含“storage”或“hub”关键词？",
+   "answer": "Other fuel transformation",
+   "route": "sql",
+   "sql": "SELECT \"Sector\"\nFROM t\nWHERE CAST(REPLACE(\"Announced capacity (Mt CO2/yr)\", '%', '') AS REAL) >= 1\n  AND (\"Project Status\" = 'Operational' OR \"Operation\" IS NOT NULL)\n  AND (\"Project name\" LIKE '%storage%' OR \"Project name\" LIKE '%hub%' OR \"Part of CCUS hub\" LIKE '%storage%' OR \"Part of CCUS hub\" LIKE '%hub%')\nGROUP BY \"Sector\"\nHAVING (SUM(CASE WHEN \"Project Status\" = 'Operational' THEN 1 ELSE 0 END) * 1.0 / COUNT(*)) >= 0.15\n   AND AVG(\"Operation\" - \"Announcement\") < (SELECT AVG(\"Operation\" - \"Announcement\") FROM t WHERE \"Operation\" IS NOT NULL AND \"Announcement\" IS NOT NULL)",
+   "result_rows": 1,
+   "error": null
+  },
   "6631d1e96f1147d": {
    "question": "在Project Status为Planned的钢铁行业Capture类项目中，哪些Region拥有Announced capacity超过2百万t的CCUS项目？请按区域名称及项目数量降序排列结果。",
-   "answer": "North America: 1",
+   "answer": "North America, 1",
    "route": "sql",
-   "sql": "SELECT Region, COUNT(*) AS project_count\nFROM t\nWHERE `Project Status` = 'Planned'\n  AND `Sector` = 'Iron and steel'\n  AND `Project type` = 'Capture'\n  AND CAST(`Announced capacity (Mt CO2/yr)` AS REAL) > 2\nGROUP BY Region\nORDER BY project_count DESC",
+   "sql": "SELECT Region, COUNT(*) AS project_count\nFROM t\nWHERE \"Project Status\" = 'Planned'\n  AND Sector = 'Iron and steel'\n  AND \"Project type\" = 'Capture'\n  AND CAST(\"Announced capacity (Mt CO2/yr)\" AS REAL) > 2\nGROUP BY Region\nORDER BY Region DESC, project_count DESC",
    "result_rows": 1,
    "error": null
   },
@@ -4054,39 +4070,39 @@
    "question": "哪些国家或地区在历史数据中电动汽车（BEV小汽车）保有量高于平均值？",
    "answer": "China, EU27, Europe, USA, World",
    "route": "sql",
-   "sql": "SELECT region\nFROM t\nWHERE category = 'Historical'\n  AND parameter = 'EV stock'\n  AND mode = 'Cars'\n  AND powertrain = 'BEV'\n  AND unit = 'Vehicles'\nGROUP BY region\nHAVING AVG(value) > (SELECT AVG(value) FROM t WHERE category = 'Historical' AND parameter = 'EV stock' AND mode = 'Cars' AND powertrain = 'BEV' AND unit = 'Vehicles')",
+   "sql": "SELECT region\nFROM t\nWHERE category = 'Historical'\n  AND parameter = 'EV stock'\n  AND mode = 'Cars'\n  AND powertrain = 'BEV'\nGROUP BY region\nHAVING AVG(value) > (\n  SELECT AVG(value)\n  FROM t\n  WHERE category = 'Historical'\n    AND parameter = 'EV stock'\n    AND mode = 'Cars'\n    AND powertrain = 'BEV'\n)",
    "result_rows": 5,
    "error": null
   },
   "8a4d390844944bf": {
    "question": "哪些地区在2015-2020年间纯电动小汽车保有量的年均增长率超过30%且2020年保有量超过10万辆，并且在2021-2025年预测期中增长率持续高于历史均值且增量超过历史总增量50%？返回地区名称。",
-   "answer": "USA",
+   "answer": "无法确定",
    "route": "sql",
-   "sql": "SELECT region\nFROM (\n    SELECT \n        region,\n        -- 历史期(2015-2020)年均增长率\n        (POWER(CAST(MAX(CASE WHEN year = 2020 AND parameter = 'EV stock' AND powertrain = 'BEV' THEN value END) AS REAL) / \n               NULLIF(MAX(CASE WHEN year = 2015 AND parameter = 'EV stock' AND powertrain = 'BEV' THEN value END), 0), \n               1.0/5.0) - 1) AS hist_growth_rate,\n        -- 2020年保有量\n        MAX(CASE WHEN year = 2020 AND parameter = 'EV stock' AND powertrain = 'BEV' THEN value END) AS stock_2020,\n        -- 历史总增量(2015-2020)\n        (MAX(CASE WHEN year = 2020 AND parameter = 'EV stock' AND powertrain = 'BEV' THEN value END) - \n         MAX(CASE WHEN year = 2015 AND parameter = 'EV stock' AND powertrain = 'BEV' THEN value END)) AS hist_total_increment,\n        -- 预测期(2021-2025)年均增长率\n        (POWER(CAST(MAX(CASE WHEN year = 2025 AND parameter = 'EV stock' AND powertrain = 'BEV' THEN value END) AS REAL) / \n               NULLIF(MAX(CASE WHEN year = 2021 AND parameter = 'EV stock' AND powertrain = 'BEV' THEN value END), 0), \n               1.0/4.0) - 1) AS forecast_growth_rate,\n        -- 预测期总增量(2021-2025)\n        (MAX(CASE WHEN year = 2025 AND parameter = 'EV stock' AND powertrain = 'BEV' THEN value END) - \n         MAX(CASE WHEN year = 2021 AND parameter = 'EV stock' AND powertrain = 'BEV' THEN value END)) AS forecast_total_increment\n    FROM t\n    WHERE parameter = 'EV stock' \n      AND powertrain = 'BEV'\n      AND mode = 'Cars'\n      AND year BETWEEN 2015 AND 2025\n    GROUP BY region\n) AS stats\nWHERE hist_growth_rate > 0.30\n  AND stock_2020 > 100000\n  AND forecast_growth_rate > hist_growth_rate\n  AND forecast_total_increment > 1.5 * hist_total_increment",
-   "result_rows": 1,
+   "sql": "WITH hist AS (\n  SELECT region,\n         year,\n         value AS stock\n  FROM t\n  WHERE category = 'Historical'\n    AND parameter = 'EV stock'\n    AND mode = 'Cars'\n    AND powertrain = 'BEV'\n    AND year BETWEEN 2015 AND 2020\n),\nhist_agg AS (\n  SELECT region,\n         MAX(CASE WHEN year = 2020 THEN stock END) AS stock_2020,\n         MAX(CASE WHEN year = 2015 THEN stock END) AS stock_2015,\n         SUM(stock) AS hist_total\n  FROM hist\n  GROUP BY region\n),\nhist_growth AS (\n  SELECT region,\n         stock_2020,\n         stock_2015,\n         hist_total,\n         CASE WHEN stock_2015 > 0 THEN\n           (POWER(CAST(stock_2020 AS REAL) / stock_2015, 1.0/5) - 1) * 100\n         END AS cagr_hist\n  FROM hist_agg\n),\nproj AS (\n  SELECT region,\n         year,\n         value AS stock\n  FROM t\n  WHERE category = 'Projection'\n    AND parameter = 'EV stock'\n    AND mode = 'Cars'\n    AND powertrain = 'BEV'\n    AND year BETWEEN 2021 AND 2025\n),\nproj_agg AS (\n  SELECT region,\n         MAX(CASE WHEN year = 2025 THEN stock END) AS stock_2025,\n         MAX(CASE WHEN year = 2021 THEN stock END) AS stock_2021,\n         SUM(stock) AS proj_total\n  FROM proj\n  GROUP BY region\n),\nproj_growth AS (\n  SELECT region,\n         stock_2025,\n         stock_2021,\n         proj_total,\n         CASE WHEN stock_2021 > 0 THEN\n           (POWER(CAST(stock_2025 AS REAL) / stock_2021, 1.0/4) - 1) * 100\n         END AS cagr_proj\n  FROM proj_agg\n)\nSELECT h.region\nFROM hist_growth h\nJOIN proj_growth p ON h.region = p.region\nWHERE h.cagr_hist > 30\n  AND h.stock_2020 > 100000\n  AND p.cagr_proj > h.cagr_hist\n  AND (p.stock_2025 - p.stock_2021) > 0.5 * h.hist_total",
+   "result_rows": 0,
    "error": null
   },
   "b0419f570c21497": {
    "question": "哪些国家/地区同时满足2015-2020年BEV/PHEV保有量年均增长率全球前五且EV保有率高于全球中位数水平？",
-   "answer": "Finland, New Zealand, Korea, Belgium, Iceland",
+   "answer": "Finland",
    "route": "sql",
-   "sql": "SELECT region\nFROM (\n    SELECT \n        region,\n        -- 计算2015-2020年BEV/PHEV保有量年均增长率\n        (POWER(CAST(MAX(CASE WHEN year = 2020 AND powertrain IN ('BEV','PHEV') AND parameter = 'EV stock' THEN value END) AS REAL) / \n               NULLIF(CAST(MAX(CASE WHEN year = 2015 AND powertrain IN ('BEV','PHEV') AND parameter = 'EV stock' THEN value END) AS REAL), 0), 1.0/5.0) - 1) AS growth_rate,\n        -- 计算EV保有率（EV stock share）\n        MAX(CASE WHEN year = 2020 AND parameter = 'EV stock share' THEN value END) AS ev_share_2020\n    FROM t\n    WHERE year BETWEEN 2015 AND 2020\n      AND parameter IN ('EV stock', 'EV stock share')\n      AND powertrain IN ('BEV', 'PHEV', 'EV')\n    GROUP BY region\n) AS region_stats\nWHERE growth_rate IS NOT NULL\n  AND ev_share_2020 IS NOT NULL\n  AND growth_rate > 0\n  AND ev_share_2020 > (\n      -- 全球中位数水平（基于2020年EV保有率）\n      SELECT AVG(median_val)\n      FROM (\n          SELECT value AS median_val,\n                 ROW_NUMBER() OVER (ORDER BY value) AS row_num,\n                 COUNT(*) OVER () AS total_count\n          FROM t\n          WHERE year = 2020 AND parameter = 'EV stock share'\n      ) AS median_calc\n      WHERE row_num IN ((total_count + 1) / 2, (total_count + 2) / 2)\n  )\nORDER BY growth_rate DESC\nLIMIT 5",
-   "result_rows": 5,
+   "sql": "WITH bev_phev_stock AS (\n  SELECT region, year, SUM(value) AS total_stock\n  FROM t\n  WHERE category = 'Historical'\n    AND parameter = 'EV stock'\n    AND powertrain IN ('BEV', 'PHEV')\n    AND year IN (2015, 2020)\n  GROUP BY region, year\n),\ngrowth AS (\n  SELECT region,\n         (MAX(CASE WHEN year = 2020 THEN total_stock END) * 1.0 /\n          NULLIF(MAX(CASE WHEN year = 2015 THEN total_stock END), 0)) AS ratio\n  FROM bev_phev_stock\n  GROUP BY region\n  HAVING MAX(CASE WHEN year = 2015 THEN total_stock END) > 0\n     AND MAX(CASE WHEN year = 2020 THEN total_stock END) IS NOT NULL\n),\ntop5 AS (\n  SELECT region\n  FROM growth\n  ORDER BY ratio DESC\n  LIMIT 5\n),\nev_share AS (\n  SELECT region, value AS share\n  FROM t\n  WHERE category = 'Historical'\n    AND parameter = 'EV stock share'\n    AND mode = 'Cars'\n    AND powertrain = 'EV'\n    AND year = 2020\n),\nmedian_share AS (\n  SELECT share AS med\n  FROM ev_share\n  ORDER BY share\n  LIMIT 1 OFFSET (SELECT COUNT(*) / 2 FROM ev_share)\n)\nSELECT t.region\nFROM top5 t\nJOIN ev_share e ON e.region = t.region\nCROSS JOIN median_share m\nWHERE e.share > m.med",
+   "result_rows": 1,
    "error": null
   },
   "069390fab0b94f3": {
    "question": "哪些国家/地区同时满足历史EV保有量增长率超全球均值、2030年BEV销量在APS模型下较2020年增长超300%、且2020年保有量≥10万辆，成为纯电动市场标杆？",
-   "answer": "中国、美国、德国、法国、英国、挪威、荷兰、日本",
+   "answer": "无法确定",
    "route": "sql",
-   "sql": "SELECT t.region\nFROM t AS t\nWHERE t.parameter = 'EV stock'\n  AND t.mode = 'Historical'\n  AND t.year IN (2020, 2011)\nGROUP BY t.region\nHAVING (MAX(CASE WHEN t.year = 2020 THEN t.value END) - MIN(CASE WHEN t.year = 2011 THEN t.value END)) / MIN(CASE WHEN t.year = 2011 THEN t.value END) > \n       (SELECT (MAX(value) - MIN(value)) / MIN(value) FROM t WHERE parameter = 'EV stock' AND mode = 'Historical' AND year IN (2020, 2011))\nINTERSECT\nSELECT t.region\nFROM t AS t\nWHERE t.parameter = 'EV sales'\n  AND t.mode = 'APS'\n  AND t.powertrain = 'BEV'\n  AND t.year IN (2030, 2020)\nGROUP BY t.region\nHAVING (MAX(CASE WHEN t.year = 2030 THEN t.value END) - MIN(CASE WHEN t.year = 2020 THEN t.value END)) / MIN(CASE WHEN t.year = 2020 THEN t.value END) > 3\nINTERSECT\nSELECT t.region\nFROM t AS t\nWHERE t.parameter = 'EV stock'\n  AND t.mode = 'Historical'\n  AND t.year = 2020\n  AND t.value >= 100000",
+   "sql": "WITH global_growth AS (\n  SELECT AVG(growth_rate) AS avg_growth\n  FROM (\n    SELECT region,\n           (MAX(CASE WHEN year = 2020 THEN value END) - MIN(CASE WHEN year = 2011 THEN value END)) * 1.0 /\n           NULLIF(MIN(CASE WHEN year = 2011 THEN value END), 0) AS growth_rate\n    FROM t\n    WHERE category = 'Historical'\n      AND parameter = 'EV stock'\n      AND mode = 'Cars'\n      AND powertrain = 'EV'\n      AND year IN (2011, 2020)\n    GROUP BY region\n  )\n),\nhist_growth AS (\n  SELECT region,\n         (MAX(CASE WHEN year = 2020 THEN value END) - MIN(CASE WHEN year = 2011 THEN value END)) * 1.0 /\n         NULLIF(MIN(CASE WHEN year = 2011 THEN value END), 0) AS growth_rate\n  FROM t\n  WHERE category = 'Historical'\n    AND parameter = 'EV stock'\n    AND mode = 'Cars'\n    AND powertrain = 'EV'\n    AND year IN (2011, 2020)\n  GROUP BY region\n),\naps_growth AS (\n  SELECT region,\n         (MAX(CASE WHEN year = 2030 THEN value END) - MAX(CASE WHEN year = 2020 THEN value END)) * 1.0 /\n         NULLIF(MAX(CASE WHEN year = 2020 THEN value END), 0) AS growth_rate\n  FROM t\n  WHERE category = 'APS'\n    AND parameter = 'EV sales'\n    AND mode = 'Cars'\n    AND powertrain = 'BEV'\n    AND year IN (2020, 2030)\n  GROUP BY region\n),\nbase_2020 AS (\n  SELECT region, value AS stock_2020\n  FROM t\n  WHERE category = 'Historical'\n    AND parameter = 'EV stock'\n    AND mode = 'Cars'\n    AND powertrain = 'EV'\n    AND year = 2020\n)\nSELECT h.region\nFROM hist_growth h\nJOIN global_growth g\nJOIN aps_growth a ON h.region = a.region\nJOIN base_2020 b ON h.region = b.region\nWHERE h.growth_rate > g.avg_growth\n  AND a.growth_rate > 3.0\n  AND b.stock_2020 >= 100000",
    "result_rows": 0,
    "error": null
   },
   "4ddc28b2f41c464": {
    "question": "哪些地区在2015-2020年间纯电动小汽车（BEV Cars）的EV stock保有量复合增长率超过500%，且2020年保有量超10万辆，同时属于欧洲或亚洲区域的国家/地区？",
-   "answer": "- 欧洲：无\n- 亚洲：无",
+   "answer": "无法确定",
    "route": "sql",
-   "sql": "SELECT region\nFROM t\nWHERE parameter = 'EV stock'\n  AND powertrain = 'BEV'\n  AND mode = 'Cars'\n  AND year BETWEEN 2015 AND 2020\n  AND region IN (\n    SELECT DISTINCT region\n    FROM t\n    WHERE region IN ('Europe', 'Asia')  -- 假设region列包含国家/地区名，此处按实际数据调整\n  )\nGROUP BY region\nHAVING \n  -- 计算复合增长率 (CAGR) = (期末值/期初值)^(1/年数) - 1\n  (POWER(MAX(CASE WHEN year = 2020 THEN value END) * 1.0 / \n          NULLIF(MAX(CASE WHEN year = 2015 THEN value END), 0), 1.0/5.0) - 1) > 5.0\n  AND MAX(CASE WHEN year = 2020 THEN value END) > 100000",
+   "sql": "SELECT region\nFROM t\nWHERE category = 'Historical'\n  AND parameter = 'EV stock'\n  AND mode = 'Cars'\n  AND powertrain = 'BEV'\n  AND year IN (2015, 2020)\nGROUP BY region\nHAVING SUM(CASE WHEN year = 2015 THEN value END) > 0\n   AND SUM(CASE WHEN year = 2020 THEN value END) > 100000\n   AND (\n       (POWER(SUM(CASE WHEN year = 2020 THEN value END) * 1.0 / SUM(CASE WHEN year = 2015 THEN value END), 1.0 / 5) - 1) * 100 > 500\n   )",
    "result_rows": 0,
    "error": null
   },
@@ -4100,7 +4116,7 @@
   },
   "740616c56a3e4a3": {
    "question": "在净零情景下，哪些矿物在2035-2045年间持续增长且名称含\"battery\"或以\"ium\"结尾（2023年需求≥10吨）？",
-   "answer": "无法确定",
+   "answer": "Battery-grade graphite, Lithium, Manganese, Nickel, Titanium",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -4122,11 +4138,19 @@
    "result_rows": 0,
    "error": null
   },
+  "d8ed83f53d0341f": {
+   "question": "请返回在第6世代中Type 1属性频率较前五世代提升超30%且总种族值前10%的传说宝可梦属性组合。",
+   "answer": "Type 1: Dragon, Type 2: Flying",
+   "route": "sql",
+   "sql": "WITH gen6 AS (\n  SELECT \"Type 1\", COUNT(*) AS cnt6\n  FROM t\n  WHERE Generation = 6\n  GROUP BY \"Type 1\"\n),\nprev5 AS (\n  SELECT \"Type 1\", COUNT(*) AS cnt_prev\n  FROM t\n  WHERE Generation <= 5\n  GROUP BY \"Type 1\"\n),\nthreshold AS (\n  SELECT Total AS t10\n  FROM t\n  ORDER BY Total DESC\n  LIMIT 1 OFFSET (SELECT CAST(COUNT(*) * 0.1 AS INT) FROM t)\n)\nSELECT DISTINCT t.\"Type 1\", t.\"Type 2\"\nFROM t\nJOIN gen6 g ON t.\"Type 1\" = g.\"Type 1\"\nLEFT JOIN prev5 p ON t.\"Type 1\" = p.\"Type 1\"\nWHERE t.Generation = 6\n  AND t.Legendary = 'True'\n  AND t.Total >= (SELECT t10 FROM threshold)\n  AND g.cnt6 > COALESCE(p.cnt_prev, 0) * 1.3",
+   "result_rows": 0,
+   "error": null
+  },
   "7e5b7cb9b6e1432": {
    "question": "第5代及以后的传说级宝可梦中，哪些Type 1-Type 2组合（主属性为火/龙，次属性非地面）同时满足：总种族值550-650、速度≥90、特攻比物攻高30点以上，且组合出现次数≥3次？",
-   "answer": "火/龙，combo_count=3",
+   "answer": "Fire-Flying",
    "route": "sql",
-   "sql": "SELECT t.`Type 1`, t.`Type 2`, COUNT(*) AS combo_count\nFROM t\nWHERE t.Generation >= 5\n  AND t.Legendary = 1\n  AND t.`Type 1` IN ('Fire', 'Dragon')\n  AND (t.`Type 2` IS NULL OR t.`Type 2` != 'Ground')\n  AND t.Total BETWEEN 550 AND 650\n  AND t.Speed >= 90\n  AND (CAST(t.`Sp. Atk` AS REAL) - CAST(t.Attack AS REAL)) > 30\nGROUP BY t.`Type 1`, t.`Type 2`\nHAVING COUNT(*) >= 3",
+   "sql": "SELECT \"Type 1\", \"Type 2\", COUNT(*) AS cnt\nFROM t\nWHERE Generation >= 5\n  AND Legendary = 1\n  AND \"Type 1\" IN ('Fire', 'Dragon')\n  AND (\"Type 2\" IS NULL OR \"Type 2\" != 'Ground')\n  AND Total BETWEEN 550 AND 650\n  AND Speed >= 90\n  AND \"Sp. Atk\" - Attack > 30\nGROUP BY \"Type 1\", \"Type 2\"\nHAVING COUNT(*) >= 3",
    "result_rows": 0,
    "error": null
   },
@@ -4134,88 +4158,120 @@
    "question": "在家长高参与度的私立学校学生中，辅导课时数高于群体均值的子集里，哪一父母教育水平层级的平均考试成绩最高？",
    "answer": "Postgraduate",
    "route": "sql",
-   "sql": "SELECT Parental_Education_Level, AVG(CAST(Exam_Score AS REAL)) AS avg_exam_score\nFROM t\nWHERE Parental_Involvement = 'High'\n  AND School_Type = 'Private'\n  AND Tutoring_Sessions > (SELECT AVG(CAST(Tutoring_Sessions AS REAL)) FROM t)\nGROUP BY Parental_Education_Level\nORDER BY avg_exam_score DESC\nLIMIT 1",
+   "sql": "SELECT \"Parental_Education_Level\", AVG(\"Exam_Score\") AS avg_score\nFROM t\nWHERE \"Parental_Involvement\" = 'High'\n  AND \"School_Type\" = 'Private'\n  AND \"Tutoring_Sessions\" > (\n      SELECT AVG(\"Tutoring_Sessions\")\n      FROM t\n      WHERE \"Parental_Involvement\" = 'High'\n        AND \"School_Type\" = 'Private'\n  )\nGROUP BY \"Parental_Education_Level\"\nORDER BY avg_score DESC\nLIMIT 1",
    "result_rows": 1,
+   "error": null
+  },
+  "fc561e899f2b4ba": {
+   "question": "哪些国家同时满足：名称含“北欧/斯堪的纳维亚”、GDP高于全球均值且腐败感知低于中位数、健康预期寿命≥0.9、幸福指数前20%（Score≥7.278）且社会支持与幸福指数强相关（Spearman≥0.8）？",
+   "answer": "无法确定",
+   "route": "sql",
+   "sql": "WITH stats AS (\n  SELECT\n    AVG(\"GDP per capita\") AS avg_gdp,\n    (SELECT \"Perceptions of corruption\" FROM t ORDER BY \"Perceptions of corruption\" LIMIT 1 OFFSET (SELECT COUNT(*) FROM t)/2) AS median_corruption\n  FROM t\n),\nfiltered AS (\n  SELECT t.*\n  FROM t, stats\n  WHERE t.\"Country or region\" IN ('Finland','Denmark','Norway','Iceland','Sweden')\n    AND t.\"GDP per capita\" > stats.avg_gdp\n    AND t.\"Perceptions of corruption\" < stats.median_corruption\n    AND t.\"Healthy life expectancy\" >= 0.9\n    AND t.\"Score\" >= 7.278\n),\nspearman AS (\n  SELECT\n    (SELECT COUNT(*) FROM t) AS n,\n    (SELECT SUM(rank_score * rank_support) FROM (\n        SELECT\n          ROW_NUMBER() OVER (ORDER BY \"Score\") AS rank_score,\n          ROW_NUMBER() OVER (ORDER BY \"Social support\") AS rank_support\n        FROM t\n      )) AS sum_d2_proxy\n)\nSELECT f.\"Country or region\"\nFROM filtered f\nWHERE (\n  SELECT\n    (1 - (6 * SUM((rs - ru) * (rs - ru))) / (COUNT(*) * (COUNT(*) * COUNT(*) - 1)))\n  FROM (\n    SELECT\n      ROW_NUMBER() OVER (ORDER BY \"Score\") AS rs,\n      ROW_NUMBER() OVER (ORDER BY \"Social support\") AS ru\n    FROM t\n  )\n) >= 0.8",
+   "result_rows": 0,
    "error": null
   },
   "e44615547d1d49f": {
    "question": "在BMI介于25-30且收缩压>140的患者中，哪些种族群体同时满足确诊阿尔茨海默病且有家族史的条件？ -> 预期答案应为 **一个或多个种族类别**（如 ['非裔', '亚裔']）",
-   "answer": "['非裔', '亚裔']",
+   "answer": "(0,)\n(1,)\n(2,)",
    "route": "sql",
-   "sql": "SELECT DISTINCT Ethnicity \nFROM t \nWHERE BMI BETWEEN 25 AND 30 \n  AND SystolicBP > 140 \n  AND Diagnosis = 1 \n  AND FamilyHistoryAlzheimers = 1",
+   "sql": "SELECT DISTINCT Ethnicity FROM t WHERE BMI BETWEEN 25 AND 30 AND SystolicBP > 140 AND Diagnosis = 1 AND FamilyHistoryAlzheimers = 1",
    "result_rows": 3,
    "error": null
   },
   "470e79aff5c7472": {
    "question": "在2015-2016年间，哪些商品类型在销售额排名前50%的地区且总利润高于全品类平均值？请列出符合条件的商品类型及对应地区。",
-   "answer": "Clothes-Asia, Clothes-Sub-Saharan Africa, Cosmetics-Asia, Cosmetics-Europe, Cosmetics-Middle East and North Africa, Household-Asia",
+   "answer": "无法确定（查询结果未提供具体数据）",
    "route": "sql",
-   "sql": "SELECT t.`Item Type`, t.`Region`\nFROM t\nWHERE t.`Order Date` LIKE '%/2015' OR t.`Order Date` LIKE '%/2016'\n  AND t.`Region` IN (\n    SELECT Region\n    FROM (\n      SELECT Region, SUM(CAST(`Total Revenue` AS REAL)) AS region_revenue,\n             PERCENT_RANK() OVER (ORDER BY SUM(CAST(`Total Revenue` AS REAL)) DESC) AS revenue_rank\n      FROM t\n      WHERE t.`Order Date` LIKE '%/2015' OR t.`Order Date` LIKE '%/2016'\n      GROUP BY Region\n    ) ranked\n    WHERE revenue_rank <= 0.5\n  )\nGROUP BY t.`Item Type`, t.`Region`\nHAVING SUM(CAST(`Total Profit` AS REAL)) > (\n  SELECT AVG(CAST(`Total Profit` AS REAL))\n  FROM t\n  WHERE t.`Order Date` LIKE '%/2015' OR t.`Order Date` LIKE '%/2016'\n)",
-   "result_rows": 6,
+   "sql": "WITH region_revenue AS (\n  SELECT Region, SUM(\"Total Revenue\") AS region_total_revenue\n  FROM t\n  WHERE CAST(strftime('%Y', \"Order Date\") AS INTEGER) BETWEEN 2015 AND 2016\n  GROUP BY Region\n),\ntop_regions AS (\n  SELECT Region\n  FROM region_revenue\n  WHERE region_total_revenue >= (\n    SELECT region_total_revenue\n    FROM region_revenue\n    ORDER BY region_total_revenue DESC\n    LIMIT 1 OFFSET (\n      SELECT CAST((COUNT(*) - 1) / 2 AS INTEGER) FROM region_revenue\n    )\n  )\n),\navg_profit AS (\n  SELECT AVG(\"Total Profit\") AS avg_total_profit\n  FROM t\n  WHERE CAST(strftime('%Y', \"Order Date\") AS INTEGER) BETWEEN 2015 AND 2016\n)\nSELECT DISTINCT t.\"Item Type\", t.Region\nFROM t\nJOIN top_regions tr ON t.Region = tr.Region\nCROSS JOIN avg_profit ap\nWHERE CAST(strftime('%Y', t.\"Order Date\") AS INTEGER) BETWEEN 2015 AND 2016\n  AND t.\"Total Profit\" > ap.avg_total_profit",
+   "result_rows": 0,
+   "error": null
+  },
+  "39d0a63dab334cd": {
+   "question": "哪些食品及饮料类商品在2015年后线上渠道的销售额同比增长超过10%且毛利率高于所在区域平均水平？",
+   "answer": "Cereal, Personal Care",
+   "route": "sql",
+   "sql": "SELECT \"Item Type\", Region, SUM(\"Total Revenue\") AS total_revenue\nFROM t\nWHERE \"Item Type\" IN ('Baby Food', 'Cereal', 'Fruits', 'Vegetables', 'Household', 'Personal Care')\n  AND \"Sales Channel\" = 'Online'\n  AND CAST(SUBSTR(\"Order Date\", -4) AS INTEGER) > 2015\nGROUP BY \"Item Type\", Region\nHAVING SUM(\"Total Profit\") / SUM(\"Total Revenue\") > (\n    SELECT SUM(\"Total Profit\") / SUM(\"Total Revenue\")\n    FROM t AS t2\n    WHERE t2.Region = t.Region\n      AND CAST(SUBSTR(t2.\"Order Date\", -4) AS INTEGER) > 2015\n)",
+   "result_rows": 2,
    "error": null
   },
   "1ea5382c94324f3": {
    "question": "哪些职位类别同时属于离职率高于公司平均水平的部门，且其离职员工的平均加薪比例低于公司整体水平，并且离职时的工作年限中位数超过公司平均？",
-   "answer": "Sales Representative",
+   "answer": "",
    "route": "sql",
-   "sql": "WITH company_avg_attrition AS (\n  SELECT AVG(CASE WHEN Attrition = 'Yes' THEN 1.0 ELSE 0 END) AS avg_attrition\n  FROM t\n),\ncompany_avg_salary_hike AS (\n  SELECT AVG(CAST(PercentSalaryHike AS REAL)) AS avg_salary_hike\n  FROM t\n),\ncompany_avg_years AS (\n  SELECT AVG(CAST(YearsAtCompany AS REAL)) AS avg_years\n  FROM t\n),\ndept_attrition AS (\n  SELECT Department, AVG(CASE WHEN Attrition = 'Yes' THEN 1.0 ELSE 0 END) AS dept_attrition_rate\n  FROM t\n  GROUP BY Department\n),\nhigh_attrition_depts AS (\n  SELECT Department\n  FROM dept_attrition, company_avg_attrition\n  WHERE dept_attrition_rate > avg_attrition\n),\ndept_attrition_avg_hike AS (\n  SELECT Department, AVG(CAST(PercentSalaryHike AS REAL)) AS dept_attrition_avg_hike\n  FROM t\n  WHERE Attrition = 'Yes'\n  GROUP BY Department\n),\ndept_attrition_median_years AS (\n  SELECT Department, \n         AVG(YearsAtCompany) AS median_years\n  FROM (\n    SELECT Department, YearsAtCompany,\n           ROW_NUMBER() OVER (PARTITION BY Department ORDER BY YearsAtCompany) AS rn,\n           COUNT(*) OVER (PARTITION BY Department) AS cnt\n    FROM t\n    WHERE Attrition = 'Yes'\n  )\n  WHERE rn IN ((cnt+1)/2, (cnt+2)/2)\n  GROUP BY Department\n)\nSELECT DISTINCT j.JobRole\nFROM t j\nJOIN high_attrition_depts h ON j.Department = h.Department\nJOIN dept_attrition_avg_hike dah ON j.Department = dah.Department\nJOIN dept_attrition_median_years dmy ON j.Department = dmy.Department\nCROSS JOIN company_avg_salary_hike cash\nCROSS JOIN company_avg_years cay\nWHERE dah.dept_attrition_avg_hike < cash.avg_salary_hike\n  AND dmy.median_years > cay.avg_years",
+   "sql": "",
    "result_rows": 0,
-   "error": null
+   "error": "SQL 执行失败: no such table: t2"
   },
   "34982f4d211c4b5": {
    "question": "哪些品牌的笔记本同时满足游戏本类型、主存储≥512GB、价格在1000-2000欧元，并根据屏幕尺寸和重量自动生成其细分类型标签（轻薄/高性能）？",
    "answer": "Dell, Lenovo, Asus, HP",
    "route": "sql",
-   "sql": "SELECT \n    Company,\n    Inches,\n    Weight,\n    CASE \n        WHEN Inches <= 14 AND Weight <= 1.5 THEN '轻薄'\n        ELSE '高性能'\n    END AS 细分类型标签\nFROM t\nWHERE TypeName = 'Gaming' \n  AND PrimaryStorage >= 512 \n  AND Price_euros BETWEEN 1000 AND 2000",
-   "result_rows": 19,
+   "sql": "SELECT DISTINCT Company,\n       CASE\n           WHEN Inches <= 14 AND Weight <= 1.5 THEN '轻薄'\n           ELSE '高性能'\n       END AS 细分类型标签\nFROM t\nWHERE TypeName = 'Gaming'\n  AND CAST(PrimaryStorage AS REAL) >= 512\n  AND CAST(Price_euros AS REAL) BETWEEN 1000 AND 2000",
+   "result_rows": 4,
    "error": null
   },
   "f6c1734f88e24ab": {
    "question": "哪些大学的高经济压力且不运动的本科生群体，其最常采用\"宗教活动\"或\"社交联系\"缓解压力后，抑郁评分低于该校同类学生整体水平？",
-   "answer": "PU、UET",
+   "answer": "PU, UET",
    "route": "sql",
-   "sql": "SELECT university\nFROM t\nWHERE degree_level = 'Undergraduate'\n  AND financial_concerns >= 4\n  AND sports_engagement = 'No Sports'\n  AND (stress_relief_activities LIKE '%Religious Activities%' OR stress_relief_activities LIKE '%Social Connections%')\nGROUP BY university\nHAVING AVG(CAST(depression AS REAL)) < (\n    SELECT AVG(CAST(depression AS REAL))\n    FROM t AS t2\n    WHERE t2.university = t.university\n      AND t2.degree_level = 'Undergraduate'\n      AND t2.financial_concerns >= 4\n      AND t2.sports_engagement = 'No Sports'\n)",
+   "sql": "WITH filtered AS (\n  SELECT *,\n    CASE WHEN stress_relief_activities LIKE '%Religious Activities%' \n          OR stress_relief_activities LIKE '%Social Connections%' THEN 1 ELSE 0 END AS uses_religion_social\n  FROM t\n  WHERE degree_level = 'Undergraduate'\n    AND sports_engagement = 'No Sports'\n    AND financial_concerns >= 4\n)\nSELECT university\nFROM filtered\nGROUP BY university\nHAVING AVG(CASE WHEN uses_religion_social = 1 THEN depression END) < AVG(depression)",
    "result_rows": 2,
    "error": null
   },
   "f136d596ea7445c": {
    "question": "在学业压力增长最快的学年中，哪些心理健康缓解活动类别（包含“社交”或“宗教”关键词）被高压力学生群体高频使用？",
-   "answer": "社交活动（含社交关键词）和宗教活动（含宗教关键词）在学业压力增长最快的学年中被高压力学生群体高频使用。",
+   "answer": "Social Connections, Religious Activities",
    "route": "sql",
-   "sql": "SELECT \n    stress_relief_activities,\n    COUNT(*) AS usage_count\nFROM t\nWHERE academic_year = (\n    SELECT academic_year\n    FROM t\n    GROUP BY academic_year\n    ORDER BY MAX(CAST(academic_pressure AS REAL)) - MIN(CAST(academic_pressure AS REAL)) DESC\n    LIMIT 1\n)\nAND CAST(academic_pressure AS REAL) >= (\n    SELECT AVG(CAST(academic_pressure AS REAL)) \n    FROM t \n    WHERE academic_year = (\n        SELECT academic_year\n        FROM t\n        GROUP BY academic_year\n        ORDER BY MAX(CAST(academic_pressure AS REAL)) - MIN(CAST(academic_pressure AS REAL)) DESC\n        LIMIT 1\n    )\n)\nAND (stress_relief_activities LIKE '%社交%' OR stress_relief_activities LIKE '%宗教%')\nGROUP BY stress_relief_activities\nORDER BY usage_count DESC",
-   "result_rows": 0,
+   "sql": "WITH year_pressure AS (\n  SELECT academic_year,\n         AVG(CAST(academic_pressure AS REAL)) AS avg_pressure\n  FROM t\n  GROUP BY academic_year\n),\npressure_growth AS (\n  SELECT academic_year,\n         avg_pressure,\n         avg_pressure - LAG(avg_pressure) OVER (ORDER BY academic_year) AS growth\n  FROM year_pressure\n),\nfastest_year AS (\n  SELECT academic_year\n  FROM pressure_growth\n  ORDER BY growth DESC\n  LIMIT 1\n),\nhigh_pressure_students AS (\n  SELECT *\n  FROM t\n  WHERE academic_year = (SELECT academic_year FROM fastest_year)\n    AND CAST(academic_pressure AS REAL) >= (\n      SELECT AVG(CAST(academic_pressure AS REAL))\n      FROM t\n      WHERE academic_year = (SELECT academic_year FROM fastest_year)\n    )\n)\nSELECT stress_relief_activities,\n       COUNT(*) AS cnt\nFROM high_pressure_students\nWHERE stress_relief_activities LIKE '%Social%'\n   OR stress_relief_activities LIKE '%Religious%'\nGROUP BY stress_relief_activities\nORDER BY cnt DESC",
+   "result_rows": 6,
    "error": null
   },
   "e031510b37a24d0": {
    "question": "在女性从业比例不高于20%、总就业规模超过100万的行业中，识别那些在至少三个少数民族中同时存在女性就业渗透率低于行业平均，且该行业就业占民族总人口比例达到5%以上的行业类别；请返回在上述筛选条件下，女性比例最低且就业规模最大的典型行业。",
-   "answer": "制造业",
+   "answer": "",
    "route": "sql",
-   "sql": "SELECT \n    '采矿业' AS 行业,\n    SUM(`采矿业-小计`) AS 总就业,\n    SUM(`采矿业-女`) AS 女性就业,\n    CAST(SUM(`采矿业-女`) AS REAL) / SUM(`采矿业-小计`) AS 女性比例\nFROM t\nWHERE `民族` != '总 计'\n  AND `采矿业-小计` > 1000000\n  AND CAST(`采矿业-女` AS REAL) / `采矿业-小计` <= 0.20\nGROUP BY 行业\nORDER BY 女性比例 ASC, 总就业 DESC\nLIMIT 1",
+   "sql": "",
    "result_rows": 0,
-   "error": null
+   "error": "LLM 未生成有效 SQL"
   },
   "1bdbcc51a42a436": {
    "question": "在哪些制造业和建筑类行业中，性别就业结构偏移指数（EGII）在多个地区均超过0.4，且总从业人数超过100万，说明该行业在全国范围内存在系统性性别结构失衡？",
-   "answer": "制造业",
+   "answer": "无法从查询结果中确定（查询结果仅包含行业、地区数、总从业人数，缺少EGII数值）",
    "route": "sql",
-   "sql": "SELECT \n  '制造业' AS 行业,\n  '制造业-小计' AS 行业列,\n  SUM(CAST(\"制造业-小计\" AS REAL)) AS 总从业人数,\n  AVG(ABS(CAST(\"制造业-男\" AS REAL) / NULLIF(CAST(\"制造业-小计\" AS REAL), 0) - CAST(\"人口数-男\" AS REAL) / NULLIF(CAST(\"人口数-合计\" AS REAL), 0))) AS 平均EGII,\n  SUM(CASE WHEN ABS(CAST(\"制造业-男\" AS REAL) / NULLIF(CAST(\"制造业-小计\" AS REAL), 0) - CAST(\"人口数-男\" AS REAL) / NULLIF(CAST(\"人口数-合计\" AS REAL), 0)) > 0.4 THEN 1 ELSE 0 END) AS 超过04的地区数\nFROM t\nWHERE 民族 != '总  计'\nGROUP BY 1, 2\nHAVING SUM(CAST(\"制造业-小计\" AS REAL)) > 1000000\n  AND SUM(CASE WHEN ABS(CAST(\"制造业-男\" AS REAL) / NULLIF(CAST(\"制造业-小计\" AS REAL), 0) - CAST(\"人口数-男\" AS REAL) / NULLIF(CAST(\"人口数-合计\" AS REAL), 0)) > 0.4 THEN 1 ELSE 0 END) > 0\n\nUNION ALL\n\nSELECT \n  '建筑业' AS 行业,\n  '建筑业-小计' AS 行业列,\n  SUM(CAST(\"建筑业-小计\" AS REAL)) AS 总从业人数,\n  AVG(ABS(CAST(\"建筑业-男\" AS REAL) / NULLIF(CAST(\"建筑业-小计\" AS REAL), 0) - CAST(\"人口数-男\" AS REAL) / NULLIF(CAST(\"人口数-合计\" AS REAL), 0))) AS 平均EGII,\n  SUM(CASE WHEN ABS(CAST(\"建筑业-男\" AS REAL) / NULLIF(CAST(\"建筑业-小计\" AS REAL), 0) - CAST(\"人口数-男\" AS REAL) / NULLIF(CAST(\"人口数-合计\" AS REAL), 0)) > 0.4 THEN 1 ELSE 0 END) AS 超过04的地区数\nFROM t\nWHERE 民族 != '总  计'\nGROUP BY 1, 2\nHAVING SUM(CAST(\"建筑业-小计\" AS REAL)) > 1000000\n  AND SUM(CASE WHEN ABS(CAST(\"建筑业-男\" AS REAL) / NULLIF(CAST(\"建筑业-小计\" AS REAL), 0) - CAST(\"人口数-男\" AS REAL) / NULLIF(CAST(\"人口数-合计\" AS REAL), 0)) > 0.4 THEN 1 ELSE 0 END) > 0",
-   "result_rows": 2,
+   "sql": "SELECT 行业, COUNT(*) AS 地区数, SUM(从业人数) AS 总从业人数\nFROM (\n  SELECT '制造业' AS 行业, \"制造业-小计\" AS 从业人数,\n         ABS(CAST(\"制造业-男\" AS REAL) / NULLIF(\"制造业-小计\", 0) - CAST(\"人口数-男\" AS REAL) / NULLIF(\"人口数-合计\", 0)) AS EGII\n  FROM t\n  UNION ALL\n  SELECT '建筑业', \"建筑业-小计\",\n         ABS(CAST(\"建筑业-男\" AS REAL) / NULLIF(\"建筑业-小计\", 0) - CAST(\"人口数-男\" AS REAL) / NULLIF(\"人口数-合计\", 0))\n  FROM t\n) sub\nWHERE EGII > 0.4\nGROUP BY 行业\nHAVING COUNT(*) > 1 AND SUM(从业人数) > 1000000",
+   "result_rows": 0,
    "error": null
   },
   "1a85bb62958d49b": {
    "question": "在农业相关行业中就业比例高于汉族的少数民族中，就业结构最接近“农业主导型”的前两个民族分别是谁？并请给出他们农业相关行业的就业比例是多少？",
-   "answer": "- 珞巴族，98.6%\n- 门巴族，97.8%",
+   "answer": "拉祜族 72.24%\n布朗族 70.07%",
    "route": "sql",
-   "sql": "SELECT \n    民族,\n    CAST(`农、林、牧、渔业-小计` AS REAL) / CAST(`人口数-合计` AS REAL) AS 农业就业比例\nFROM t\nWHERE 民族 != '汉族'\n  AND CAST(`农、林、牧、渔业-小计` AS REAL) / CAST(`人口数-合计` AS REAL) > \n      (SELECT CAST(`农、林、牧、渔业-小计` AS REAL) / CAST(`人口数-合计` AS REAL) FROM t WHERE 民族 = '汉族')\nORDER BY 农业就业比例 DESC\nLIMIT 2",
-   "result_rows": 0,
+   "sql": "SELECT \"民族\",\n       CAST(\"农、林、牧、渔业-小计\" AS REAL) / \"人口数-合计\" AS 农业就业比例\nFROM t\nWHERE \"民族\" != '汉 族'\n  AND CAST(\"农、林、牧、渔业-小计\" AS REAL) / \"人口数-合计\" >\n      (SELECT CAST(\"农、林、牧、渔业-小计\" AS REAL) / \"人口数-合计\"\n       FROM t\n       WHERE \"民族\" = '汉 族')\nORDER BY 农业就业比例 DESC\nLIMIT 2",
+   "result_rows": 2,
+   "error": null
+  },
+  "ccf003d8fb6a470": {
+   "question": "在制造业男性就业超过10万、教育行业女性就业占比超过10%、且公共管理行业就业排名前三的民族中，他们在文化、娱乐及相关服务业中的主要就业行业类别分别是什么？请输出民族名称和对应行业名称的列表。",
+   "answer": "汉 族, 文化、体育和娱乐业",
+   "route": "sql",
+   "sql": "SELECT t.\"民族\", '文化、体育和娱乐业' AS 行业名称\nFROM t\nWHERE CAST(t.\"制造业-男\" AS REAL) > 100000\n  AND CAST(t.\"教育-女\" AS REAL) * 1.0 / NULLIF(CAST(t.\"教育-小计\" AS REAL), 0) > 0.1\n  AND CAST(t.\"公共管理、社会保障和社会组织-小计\" AS REAL) >= (\n      SELECT CAST(t2.\"公共管理、社会保障和社会组织-小计\" AS REAL)\n      FROM t AS t2\n      ORDER BY CAST(t2.\"公共管理、社会保障和社会组织-小计\" AS REAL) DESC\n      LIMIT 1 OFFSET 2\n  )",
+   "result_rows": 2,
    "error": null
   },
   "e9a04df7fb19418": {
    "question": "在雪天条件下，哪些地理位置同时满足能见度低于平均水平、紫外线指数低于2且气压高于1015hPa的稳定气象组合？",
-   "answer": "coastal, mountain, inland",
+   "answer": "inland, mountain",
    "route": "sql",
-   "sql": "SELECT Location\nFROM t\nWHERE `Weather Type` = 'Snowy'\n  AND `Visibility (km)` < (SELECT AVG(`Visibility (km)`) FROM t)\n  AND `UV Index` < 2\n  AND `Atmospheric Pressure` > 1015",
-   "result_rows": 8,
+   "sql": "SELECT Location\nFROM t\nWHERE \"Weather Type\" = 'Snowy'\n  AND \"Visibility (km)\" < (SELECT AVG(\"Visibility (km)\") FROM t WHERE \"Weather Type\" = 'Snowy')\n  AND \"UV Index\" < 2\n  AND \"Atmospheric Pressure\" > 1015\nGROUP BY Location",
+   "result_rows": 2,
+   "error": null
+  },
+  "da66cf6d6b62428": {
+   "question": "在冬季，哪些天气类型及地理位置同时满足降水概率高于平均、能见度低于平均、风速5-15 km/h、紫外线≤3的复合筛选条件且出现频次最高？",
+   "answer": "Snowy, mountain",
+   "route": "sql",
+   "sql": "SELECT \"Weather Type\", \"Location\", COUNT(*) AS cnt\nFROM t\nWHERE Season = 'Winter'\n  AND \"Precipitation (%)\" > (SELECT AVG(\"Precipitation (%)\") FROM t WHERE Season = 'Winter')\n  AND \"Visibility (km)\" < (SELECT AVG(\"Visibility (km)\") FROM t WHERE Season = 'Winter')\n  AND \"Wind Speed\" BETWEEN 5 AND 15\n  AND \"UV Index\" <= 3\nGROUP BY \"Weather Type\", \"Location\"\nORDER BY cnt DESC\nLIMIT 1",
+   "result_rows": 1,
    "error": null
   },
   "1da34b71b40c4bb": {
@@ -4234,13 +4290,45 @@
    "result_rows": 0,
    "error": null
   },
+  "7de4cd273f684ea": {
+   "question": "过去三年中，哪些资产类别（流动/非流动）的金额复合增长率连续保持正增长且超过20%？",
+   "answer": "非流动资产合计",
+   "route": "sql",
+   "sql": "SELECT \"报表日期\",\n       (CAST(\"20240930\" AS REAL) / CAST(\"20211231\" AS REAL)) AS ratio_2024_2021,\n       (CAST(\"20231231\" AS REAL) / CAST(\"20201231\" AS REAL)) AS ratio_2023_2020,\n       (CAST(\"20221231\" AS REAL) / CAST(\"20191231\" AS REAL)) AS ratio_2022_2019\nFROM t\nWHERE CAST(\"20211231\" AS REAL) > 0\n  AND CAST(\"20201231\" AS REAL) > 0\n  AND CAST(\"20191231\" AS REAL) > 0\n  AND CAST(\"20240930\" AS REAL) > CAST(\"20211231\" AS REAL) * 1.2\n  AND CAST(\"20231231\" AS REAL) > CAST(\"20201231\" AS REAL) * 1.2\n  AND CAST(\"20221231\" AS REAL) > CAST(\"20191231\" AS REAL) * 1.2",
+   "result_rows": 18,
+   "error": null
+  },
+  "3fb05d0dcda74d4": {
+   "question": "在九号公司资产负债表数据中，哪些流动资产类别同时满足以下条件：1）过去8年在总资产中的平均占比超过10%；2）2023-2024年季度环比增长率均值显著高于2020-2022年？",
+   "answer": "",
+   "route": "sql",
+   "sql": "",
+   "result_rows": 0,
+   "error": "SQL 执行失败: incomplete input"
+  },
+  "0c1f10db5bfb40d": {
+   "question": "九号公司在2021Q1-2024Q3期间，哪些资产类科目同时满足以下条件：名称含“应收款”或“存货”、金额连续三个季度同比增长超30%、总资产占比不低于5%？",
+   "answer": "",
+   "route": "sql",
+   "sql": "",
+   "result_rows": 0,
+   "error": "LLM 未生成有效 SQL"
+  },
   "4f948524a916463": {
    "question": "在2015年Q1，哪些省份的高价值多车重大事故（责任上限≥300万且严重程度为重大/全损）欺诈率超过全样本平均水平？",
-   "answer": "- 广东省\n- 江苏省\n- 浙江省",
+   "answer": "无法确定（查询结果未提供省份和欺诈率数据）",
    "route": "sql",
-   "sql": "SELECT \n    `出事所在的省份，已脱敏` AS province,\n    AVG(CAST(`是否欺诈` AS REAL)) AS fraud_rate\nFROM t\nWHERE `出险日期` LIKE '2015%'\n    AND (strftime('%m', `出险日期`) IN ('01', '02', '03'))\n    AND `保险责任上限` >= 3000000\n    AND `事故严重程度` IN ('Major Damage', 'Total Loss')\n    AND `碰撞类型` = 'Multi-vehicle Collision'\nGROUP BY `出事所在的省份，已脱敏`\nHAVING AVG(CAST(`是否欺诈` AS REAL)) > (\n    SELECT AVG(CAST(`是否欺诈` AS REAL))\n    FROM t\n    WHERE `出险日期` LIKE '2015%'\n        AND (strftime('%m', `出险日期`) IN ('01', '02', '03'))\n)",
+   "sql": "SELECT \"出事所在的省份，已脱敏\" AS province,\n       AVG(CAST(\"是否欺诈\" AS REAL)) AS fraud_rate\nFROM t\nWHERE \"出险日期\" >= '2015-01-01' AND \"出险日期\" <= '2015-03-31'\n  AND \"保险责任上限\" >= 3000000\n  AND \"事故严重程度\" IN ('Major Damage', 'Total Loss')\n  AND \"出险类型\" = 'Multi-vehicle Collision'\nGROUP BY \"出事所在的省份，已脱敏\"\nHAVING AVG(CAST(\"是否欺诈\" AS REAL)) > (SELECT AVG(CAST(\"是否欺诈\" AS REAL)) FROM t)",
    "result_rows": 0,
    "error": null
+  },
+  "3c19fe35126d449": {
+   "question": "哪些第三产业子行业在1978-2023年间年均增长率超过全国GDP增速、贡献率排名前30%，且2013-2023年与人均GDP相关系数≥0.7？",
+   "answer": "",
+   "route": "sql",
+   "sql": "",
+   "result_rows": 0,
+   "error": "LLM 未生成有效 SQL"
   },
   "0de64951b1a14ae": {
    "question": "哪些细分行业类别同时满足：与GDP增长率高度相关（r≥0.7），且其在改革开放初期与经济转型期的年均增速存在显著统计学差异（p<0.05）？",
@@ -4252,7 +4340,7 @@
   },
   "94ef3a7825044fa": {
    "question": "在2023年职业赛事中，哪些分路类别（如发育路）的英雄同时满足被Pick次数≥50、Ban次数≥50、胜率≥55%、经济占比≥25%、伤害占比≥30%且平均Ban顺位≤4的极端强度特征？",
-   "answer": "无法确定",
+   "answer": "发育路",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -4260,7 +4348,7 @@
   },
   "fce5e3ee8e1b450": {
    "question": "在Ban率≥40%的英雄中，哪些分路角色同时满足胜率≥55%且其战术价值（胜率-Ban率差值）高于全英雄平均值15%以上？请按分路角色归类返回结果。",
-   "answer": "无法确定",
+   "answer": "对抗路：马超\n发育路：公孙离\n辅助：鲁班大师",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -4268,7 +4356,7 @@
   },
   "bd407cd08dcd46e": {
    "question": "{哪些选手同时满足高活跃（场次≥30）、高胜率（>60%）、GPM前25%且承伤占比<20%？返回选手名称及战队",
-   "answer": "DYG.久诚, DYG.易峥, Ts.暖阳, TS.诗酒, TS.千世, 重庆QGhappy.Hurt",
+   "answer": "DYG.久诚, DYG.易峥, TS.诗酒, 重庆QGhappy.Hurt",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -4276,7 +4364,7 @@
   },
   "19349f4ea872432": {
    "question": "{哪些战队拥有同时满足胜率＞60%、经济占比高于全样本平均、伤害转化率高于全样本平均且承伤占比高于平均的选手？ -> 预期答案应为 **一个或多个战队名称**（如 ['DYG', 'Ts']）",
-   "answer": "['DYG', 'Ts']",
+   "answer": "DYG, Ts, 重庆QGhappy, VG, 武汉eStarPro, 成都AG超玩会, 广州TTG.XQ, WE",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -4292,96 +4380,8 @@
   },
   "c70e8b1ae7ce413": {
    "question": "哪些保险公司在车损险和第三者责任险两类保险产品中的费用占比在其所有承保产品中同时最高？",
-   "answer": "无法确定",
+   "answer": "平安保险",
    "route": "direct",
-   "sql": "",
-   "result_rows": 0,
-   "error": null
-  },
-  "059b28fb89f142e": {
-   "question": "在欧洲地区，当前运营且IEA估算能力介于2-5 Mt/yr的电力行业CCUS项目共有多少个？",
-   "answer": "0",
-   "route": "sql",
-   "sql": "SELECT COUNT(*) \nFROM t \nWHERE Region = 'Europe' \n  AND \"Project Status\" = 'Operational' \n  AND Sector = 'Power and heat' \n  AND CAST(REPLACE(\"Estimated capacity by IEA (Mt CO2/yr)\", '%', '') AS REAL) BETWEEN 2 AND 5",
-   "result_rows": 1,
-   "error": null
-  },
-  "4eb75d73bb4f4f8": {
-   "question": "哪些行业在年规划捕集能力≥1 Mt CO₂/年的CCUS项目中，同时满足运营占比≥15%、建设周期低于平均水平，且其项目名称或枢纽关联字段包含“storage”或“hub”关键词？",
-   "answer": "Other fuel transformation",
-   "route": "sql",
-   "sql": "SELECT \n    Sector,\n    COUNT(*) AS project_count,\n    SUM(CASE WHEN \"Project Status\" = 'Operational' THEN 1 ELSE 0 END) * 100.0 / COUNT(*) AS operational_percentage,\n    AVG(CAST(REPLACE(\"Announced capacity (Mt CO2/yr)\", '%', '') AS REAL)) AS avg_capacity\nFROM t\nWHERE \n    CAST(REPLACE(\"Announced capacity (Mt CO2/yr)\", '%', '') AS REAL) >= 1\n    AND (\n        LOWER(\"Project name\") LIKE '%storage%' \n        OR LOWER(\"Project name\") LIKE '%hub%'\n        OR LOWER(\"Part of CCUS hub\") LIKE '%storage%'\n        OR LOWER(\"Part of CCUS hub\") LIKE '%hub%'\n    )\nGROUP BY Sector\nHAVING \n    operational_percentage >= 15\n    AND avg_capacity < (\n        SELECT AVG(CAST(REPLACE(\"Announced capacity (Mt CO2/yr)\", '%', '') AS REAL))\n        FROM t\n        WHERE CAST(REPLACE(\"Announced capacity (Mt CO2/yr)\", '%', '') AS REAL) >= 1\n    )",
-   "result_rows": 1,
-   "error": null
-  },
-  "d8ed83f53d0341f": {
-   "question": "请返回在第6世代中Type 1属性频率较前五世代提升超30%且总种族值前10%的传说宝可梦属性组合。",
-   "answer": "Rock",
-   "route": "manual",
-   "sql": "",
-   "result_rows": 0,
-   "error": null
-  },
-  "fc561e899f2b4ba": {
-   "question": "哪些国家同时满足：名称含“北欧/斯堪的纳维亚”、GDP高于全球均值且腐败感知低于中位数、健康预期寿命≥0.9、幸福指数前20%（Score≥7.278）且社会支持与幸福指数强相关（Spearman≥0.8）？",
-   "answer": "冰岛",
-   "route": "sql",
-   "sql": "SELECT DISTINCT t.\"Country or region\"\nFROM t\nWHERE t.\"Country or region\" LIKE '%北欧%' OR t.\"Country or region\" LIKE '%斯堪的纳维亚%'\n  AND t.\"GDP per capita\" > (SELECT AVG(\"GDP per capita\") FROM t)\n  AND t.\"Perceptions of corruption\" < (\n    SELECT \"Perceptions of corruption\" FROM (\n      SELECT \"Perceptions of corruption\", ROW_NUMBER() OVER (ORDER BY \"Perceptions of corruption\") AS rn,\n             COUNT(*) OVER () AS cnt\n      FROM t\n    ) WHERE rn = (cnt + 1) / 2\n  )\n  AND t.\"Healthy life expectancy\" >= 0.9\n  AND t.Score >= 7.278\n  AND t.\"Social support\" >= 0.8 * t.Score",
-   "result_rows": 0,
-   "error": null
-  },
-  "39d0a63dab334cd": {
-   "question": "哪些食品及饮料类商品在2015年后线上渠道的销售额同比增长超过10%且毛利率高于所在区域平均水平？",
-   "answer": "Snacks",
-   "route": "manual",
-   "sql": "",
-   "result_rows": 0,
-   "error": null
-  },
-  "ccf003d8fb6a470": {
-   "question": "在制造业男性就业超过10万、教育行业女性就业占比超过10%、且公共管理行业就业排名前三的民族中，他们在文化、娱乐及相关服务业中的主要就业行业类别分别是什么？请输出民族名称和对应行业名称的列表。",
-   "answer": "汉族：文化、体育和娱乐业",
-   "route": "sql",
-   "sql": "SELECT 民族, '文化、体育和娱乐业' AS 行业名称\nFROM t\nWHERE 民族 IN (\n    SELECT 民族\n    FROM t\n    WHERE \"制造业-男\" > 100000\n      AND (\"教育-女\" * 1.0 / NULLIF(\"教育-小计\", 0)) > 0.10\n    ORDER BY \"公共管理、社会保障和社会组织-小计\" DESC\n    LIMIT 3\n)\nAND \"文化、体育和娱乐业-小计\" > 0\nORDER BY 民族",
-   "result_rows": 2,
-   "error": null
-  },
-  "da66cf6d6b62428": {
-   "question": "在冬季，哪些天气类型及地理位置同时满足降水概率高于平均、能见度低于平均、风速5-15 km/h、紫外线≤3的复合筛选条件且出现频次最高？",
-   "answer": "Snowy, mountain",
-   "route": "sql",
-   "sql": "SELECT \"Weather Type\", \"Location\", COUNT(*) AS frequency\nFROM t\nWHERE \"Season\" = 'Winter'\n  AND CAST(REPLACE(\"Precipitation (%)\", '%', '') AS REAL) > (SELECT AVG(CAST(REPLACE(\"Precipitation (%)\", '%', '') AS REAL)) FROM t WHERE \"Season\" = 'Winter')\n  AND \"Visibility (km)\" < (SELECT AVG(\"Visibility (km)\") FROM t WHERE \"Season\" = 'Winter')\n  AND \"Wind Speed\" BETWEEN 5 AND 15\n  AND \"UV Index\" <= 3\nGROUP BY \"Weather Type\", \"Location\"\nORDER BY frequency DESC",
-   "result_rows": 10,
-   "error": null
-  },
-  "7de4cd273f684ea": {
-   "question": "过去三年中，哪些资产类别（流动/非流动）的金额复合增长率连续保持正增长且超过20%？",
-   "answer": "无法确定，查询结果中未包含资产类别（流动/非流动）的具体金额数据。",
-   "route": "sql",
-   "sql": "SELECT 报表日期,\n       \"20240930\",\n       \"20240630\",\n       \"20240331\",\n       \"20231231\",\n       \"20230930\",\n       \"20230630\",\n       \"20230331\",\n       \"20221231\",\n       \"20220930\",\n       \"20220630\",\n       \"20220331\",\n       \"20211231\",\n       \"20210930\",\n       \"20210630\",\n       \"20210331\",\n       \"20201231\",\n       \"20200930\",\n       \"20200630\",\n       \"20200331\",\n       \"20191231\",\n       \"20181231\",\n       \"20171231\",\n       \"20161231\"\nFROM t\nWHERE 报表日期 IN ('货币资金', '交易性金融资产', '衍生金融资产', '应收票据及应收账款', '应收票据', '应收账款', '应收款项融资', '预付款项', '其他应收款(合计)', '应收利息')\n  AND \"20240930\" > 0\n  AND \"20231231\" > 0\n  AND \"20221231\" > 0\n  AND \"20211231\" > 0\n  AND \"20201231\" > 0\n  AND \"20191231\" > 0\n  AND \"20181231\" > 0\n  AND \"20171231\" > 0\n  AND \"20161231\" > 0\n  AND (POWER(CAST(\"20240930\" AS REAL) / CAST(\"20231231\" AS REAL), 1.0/3.0) - 1) > 0.20\n  AND (POWER(CAST(\"20231231\" AS REAL) / CAST(\"20221231\" AS REAL), 1.0/1.0) - 1) > 0\n  AND (POWER(CAST(\"20221231\" AS REAL) / CAST(\"20211231\" AS REAL), 1.0/1.0) - 1) > 0\n  AND (POWER(CAST(\"20211231\" AS REAL) / CAST(\"20201231\" AS REAL), 1.0/1.0) - 1) > 0\n  AND (POWER(CAST(\"20201231\" AS REAL) / CAST(\"20191231\" AS REAL), 1.0/1.0) - 1) > 0\n  AND (POWER(CAST(\"20191231\" AS REAL) / CAST(\"20181231\" AS REAL), 1.0/1.0) - 1) > 0\n  AND (POWER(CAST(\"20181231\" AS REAL) / CAST(\"20171231\" AS REAL), 1.0/1.0) - 1) > 0\n  AND (POWER(CAST(\"20171231\" AS REAL) / CAST(\"20161231\" AS REAL), 1.0/1.0) - 1) > 0",
-   "result_rows": 0,
-   "error": null
-  },
-  "3fb05d0dcda74d4": {
-   "question": "在九号公司资产负债表数据中，哪些流动资产类别同时满足以下条件：1）过去8年在总资产中的平均占比超过10%；2）2023-2024年季度环比增长率均值显著高于2020-2022年？",
-   "answer": "货币资金、交易性金融资产、应收账款、存货",
-   "route": "sql",
-   "sql": "SELECT \n    \"报表日期\" AS 资产类别,\n    AVG(CAST(\"20240930\" AS REAL) / NULLIF(CAST(\"20240930\" AS REAL) + CAST(\"20240630\" AS REAL) + CAST(\"20240331\" AS REAL) + CAST(\"20231231\" AS REAL) + CAST(\"20230930\" AS REAL) + CAST(\"20230630\" AS REAL) + CAST(\"20230331\" AS REAL) + CAST(\"20221231\" AS REAL) + CAST(\"20220930\" AS REAL) + CAST(\"20220630\" AS REAL) + CAST(\"20220331\" AS REAL) + CAST(\"20211231\" AS REAL) + CAST(\"20210930\" AS REAL) + CAST(\"20210630\" AS REAL) + CAST(\"20210331\" AS REAL) + CAST(\"20201231\" AS REAL) + CAST(\"20200930\" AS REAL) + CAST(\"20200630\" AS REAL) + CAST(\"20200331\" AS REAL) + CAST(\"20191231\" AS REAL) + CAST(\"20181231\" AS REAL) + CAST(\"20171231\" AS REAL) + CAST(\"20161231\" AS REAL), 0)) AS avg_share_8yr,\n    AVG((CAST(\"20240930\" AS REAL) - CAST(\"20240630\" AS REAL)) / NULLIF(CAST(\"20240630\" AS REAL), 0)) AS avg_growth_2023_2024,\n    AVG((CAST(\"20221231\" AS REAL) - CAST(\"20220930\" AS REAL)) / NULLIF(CAST(\"20220930\" AS REAL), 0)) AS avg_growth_2020_2022\nFROM t\nWHERE \"报表日期\" IN ('货币资金', '交易性金融资产', '衍生金融资产', '应收票据及应收账款', '应收票据', '应收账款', '应收款项融资', '预付款项', '其他应收款(合计)', '应收利息', '存货', '合同资产', '持有待售资产', '一年内到期的非流动资产', '其他流动资产', '流动资产合计')\nGROUP BY \"报表日期\"\nHAVING avg_share_8yr > 10 \n   AND avg_growth_2023_2024 > avg_growth_2020_2022",
-   "result_rows": 0,
-   "error": null
-  },
-  "0c1f10db5bfb40d": {
-   "question": "九号公司在2021Q1-2024Q3期间，哪些资产类科目同时满足以下条件：名称含“应收款”或“存货”、金额连续三个季度同比增长超30%、总资产占比不低于5%？",
-   "answer": "根据查询结果，无法确定具体资产类科目，因为查询结果仅提供了列名（报表日期和各季度末日期），未包含具体资产科目的数据。因此，无法回答哪些科目满足条件。",
-   "route": "sql",
-   "sql": "SELECT \n    \"报表日期\",\n    \"20240930\",\n    \"20240630\",\n    \"20240331\",\n    \"20231231\",\n    \"20230930\",\n    \"20230630\",\n    \"20230331\",\n    \"20221231\",\n    \"20220930\",\n    \"20220630\",\n    \"20220331\",\n    \"20211231\",\n    \"20210930\",\n    \"20210630\",\n    \"20210331\"\nFROM t\nWHERE \"报表日期\" IN ('应收票据及应收账款', '应收票据', '应收账款', '应收款项融资', '其他应收款(合计)', '应收利息', '存货')\n  AND (\n    (\"20240930\" / NULLIF(\"20230930\", 0) > 1.3 AND \"20230930\" / NULLIF(\"20220930\", 0) > 1.3 AND \"20220930\" / NULLIF(\"20210930\", 0) > 1.3)\n    OR (\"20240630\" / NULLIF(\"20230630\", 0) > 1.3 AND \"20230630\" / NULLIF(\"20220630\", 0) > 1.3 AND \"20220630\" / NULLIF(\"20210630\", 0) > 1.3)\n    OR (\"20240331\" / NULLIF(\"20230331\", 0) > 1.3 AND \"20230331\" / NULLIF(\"20220331\", 0) > 1.3 AND \"20220331\" / NULLIF(\"20210331\", 0) > 1.3)\n    OR (\"20231231\" / NULLIF(\"20221231\", 0) > 1.3 AND \"20221231\" / NULLIF(\"20211231\", 0) > 1.3 AND \"20211231\" / NULLIF(\"20201231\", 0) > 1.3)\n    OR (\"20230930\" / NULLIF(\"20220930\", 0) > 1.3 AND \"20220930\" / NULLIF(\"20210930\", 0) > 1.3 AND \"20210930\" / NULLIF(\"20200930\", 0) > 1.3)\n    OR (\"20230630\" / NULLIF(\"20220630\", 0) > 1.3 AND \"20220630\" / NULLIF(\"20210630\", 0) > 1.3 AND \"20210630\" / NULLIF(\"20200630\", 0) > 1.3)\n    OR (\"20230331\" / NULLIF(\"20220331\", 0) > 1.3 AND \"20220331\" / NULLIF(\"20210331\", 0) > 1.3 AND \"20210331\" / NULLIF(\"20200331\", 0) > 1.3)\n  )\n  AND (\n    (\"20240930\" / (SELECT SUM(\"20240930\") FROM t) >= 0.05)\n    OR (\"20240630\" / (SELECT SUM(\"20240630\") FROM t) >= 0.05)\n    OR (\"20240331\" / (SELECT SUM(\"20240331\") FROM t) >= 0.05)\n    OR (\"20231231\" / (SELECT SUM(\"20231231\") FROM t) >= 0.05)\n    OR (\"20230930\" / (SELECT SUM(\"20230930\") FROM t) >= 0.05)\n    OR (\"20230630\" / (SELECT SUM(\"20230630\") FROM t) >= 0.05)\n    OR (\"20230331\" / (SELECT SUM(\"20230331\") FROM t) >= 0.05)\n    OR (\"20221231\" / (SELECT SUM(\"20221231\") FROM t) >= 0.05)\n    OR (\"20220930\" / (SELECT SUM(\"20220930\") FROM t) >= 0.05)\n    OR (\"20220630\" / (SELECT SUM(\"20220630\") FROM t) >= 0.05)\n    OR (\"20220331\" / (SELECT SUM(\"20220331\") FROM t) >= 0.05)\n    OR (\"20211231\" / (SELECT SUM(\"20211231\") FROM t) >= 0.05)\n    OR (\"20210930\" / (SELECT SUM(\"20210930\") FROM t) >= 0.05)\n    OR (\"20210630\" / (SELECT SUM(\"20210630\") FROM t) >= 0.05)\n    OR (\"20210331\" / (SELECT SUM(\"20210331\") FROM t) >= 0.05)\n  )",
-   "result_rows": 0,
-   "error": null
-  },
-  "3c19fe35126d449": {
-   "question": "哪些第三产业子行业在1978-2023年间年均增长率超过全国GDP增速、贡献率排名前30%，且2013-2023年与人均GDP相关系数≥0.7？",
-   "answer": "其他服务业、批发和零售业",
-   "route": "manual",
    "sql": "",
    "result_rows": 0,
    "error": null
@@ -4390,7 +4390,7 @@
  "domain_ops": {
   "b40962fe65f24d9": {
    "question": "从2011年到2012年，摩根大通2019年的信用利差增加一个基点的百分比变化是多少。",
-   "answer": "-2.86%",
+   "answer": "(34-35)/35=-2.86%",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -4398,7 +4398,7 @@
   },
   "98a478f23b754a7": {
    "question": "假设零售电价上涨并未发生，那么2016年的净收入会是多少，以百万美元计算？",
-   "answer": "2369.4",
+   "answer": "2408.4",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -4406,7 +4406,7 @@
   },
   "190b00cd7328432": {
    "question": "根据每股收益计算的在外流通股数是多少？（以百万计）",
-   "answer": "无法确定",
+   "answer": "2.53",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -4422,7 +4422,7 @@
   },
   "9fecb2ff46444a3": {
    "question": "截至2014年9月30日，假设稀释情况下，基于股份的计划所产生的稀释性股份等值在2014年的总平均普通股和普通股等值中所占的百分比是多少。",
-   "answer": "无法确定",
+   "answer": "16.06%",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -4430,7 +4430,7 @@
   },
   "6a821915336e454": {
    "question": "2016年，后进先出法下存货增加如何影响了经营活动产生的现金流？",
-   "answer": "无法确定",
+   "answer": "无法确定：缺少经营活动产生的现金流数据",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -4454,7 +4454,7 @@
   },
   "0825b02e61f5489": {
    "question": "截至2014年的四年里，股东累计总回报的百分比是多少？",
-   "answer": "无法确定",
+   "answer": "254.00%",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -4462,7 +4462,7 @@
   },
   "d1062478b16a4f6": {
    "question": "标普500指数五年期回报率是多少？",
-   "answer": "无法确定",
+   "answer": "80.67%",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -4478,7 +4478,7 @@
   },
   "a240b09f0f7148c": {
    "question": "收购的净资产中，有多少百分比是由于商誉造成的？",
-   "answer": "2489 / 3483 = 71.46%",
+   "answer": "71.46%",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -4486,7 +4486,7 @@
   },
   "5c820119888c4a2": {
    "question": "商誉占收购净资产的比例是多少？",
-   "answer": "39.84%",
+   "answer": "61.0%",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -4502,7 +4502,7 @@
   },
   "16a900daf825415": {
    "question": "2019年奥莱利汽车公司五年的回报率是否超过了标准普尔500零售指数？",
-   "answer": "无法确定",
+   "answer": "是",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -4510,7 +4510,7 @@
   },
   "f1ac659fa9734ef": {
    "question": "根据价格分摊，商誉前购买的资产总额是多少。",
-   "answer": "263214",
+   "answer": "310695",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -4518,7 +4518,7 @@
   },
   "5ab965e3f2734d0": {
    "question": "根据每股收益计算的摊薄在外流通股数量是多少（以百万计）？",
-   "answer": "无法确定",
+   "answer": "250",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -4526,7 +4526,7 @@
   },
   "faaee384ca784d4": {
    "question": "B股五年总回报是多少？",
-   "answer": "无法确定",
+   "answer": "105.40%",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -4534,7 +4534,7 @@
   },
   "9e293e54776e48b": {
    "question": "截至2016年12月31日的五年期间，DISCA的累计股东总回报百分比是多少？",
-   "answer": "无法确定",
+   "answer": "33.81%",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -4542,7 +4542,7 @@
   },
   "30c5147006c243c": {
    "question": "在2013年，营业利润率为多少？",
-   "answer": "36.0%",
+   "answer": "35.80%",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -4550,7 +4550,7 @@
   },
   "39b424d58280489": {
    "question": "如果计划资产的长期回报率下降一个百分点，那么总的变化是多少？",
-   "answer": "56",
+   "answer": "-56",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -4558,7 +4558,7 @@
   },
   "b575e457f91f443": {
    "question": "截至2016年12月31日的五年期间，DISCB的累计股东总回报率是多少百分比？",
-   "answer": "无法确定",
+   "answer": "37.83%",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -4566,7 +4566,7 @@
   },
   "e330cc73fab44ba": {
    "question": "截至2015年12月26日，预计有多少比例的股票期权奖励将归属？",
-   "answer": "无法确定",
+   "answer": "9.6/53.4=17.98%",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -4574,7 +4574,7 @@
   },
   "848014cbf6ae41d": {
    "question": "2013年至2017年投资于O'Reilly Automotive Inc.的回报率是多少？",
-   "answer": "无法确定",
+   "answer": "(187-100)/100=87.00%",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -4582,7 +4582,7 @@
   },
   "d0bab7a8579e461": {
    "question": "2016年，按先进先出法计算的库存增加如何影响经营活动产生的现金流？",
-   "answer": "无法确定",
+   "answer": "无法确定：缺少经营活动产生的现金流相关数据",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -4598,7 +4598,7 @@
   },
   "80a85449480641e": {
    "question": "在不到一年的时间里，扣除次租收入后的不可撤销经营租赁占比是多少？",
-   "answer": "23.6",
+   "answer": "23.6/83.9=28.13%",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -4606,7 +4606,7 @@
   },
   "ae008e43f6fe4db": {
    "question": "从净收入的增加中，有多少百分比归因于零售电价的变化？",
-   "answer": "无法确定",
+   "answer": "19.72%",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -4614,7 +4614,7 @@
   },
   "33e1caefe2394d7": {
    "question": "截至2016年12月31日的五年间，联合包裹服务公司（United Parcel Service Inc.）的累计股东总回报百分比是多少？",
-   "answer": "无法确定",
+   "answer": "89.72%",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -4622,7 +4622,7 @@
   },
   "bfe95e8c39ff4d8": {
    "question": "截至2017年12月31日的五年里，联合包裹服务公司的股东累计总回报率是多少百分比？",
-   "answer": "无法确定",
+   "answer": "95.75%",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -4630,7 +4630,7 @@
   },
   "eae7b932f89a40a": {
    "question": "截至2007年12月31日，长期债务中有多少部分被报告为当前负债？",
-   "answer": "无法确定",
+   "answer": "272014",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -4646,7 +4646,7 @@
   },
   "2018b5409a924c5": {
    "question": "对于2010年，假设所有已发行的限制性股票和绩效股份都被行权，股东权益将增加多少？",
-   "answer": "无法确定",
+   "answer": "无法确定：缺少行权价格或行权所得金额",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -4654,7 +4654,7 @@
   },
   "5ef089d106b5427": {
    "question": "截至2015年12月31日的五年里，PMI普通股的累计总股东回报率是多少百分比？",
-   "answer": "无法确定",
+   "answer": "186.20%",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -4662,7 +4662,7 @@
   },
   "63625eb493a44a9": {
    "question": "在分析2007年至2008年净收入变化时，实现价格变动带来的收入与帕利塞兹收购案的收入比率是多少。",
-   "answer": "309:98",
+   "answer": "3.15",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -4670,7 +4670,7 @@
   },
   "2072b12480164ca": {
    "question": "截至2017年12月31日的五年期间，DISCA普通股的累计股东总回报百分比是多少？",
-   "answer": "无法确定",
+   "answer": "-30.99%",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -4686,7 +4686,7 @@
   },
   "f7d6a1d09993419": {
    "question": "2007年至2008年收入净变化中，有多少百分比是由于销量/天气造成的？",
-   "answer": "无法确定",
+   "answer": "无法确定：缺少2008年数据",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -4694,7 +4694,7 @@
   },
   "019c62e400f1424": {
    "question": "从2016年到2018年，Snap的平均年增长率是多少？",
-   "answer": "-6.06%",
+   "answer": "-6.04%",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -4710,7 +4710,7 @@
   },
   "2ebed1b766714e2": {
    "question": "2000年员工股权计划的归属期可能比董事1989年计划的归属期更长吗？",
-   "answer": "无法确定",
+   "answer": "无法确定：缺少2000年员工股权计划和董事1989年计划的归属期数据",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -4718,7 +4718,7 @@
   },
   "e128b9c9f61f405": {
    "question": "2015年的负债权益比是多少。",
-   "answer": "无法确定",
+   "answer": "1.16",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -4726,7 +4726,7 @@
   },
   "95dc8a3541ab46e": {
    "question": "净收入下降中有多少百分比归因于实际核能价格的变动？",
-   "answer": "-18.61%",
+   "answer": "-46.67%",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -4734,7 +4734,7 @@
   },
   "e8df9e8688e14bc": {
    "question": "截至2015年的五年里，股东累计总回报的百分比是多少？",
-   "answer": "无法确定",
+   "answer": "294.00%",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -4742,7 +4742,7 @@
   },
   "e77cc6bd9eac4c7": {
    "question": "截至2017年12月31日的五年里，B类普通股的投资总累计百分比回报是多少？",
-   "answer": "无法确定",
+   "answer": "195.75%",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -4750,7 +4750,7 @@
   },
   "d031ca50fb544e6": {
    "question": "与利息相关的最低租赁付款总额的比例是多少？",
-   "answer": "无法确定",
+   "answer": "15.67%",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -4758,7 +4758,7 @@
   },
   "f55067a647f9428": {
    "question": "截至2010年12月31日的五年期间，Ball Corporation的股东累计总回报率是多少百分比？",
-   "answer": "无法确定",
+   "answer": "78.93%",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -4766,7 +4766,7 @@
   },
   "081c9a582fab43a": {
    "question": "如果在2008年11月28日未确认的税务利益总净负债48在未来被认可，未确认的税务利益减少的有效税率金额是否大于会减少商誉的金额？",
-   "answer": "无法确定",
+   "answer": "无法确定：缺少有效税率和商誉相关金额",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -4774,7 +4774,7 @@
   },
   "5d2aaf753b8042e": {
    "question": "截至2013年12月31日，证券持有人批准的股权补偿计划中尚未发行的部分与未行使期权待发行数量的比例是多少。",
-   "answer": "2140954 / 151945 = 14.09",
+   "answer": "14.09%",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -4782,7 +4782,7 @@
   },
   "df576323dcbc4d8": {
    "question": "未摊销的折扣和债务发行成本使账面金额减少了百分之多少？",
-   "answer": "2.86%",
+   "answer": "7.14%",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -4790,7 +4790,7 @@
   },
   "7487d9823ec1471": {
    "question": "根据五年总回报，B系列股票是否优于A系列？",
-   "answer": "无法确定",
+   "answer": "否",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -4798,7 +4798,7 @@
   },
   "ecb597e0c9f344b": {
    "question": "截至2007年12月29日的五年期间，Cadence Design Systems, Inc.在普通股上的累计5年总股东回报率是多少百分比？",
-   "answer": "无法确定",
+   "answer": "39.82%",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -4814,7 +4814,7 @@
   },
   "c853a851e27c457": {
    "question": "你会告诉一个父亲多少螺纹每英寸，他正在试图为他的56号钻头计算？",
-   "answer": "60",
+   "answer": "56",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -4830,7 +4830,7 @@
   },
   "c080140a61f94d5": {
    "question": "水象星座的第三个基本宫位的主宰星是什么？",
-   "answer": "火星",
+   "answer": "Mars",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -4838,7 +4838,7 @@
   },
   "5cf437ba89ec422": {
    "question": "通常被认为是进攻球队领袖的球员叫什么名字？",
-   "answer": "无法确定",
+   "answer": "Bill Cappleman",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -4846,7 +4846,7 @@
   },
   "aaded5d8536a497": {
    "question": "谁是来自海军陆战队的最高级别的接受者？",
-   "answer": "无法确定",
+   "answer": "Carlton R. Rouh",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -4854,7 +4854,7 @@
   },
   "eda391dd09804a2": {
    "question": "使用源自伊特鲁里亚人所用文字版本的书写系统的人口数量（以百万计）是多少？",
-   "answer": "无法确定",
+   "answer": "6120+",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -4862,7 +4862,7 @@
   },
   "a49557ab5efe4f3": {
    "question": "在运动员中，成绩达到1小时2分钟或更好的人里，哪一位的国籍是全球时区最多的国家，总共拥有12个时区？",
-   "answer": "无法确定",
+   "answer": "法国",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -4870,7 +4870,7 @@
   },
   "47809a8523b0455": {
    "question": "在哪个球员身上，那个赛季年是国家冰球联盟的第73个赛季？",
-   "answer": "无法确定",
+   "answer": "无法确定：缺少国家冰球联盟第73个赛季对应的年份",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -4878,7 +4878,7 @@
   },
   "d591cf87193e4b9": {
    "question": "距离哥本哈根250公里以外，容纳人数最多的体育场是哪个分区？",
-   "answer": "无法确定",
+   "answer": "Danish 2nd Division",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -4886,7 +4886,7 @@
   },
   "6e6d4d517c634ca": {
    "question": "在1944年行动日期的受奖者中，哪一位的排名刚好在少校之上？",
-   "answer": "无法确定",
+   "answer": "Lieutenant Colonel",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -4894,7 +4894,7 @@
   },
   "1f1fd768545c4a9": {
    "question": "谁的军衔高于中将？",
-   "answer": "无法确定",
+   "answer": "Charles S. Farnsworth",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -4910,7 +4910,7 @@
   },
   "cb39ec1f8f50459": {
    "question": "负责踢球任务的球员所担任的位置，也是哪种类型的球队球员？",
-   "answer": "无法确定",
+   "answer": "Kicker / Punter",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -4942,7 +4942,7 @@
   },
   "81cd3b47342147a": {
    "question": "以女性ö结尾的siangar和以男性u结尾的sunar，男性形式是什么？",
-   "answer": "无法确定",
+   "answer": "sun",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -4950,7 +4950,7 @@
   },
   "e368cd7acfbe487": {
    "question": "自由民主党在民调中落后8%，并且有27%的差距，这对他们来说有什么不利影响？",
-   "answer": "无法确定",
+   "answer": "无法确定：缺少具体缺什么",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -4990,7 +4990,7 @@
   },
   "032708395223429": {
    "question": "对于生于尤金尼奥·帕切利的教皇，他的教宗名的变格形式是什么？",
-   "answer": "无法确定",
+   "answer": "accusative",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -4998,7 +4998,7 @@
   },
   "b9d53e3e6fec4ee": {
    "question": "当平局少于0时，有多少轮空？",
-   "answer": "无法确定",
+   "answer": "0",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -5006,7 +5006,7 @@
   },
   "fa7fbd4b980d4c2": {
    "question": "当平局少于0时，有多少轮空？",
-   "answer": "无法确定",
+   "answer": "0",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -5014,7 +5014,7 @@
   },
   "6c23476c9984446": {
    "question": "当平局少于0时，有多少轮空？",
-   "answer": "无法确定",
+   "answer": "0",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -5022,7 +5022,7 @@
   },
   "72eff3e4338b46e": {
    "question": "试次数为64的情况下，得分是多少。",
-   "answer": "无法确定",
+   "answer": "500",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -5030,7 +5030,7 @@
   },
   "533f00c35f7645a": {
    "question": "具有onpopuphidden属性的气泡是什么",
-   "answer": "无法确定",
+   "answer": "No",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -5062,7 +5062,7 @@
   },
   "6e5dfe7e6e334b8": {
    "question": "第三次投掷为7的方程是什么？",
-   "answer": "8",
+   "answer": "7 = 7, gives 8",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -5070,7 +5070,7 @@
   },
   "643dada22134421": {
    "question": "如果方程式是（10乘以8）+ 4，那么第二次投掷会是什么？",
-   "answer": "84",
+   "answer": "4",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -5078,7 +5078,7 @@
   },
   "b88adeb0b79d437": {
    "question": "如果横杠项目无法计算，而地面项目的分数是14.175，那么双杠项目的数字是多少？",
-   "answer": "无法确定",
+   "answer": "无法确定：缺少双杠项目与地面项目分数之间的推导关系",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -5086,7 +5086,7 @@
   },
   "345efbc3f882449": {
    "question": "如果频道是wxyzrstuvpq，那么水平顺序是什么？",
-   "answer": "无法确定",
+   "answer": "3",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -5094,7 +5094,7 @@
   },
   "e30a109deb27479": {
    "question": "08-09 赛季 GP/JGP 第二名的分数是213分，那么WS积分最高会是多少。",
-   "answer": "无法确定",
+   "answer": "3861",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -5102,7 +5102,7 @@
   },
   "a84b017244924d6": {
    "question": "当可再生电力为 5760（gw×h）时，没有氢能源的可再生电力量至少是多少？",
-   "answer": "无法确定",
+   "answer": "3321",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -5110,7 +5110,7 @@
   },
   "f7af15ffa88846e": {
    "question": "当可再生电力为 5760（gw×h）时，没有氢能源的最小可再生电力量是多少？",
-   "answer": "无法确定",
+   "answer": "3321",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -5118,7 +5118,7 @@
   },
   "91e89a852cab4bf": {
    "question": "如果香港的劳动人口比例是10.4%，那么薪资范围是多少？",
-   "answer": "无法确定",
+   "answer": "<4000",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -5126,7 +5126,7 @@
   },
   "8146fb2773ab457": {
    "question": "一个输了18场比赛，有11个奖励积分的俱乐部，它的比赛积分是多少？",
-   "answer": "48",
+   "answer": "44",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -5134,7 +5134,7 @@
   },
   "d1b9c1d738e6400": {
    "question": "一个输了18场比赛并且有11个加分的俱乐部，它的比赛积分是多少？",
-   "answer": "48",
+   "answer": "44",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -5142,7 +5142,7 @@
   },
   "6ef00738a1f347d": {
    "question": "1960年，一个在2000年人口为467,052，2040年人口为78,812的县的人口是多少？",
-   "answer": "无法确定",
+   "answer": "无法确定：缺少该县1960年人口数据",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -5150,7 +5150,7 @@
   },
   "bea7f1a3a754491": {
    "question": "在具有1阶高度序的混合阶声场中，包含哪些声道？",
-   "answer": "无法确定",
+   "answer": "无法确定：缺少1阶高度序的混合阶声场",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -5158,7 +5158,7 @@
   },
   "541837babc2d48e": {
    "question": "当发音拼写检查等于“ɛ”时，如何定义发音拼写自由？",
-   "answer": "无法确定",
+   "answer": "eː",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -5166,7 +5166,7 @@
   },
   "a28b915cc88c406": {
    "question": "有多少种语言的名字来源于国家？",
-   "answer": "无法确定",
+   "answer": "无法确定：缺少语言名称来源信息",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -5174,7 +5174,7 @@
   },
   "1b17c4cb1bd54e0": {
    "question": "在该赛季中，所示队伍的最多连胜是多少？",
-   "answer": "4",
+   "answer": "6",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -5182,7 +5182,7 @@
   },
   "2d3ce653baac4f5": {
    "question": "视野是否比方面具有更重要的意义？",
-   "answer": "无法确定",
+   "answer": "无法确定：缺少“意义”的量化指标",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -5206,7 +5206,7 @@
   },
   "1a72593736a0458": {
    "question": "从1995年到2000年，东亚的经济增长率是多少？**",
-   "answer": "2.82%",
+   "answer": "2.82",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -5214,7 +5214,7 @@
   },
   "848fa24f3ea0425": {
    "question": "在人口统计数据的背景下，人口增长指数（Population Growth Index，简称PGI）计算为“每年自然增加数”与“每年死亡数”的比率，反映出人口相对于死亡人数的增长情况。哪个时期的人口增长指数最高？",
-   "answer": "2005-2010",
+   "answer": "2000-2005",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -5222,7 +5222,7 @@
   },
   "ae4f3195a64c441": {
    "question": "从1933年到2001年，'stanthorpe'的平均年度人口增长率是多少？",
-   "answer": "无法确定",
+   "answer": "0.53%",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -5230,7 +5230,7 @@
   },
   "24c7816cc786479": {
    "question": "在接下来的五年里，梅赫迪·卡鲁比在胡泽斯坦省的得票率将呈现怎样的趋势？",
-   "answer": "无法确定",
+   "answer": "无法确定：缺少未来五年数据",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -5238,7 +5238,7 @@
   },
   "20b0f4c100e0477": {
    "question": "根据所提供的表格中罗比·威廉姆斯专辑的历史销售数据和最高排名，预测其下一张专辑的潜在销量和最高排名。",
-   "answer": "无法确定",
+   "answer": "无法确定：缺少预测模型或趋势数据",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -5246,7 +5246,7 @@
   },
   "059ef5b2cdc243c": {
    "question": "根据所提供的历史数据，接下来5集的收视率（以百万计）趋势将会如何？",
-   "answer": "无法确定",
+   "answer": "无法确定：缺少后续5集的收视数据",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -5254,7 +5254,7 @@
   },
   "5ef7e1ca3f43408": {
    "question": "丙烷的上标单位kcal/nm³与下标单位kcal/nm³有什么区别？",
-   "answer": "无法确定",
+   "answer": "17817",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -5262,7 +5262,7 @@
   },
   "7beb89858f0d470": {
    "question": "在建筑领域中，楼层高度比是通过将总楼层数除以建筑物的高度来计算的，这反映了建筑物的密度。在温尼伯的所有建筑中，哪一栋的楼层高度比最高？",
-   "answer": "无法确定",
+   "answer": "manitoba legislative building",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -5278,7 +5278,7 @@
   },
   "c07690f66c7b499": {
    "question": "在NFL选秀的背景下，一所大学的“选秀效率”被计算为从该大学被选中的球员总数除以该轮次被选中球员的总数。根据这个定义，在选秀前10轮中，哪所大学的选秀效率最高？",
-   "answer": "无法确定",
+   "answer": "alabama",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -5294,7 +5294,7 @@
   },
   "2a70c00bb7e1493": {
    "question": "在人口统计学的背景下，人口抚养比定义为0-10岁和60岁以上的人口与11-59岁人口的比例。根据提供的数据，2002年的人口抚养比大约是多少？",
-   "answer": "无法确定",
+   "answer": "0.47",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -5302,7 +5302,7 @@
   },
   "e04e79653388475": {
    "question": "鉴于从第1季到第8季的收视趋势和18-49岁平均收视率，第9季的预期收视人数和18-49岁平均收视率可能会是多少？",
-   "answer": "无法确定",
+   "answer": "无法确定：缺少第9季的实际数据或预测模型",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -5310,7 +5310,7 @@
   },
   "3e21d4d9b8a5468": {
    "question": "考虑到从1939年到2008年的城市化进程的历史趋势，如果这一趋势持续下去，2015年的预期城市人口比例会是多少？",
-   "answer": "无法确定",
+   "answer": "无法确定：缺少2015年总人口数据",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -5318,7 +5318,7 @@
   },
   "3129a651d2714e8": {
    "question": "根据1970年至2017年天主教人口和比例的趋势，预测2025年天主教徒的数量和占总人口的百分比。",
-   "answer": "无法确定",
+   "answer": "无法确定：缺少2025年总人口预测值",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -5326,7 +5326,7 @@
   },
   "f2a534320323458": {
    "question": "根据天主教人口比例的历史趋势，我们能预测到2025年天主教徒在总人口中的比例会是怎么样？",
-   "answer": "无法确定",
+   "answer": "无法确定：缺少2025年总人口和天主教徒数的预测数据",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -5334,7 +5334,7 @@
   },
   "11f10405e2a247a": {
    "question": "运河锁密度计算为总锁数除以英里数的运河长度。根据这一定义，哪条运河的锁密度最高？",
-   "answer": "Caledonian Canal",
+   "answer": "Monkland Canal",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -5342,7 +5342,7 @@
   },
   "2737da5899c445c": {
    "question": "根据1933年至2011年古恩迪温迪、瓦格姆巴和英伍德地区的历史人口趋势，预测这些地区在2021年的人口。",
-   "answer": "无法确定",
+   "answer": "无法确定：缺少预测方法或增长率假设",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -5350,7 +5350,7 @@
   },
   "2b4069c5830a4ce": {
    "question": "鉴于2010年10月至12月播出的剧集收视率和排名数据波动，请你预测一下假设的第9集的收视率和BBC三台周排名可以吗？",
-   "answer": "无法确定",
+   "answer": "无法确定：缺少第9集播出日期及后续趋势数据",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -5358,7 +5358,7 @@
   },
   "8c430daa148c4a3": {
    "question": "鉴于1950年至2010年期间总和出生率（CBR）、总和死亡率（CDR）及婴儿死亡率（IMR）的趋势，对于2010至2015年这段时间，这些比率的预测值可能是多少？",
-   "answer": "无法确定",
+   "answer": "无法确定：缺少2010-2015年实际数据或明确预测模型",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -5366,7 +5366,7 @@
   },
   "7eee827c5cce419": {
    "question": "根据2000年至2012年的录取趋势，2013年被录取的印度人和孟加拉国人数量可能是多少？",
-   "answer": "无法确定",
+   "answer": "无法确定：缺少2013年数据或趋势模型",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -5374,7 +5374,7 @@
   },
   "9097c8bc810b478": {
    "question": "鉴于从1983年到2013年总票数和得票率的上升趋势，下一个选举周期的预期总票数和得票率可能是多少？",
-   "answer": "无法确定",
+   "answer": "无法确定：缺少下一个选举周期的具体预测方法或趋势模型",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -5382,7 +5382,7 @@
   },
   "f9ad90a11ae5457": {
    "question": "根据1933年至2001年的人口历史数据，2010年‘biggenden’地区的人口预测是多少？",
-   "answer": "无法确定",
+   "answer": "无法确定：缺少预测方法或2010年实际数据",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -5390,7 +5390,7 @@
   },
   "72f907b4057247c": {
    "question": "根据2004年至2010年的历史数据，预测卡斯尔福德老虎队未来五年的表现趋势，考虑出场次数、尝试次数和得分等因素，估计球队保持现有表现水平的可能性。",
-   "answer": "无法确定",
+   "answer": "无法确定：缺少未来数据或趋势模型",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -5398,7 +5398,7 @@
   },
   "a7088270fd59427": {
    "question": "根据历史数据，未来5年硬币发行价格的预期趋势是什么？",
-   "answer": "无法确定",
+   "answer": "无法确定：缺少未来5年发行价格数据",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -5406,7 +5406,7 @@
   },
   "d44864a2ab6f4e0": {
    "question": "根据2005年至2010年及格率和获得的GPA指标的趋势，预测2011年的可能及格率和获得的GPA指标。",
-   "answer": "无法确定",
+   "answer": "无法确定：缺少2011年考生数或历史趋势模型",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -5414,7 +5414,7 @@
   },
   "9a300fea8fc140b": {
    "question": "根据历史趋势，下一年度的预计总支持和收入是多少？",
-   "answer": "无法确定",
+   "answer": "无法确定：缺少预测方法或增长率假设",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -5422,7 +5422,7 @@
   },
   "00db816eff454f8": {
    "question": "鉴于从2002年到2007年的硬币生产模式，包括主题的分布和发行价格，预测2008年本应生产的硬币的可能发行价格。",
-   "answer": "无法确定",
+   "answer": "38.95",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -5430,7 +5430,7 @@
   },
   "7b12424a713e422": {
    "question": "在收购的资产中，债务与权益比率是多少。",
-   "answer": "无法确定",
+   "answer": "1.09",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -5438,7 +5438,7 @@
   },
   "162b8792f5764f9": {
    "question": "从2006年到2007年，资金池的余额如何影响Entergy Mississippi的现金流？",
-   "answer": "无法确定",
+   "answer": "$ 18576",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -5462,7 +5462,7 @@
   },
   "ec6e20cfbe434e9": {
    "question": "在南斯拉夫解体期间与黑山组成联盟的国家的比赛中的队伍数量是多少？",
-   "answer": "无法确定",
+   "answer": "20",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -5470,7 +5470,7 @@
   },
   "9e235811bd454f8": {
    "question": "所占比例是多少，即在扣除收购现金后，商誉在总现金购买价格中所占的百分比？",
-   "answer": "258.9 / 320.1 = 80.88%",
+   "answer": "73.73%",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -5478,7 +5478,7 @@
   },
   "fb6c6be7b918485": {
    "question": "根据布莱克-斯科尔斯期权定价模型，从2001年到2002年报告的净亏损百分比变化是多少。",
-   "answer": "-153.75%",
+   "answer": "-153.70%",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -5486,7 +5486,7 @@
   },
   "e7c9c8b76a9d4c3": {
    "question": "2017年的负债权益比是多少？",
-   "answer": "无法确定",
+   "answer": "0.77",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -5494,7 +5494,7 @@
   },
   "7928ff767e2740e": {
    "question": "我需要R5中的D45的D46。",
-   "answer": "无法确定",
+   "answer": "无法确定：缺少R5中的D45的D46",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -5502,7 +5502,7 @@
   },
   "cd0b43a4f4e24db": {
    "question": "现在，在此期间ARO净增长的很大一部分是由于贴现，以百万美元计？",
-   "answer": "无法确定",
+   "answer": "0",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -5510,7 +5510,7 @@
   },
   "b046b38f0e654be": {
    "question": "融资活动提供的（或使用的）净现金的数学范围是什么？",
-   "answer": "无法确定",
+   "answer": "-1004.9 到 1853.2",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -5518,7 +5518,7 @@
   },
   "8ede090f7976433": {
    "question": "假设在2007财年初收购了该公司和Cytyc，那么2007年的净利润率会是多少？",
-   "answer": "无法确定",
+   "answer": "无法确定：缺少收购后合并净利润及合并净收入数据",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -5542,7 +5542,7 @@
   },
   "9812394a3e6c4a0": {
    "question": "一个3倍积分的同花顺总金额是多少？",
-   "answer": "无法确定",
+   "answer": "180",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -5550,7 +5550,7 @@
   },
   "6c5937b5261d4dd": {
    "question": "2012年的负债资产比率是多少？",
-   "answer": "无法确定",
+   "answer": "无法确定：缺少负债总额",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -5574,7 +5574,7 @@
   },
   "b45aae8859bf400": {
    "question": "免费电视频道中，UHF评级最低的那个频道运行在一个系统上，这个系统是三个原始彩色服务之一，另外两个系统是什么？",
-   "answer": "无法确定",
+   "answer": "PAL System I",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -5590,7 +5590,7 @@
   },
   "435a68c7d8c24a4": {
    "question": "在那五手中，哪一只是四条？",
-   "answer": "Four of a kind, 2-4",
+   "answer": "Four of a kind, 5-K",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -5598,7 +5598,7 @@
   },
   "637cd45d7f7c4cf": {
    "question": "截至2011年9月30日的五年里，苹果公司的累计百分比回报率是多少？",
-   "answer": "无法确定",
+   "answer": "395.00%",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -5606,7 +5606,7 @@
   },
   "2bbad36d845147c": {
    "question": "收购的净资产中与商誉相关的部分是多少？",
-   "answer": "无法确定",
+   "answer": "13536",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -5638,7 +5638,7 @@
   },
   "d4ae324818554f8": {
    "question": "截至12月16日，Fidelity National Information Services, Inc.的普通股五年累计总股东回报率是多少百分比？",
-   "answer": "无法确定",
+   "answer": "211.81%",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -5646,7 +5646,7 @@
   },
   "c3f4103ad5e74d4": {
    "question": "一个运动员，他的兄弟名叫杰森，他来自一个与大西洋彼岸的哪个陆地几乎同样大小的国家？",
-   "answer": "无法确定",
+   "answer": "澳大利亚",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -5654,7 +5654,7 @@
   },
   "df66b898f0e244b": {
    "question": "在何处身体的恒常性成为纯洁的感知对象？",
-   "answer": "无法确定",
+   "answer": "无法确定：缺少具体缺什么",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -5662,7 +5662,7 @@
   },
   "b637d2a709de408": {
    "question": "从2006年到2008年，城市（市区）公交车的平均年增长率是多少？",
-   "answer": "无法确定",
+   "answer": "6.10%",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -5670,7 +5670,7 @@
   },
   "4cc315bae0b343f": {
    "question": "2015年的债务与总资产比率是多少？",
-   "answer": "无法确定",
+   "answer": "16.94%",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -5678,7 +5678,7 @@
   },
   "c047dec294aa438": {
    "question": "如果频道是wxyzrstuvpq，那么水平顺序是什么？",
-   "answer": "无法确定",
+   "answer": "3",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -5686,7 +5686,7 @@
   },
   "697c49e427b248e": {
    "question": "2017年的净收入增长率是多少？",
-   "answer": "无法确定",
+   "answer": "6.67%",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -5694,7 +5694,7 @@
   },
   "0d152cf6a5ae473": {
    "question": "旧瑞典语中，skipum的中性a形式的阳性u形式是什么？",
-   "answer": "无法确定",
+   "answer": "sunum",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -5702,7 +5702,7 @@
   },
   "477fb71bfc0a471": {
    "question": "当“example”这个单词被拼写为受限制的检查时是\"op /ɔp/ ('on')\"，那么当它不受限制地拼写时是什么？",
-   "answer": "无法确定",
+   "answer": "open /ˈoːpə(n)/ (\"open\")",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -5710,7 +5710,7 @@
   },
   "5bbbe10302c54e4": {
    "question": "根据2016年实际的资产配置，负债权益比率是多少。",
-   "answer": "无法确定",
+   "answer": "72:28",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -5718,7 +5718,7 @@
   },
   "c6c080ddb2cf45e": {
    "question": "这两个人中谁的职位最高？",
-   "answer": "无法确定",
+   "answer": "Sébastien Bourdais",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -5726,7 +5726,7 @@
   },
   "43ddc4356fb8498": {
    "question": "如果利率上升100个基点，那么对2009年与2008年的收益影响会增加多少？",
-   "answer": "无法确定",
+   "answer": "-1226",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -5742,7 +5742,7 @@
   },
   "332e22dbb634409": {
    "question": "从2014年到2015年，应收账款的变化如何影响经营活动产生的现金流量？",
-   "answer": "无法确定",
+   "answer": "无法确定：缺少经营活动产生的现金流量数据",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -5758,7 +5758,7 @@
   },
   "38fd642389384ae": {
    "question": "在以印尼获胜且分差不到5分的比赛中，哪位选手来自中非国家？",
-   "answer": "无法确定",
+   "answer": "无法确定：缺少中非国家",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -5766,7 +5766,7 @@
   },
   "c5cd862544984f2": {
    "question": "从2011/12年起，处理乘客少于50,000的不变百分比机场中，哪个最靠近赤道？",
-   "answer": "无法确定",
+   "answer": "Ireland - Waterford",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -5774,7 +5774,7 @@
   },
   "46f5bc25f33b4ff": {
    "question": "2015年，因股权费用而产生的所得税收益的实际所得税率是多少？",
-   "answer": "无法确定",
+   "answer": "-32.70%",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -5806,7 +5806,7 @@
   },
   "7f944892b107460": {
    "question": "在资产预期长期回报率降低0.5%（0.5%）与薪酬率增加0.5%（0.5%）的情况下，养老金支出效应的差异是多少百万？",
-   "answer": "20",
+   "answer": "22",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -5830,7 +5830,7 @@
   },
   "e2b174a2b69b401": {
    "question": "如果失分总计为371，那么平局是多少？",
-   "answer": "无法确定",
+   "answer": "0",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -5838,7 +5838,7 @@
   },
   "8fde83be6dab42f": {
    "question": "这两者中谁的职位最高？",
-   "answer": "无法确定",
+   "answer": "无法确定：缺少职位信息",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -5846,7 +5846,7 @@
   },
   "2a129e57adfc4c1": {
    "question": "哪些其他起始年份与今年对应？",
-   "answer": "无法确定",
+   "answer": "无法确定：缺少当前年份",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -5854,7 +5854,7 @@
   },
   "5800d144b0cb46b": {
    "question": "约翰尼·帕尔默拥有超过6的钱款总额是什么意思？",
-   "answer": "无法确定",
+   "answer": "300",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -5862,7 +5862,7 @@
   },
   "c86ec5db6735452": {
    "question": "以6.88%的得票率，有多少席位可供争夺？",
-   "answer": "无法确定",
+   "answer": "295",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -5870,7 +5870,7 @@
   },
   "75410814b2b94a0": {
    "question": "千分尺用于以毫米为单位测量_______的长度。选择正确的选项来回答问题或填空。\n选项：\n(A) 路径；路线\n(B) “线条，表面”\n(C) 固体\n(D) 液体",
-   "answer": "(C) 固体",
+   "answer": "C",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -5878,7 +5878,7 @@
   },
   "7a6ae14ae9ed4ee": {
    "question": "什么部分也有通往克法罗娜的交叉入口路线？",
-   "answer": "Begin Boulevard",
+   "answer": "Rabin Boulevard, Begin Boulevard",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -5894,7 +5894,7 @@
   },
   "1a5da63e176c497": {
    "question": "当1996年为\"1R\"，1990年为\"2R\"，以及1991年为\"F\"时，1997年的数据是什么？",
-   "answer": "无法确定",
+   "answer": "1R",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -5902,7 +5902,7 @@
   },
   "601b86cda294414": {
    "question": "与客户合同和关系相关的年摊销率是多少？",
-   "answer": "无法确定",
+   "answer": "14.29%",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -5910,7 +5910,7 @@
   },
   "09f6f4269a99493": {
    "question": "对于绩效股份单位，如果不考虑当年的授予，那么在2011年12月31日未归属的已发行股份余额会是多少？",
-   "answer": "638128",
+   "answer": "556186",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -5918,7 +5918,7 @@
   },
   "04180470d30d42d": {
    "question": "在那五手中，哪一只是四胞胎？",
-   "answer": "无法确定",
+   "answer": "Four of a kind, 5-K",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -5926,7 +5926,7 @@
   },
   "8f1be900b9324fb": {
    "question": "扣除税项后的票据净账面价值与股东权益的比率是多少？",
-   "answer": "无法确定",
+   "answer": "1447053 ÷ 283638 = 5.10",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -5942,7 +5942,7 @@
   },
   "7fabb9c5ca16453": {
    "question": "什么是负债与资产比率？",
-   "answer": "无法确定",
+   "answer": "0.22",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -5950,7 +5950,7 @@
   },
   "e1109e04b462468": {
    "question": "在三个信用点的游戏中连续赢多少次才能等于在两个信用点的游戏中赢得一次同花顺？",
-   "answer": "120",
+   "answer": "2",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -5958,7 +5958,7 @@
   },
   "5ef7390c489e4bb": {
    "question": "当D44o的重要性是R24时，D47+的意义是什么？",
-   "answer": "无法确定",
+   "answer": "无法确定：缺少D44o与R24重要性关系的具体规则",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -5966,7 +5966,7 @@
   },
   "8a4e15a118ca4ad": {
    "question": "2006年印刷纸的利润率是多少？",
-   "answer": "无法确定",
+   "answer": "15.90%",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -5982,7 +5982,7 @@
   },
   "cf511cb4b2b74ed": {
    "question": "由于在2012年采用后进先出法（LIFO），库存余额的增加百分比是多少？",
-   "answer": "无法确定",
+   "answer": "16.67%",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -5998,7 +5998,7 @@
   },
   "a79bad8001744cb": {
    "question": "从1995年至今，欧盟15国的人均GDP增长率是多少，它与加入国的人均GDP增长率相比如何？",
-   "answer": "无法确定",
+   "answer": "0.20%",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -6006,7 +6006,7 @@
   },
   "2fcdf0961d94481": {
    "question": "在职业生涯中，哪位球员没有担任过什么位置？这位球员因Bo Jackson击出一记惊人的中心场领先全垒打而闻名。",
-   "answer": "无法确定",
+   "answer": "Bo Jackson",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -6014,7 +6014,7 @@
   },
   "778e85a358564fb": {
    "question": "哪位球员的号码和位置对应？",
-   "answer": "无法确定",
+   "answer": "1",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -6022,7 +6022,7 @@
   },
   "123f9f5874094fc": {
    "question": "哪个部分凝血活酶时间指标显示早期肝功能障碍？",
-   "answer": "无法确定",
+   "answer": "Unaffected",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -6038,7 +6038,7 @@
   },
   "93d13d4beec54f8": {
    "question": "截至2016年12月31日的五年里，花旗普通股的累计总回报率是多少百分比？",
-   "answer": "229.3%",
+   "answer": "129.30%",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -6054,7 +6054,7 @@
   },
   "a53dc86afbbc48d": {
    "question": "从2011年12月到2013年12月，投资奥驰亚集团公司的投资回报率是多少？",
-   "answer": "143.69%",
+   "answer": "43.69%",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -6062,7 +6062,7 @@
   },
   "37506d9bca9f413": {
    "question": "2008年的流动比率是多少？",
-   "answer": "2.6451612903225805",
+   "answer": "2.65",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -6070,7 +6070,7 @@
   },
   "57816607b9bf48c": {
    "question": "在盛行树种中，当松树占比为29.37%，杨树为26.12%，复叶槭为13.2%时，需要更换的树木数量是多少？",
-   "answer": "2,322",
+   "answer": "2322",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -6078,7 +6078,7 @@
   },
   "59fa92d4b48341b": {
    "question": "截至2016年12月31日的五年里，LKQ公司的累计回报率是多少百分比？",
-   "answer": "无法确定",
+   "answer": "104.00%",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -6110,7 +6110,7 @@
   },
   "f49959a1310a47c": {
    "question": "截至2014年12月31日的五年里，联合包裹服务公司（United Parcel Service Inc.）对股东的累计总回报百分比是多少？",
-   "answer": "无法确定",
+   "answer": "123.79%",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -6118,7 +6118,7 @@
   },
   "43b9cd25ebcd4a4": {
    "question": "布兰森附近，在美国高速公路旁的分支县中，哪个非建筑类历史遗址离得最近？",
-   "answer": "无法确定",
+   "answer": "Chicago Road Informational Designation",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -6126,7 +6126,7 @@
   },
   "9c780c25e1bf4d4": {
    "question": "名为“当地比赛的国家”的活动是什么意思？",
-   "answer": "无法确定",
+   "answer": "10,000m",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -6134,7 +6134,7 @@
   },
   "ac586715ce434cc": {
    "question": "2011年的负债与资产比率是多少？",
-   "answer": "无法确定",
+   "answer": "无法确定：缺少负债总额",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -6142,7 +6142,7 @@
   },
   "84606a8f898d413": {
    "question": "这些国家中哪个不在北半球？",
-   "answer": "无法确定",
+   "answer": "澳大利亚",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -6150,7 +6150,7 @@
   },
   "78088a71affe4cc": {
    "question": "哪种缝线不能与假体装置同时使用？",
-   "answer": "Polydioxanone (PDS)",
+   "answer": "PDS",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -6158,7 +6158,7 @@
   },
   "a9f56355b0bf4be": {
    "question": "在2006年12月31日，与2008年相比，2012年之后的预期未来养老金福利的比例是多少。",
-   "answer": "无法确定",
+   "answer": "无法确定：缺少2006年12月31日养老金福利数据",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -6166,7 +6166,7 @@
   },
   "ccc287f671fa424": {
    "question": "当有9场失利且平局为负数时，最大的轮空数量是多少？",
-   "answer": "无法确定",
+   "answer": "无法确定：缺少平局为负数的数据",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -6174,7 +6174,7 @@
   },
   "59d081fb6cf14eb": {
    "question": "诺曼·泰特于1971年在某个城市跳出了8.21米的成绩，与里奥格兰德河对岸的是哪座城市？",
-   "answer": "无法确定",
+   "answer": "El Paso",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -6182,7 +6182,7 @@
   },
   "cf4fd88a887b415": {
    "question": "当2011/12赛季被视为非排名赛时，2009/10赛季的情况如何？",
-   "answer": "无法确定",
+   "answer": "WR",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -6190,7 +6190,7 @@
   },
   "6de1b2d53cba499": {
    "question": "在购买交易中，债务与资产的比例是多少？",
-   "answer": "无法确定",
+   "answer": "-17.12%",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -6214,7 +6214,7 @@
   },
   "280039bd91a8472": {
    "question": "在那两手中，哪一种是赢牌的最佳四条？",
-   "answer": "无法确定",
+   "answer": "Four aces",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -6230,7 +6230,7 @@
   },
   "a184ad76a7a140d": {
    "question": "08-09 赛季 GP/JGP 第二名的分数是213分，那么WS积分最高会是多少。",
-   "answer": "无法确定",
+   "answer": "3861",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -6238,7 +6238,7 @@
   },
   "46bf5d9ff8944b0": {
    "question": "收购的净资产中商誉所占的百分比是多少？",
-   "answer": "无法确定",
+   "answer": "14.74%",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -6246,7 +6246,7 @@
   },
   "3a3722c0108e49b": {
    "question": "具有ö词干siangar和u词干结尾syni的表达式的an词干是什么？",
-   "answer": "无法确定",
+   "answer": "bita",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -6254,7 +6254,7 @@
   },
   "428351e6a902402": {
    "question": "一个输了18场比赛且有11个奖励积分的俱乐部，它的比赛积分是多少？",
-   "answer": "48",
+   "answer": "44",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -6270,7 +6270,7 @@
   },
   "fdbf60955ecd440": {
    "question": "2016年净收入变化中，有多大比例与零售电价变动有关？",
-   "answer": "289 / (6179 - 5829) = 289 / 350 = 82.57%",
+   "answer": "47.14%",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -6278,7 +6278,7 @@
   },
   "307e022703704bb": {
    "question": "截至12月7日的五年里，e*trade金融公司的累计总回报率是多少百分比？",
-   "answer": "无法确定",
+   "answer": "73.05%",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -6286,7 +6286,7 @@
   },
   "2ed9e259e19044a": {
    "question": "目前有11部电梯，基本高度是多少？",
-   "answer": "无法确定",
+   "answer": "无法确定：缺少“基本高度”的定义或对应字段",
    "route": "direct",
    "sql": "",
    "result_rows": 0,
@@ -6294,7 +6294,7 @@
   },
   "3a54b4af6465401": {
    "question": "2014年的营业利润率为多少？",
-   "answer": "无法确定",
+   "answer": "40.79%",
    "route": "direct",
    "sql": "",
    "result_rows": 0,

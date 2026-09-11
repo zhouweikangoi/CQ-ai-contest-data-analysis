@@ -33,11 +33,15 @@ SYSTEM_PROMPT = """你是一个 SQL 专家。根据用户问题和提供的表�
 15. 如果单张表就能满足查询需求，不要引入 JOIN；仅当问题明确需要多表字段（如"客户及其套餐名称"）时才 JOIN
 16. 注意区分中文近义词对应的字段：问题说"风险等级"→ risk_level，说"客户类型"→ client_type，说"产品类型"→ product_type，说"产品"→ product_id；严格按问题字面匹配字段的中文名，不要混淆
 17. 领域惯例："欠费用户"直接查 customers 表的 customer_status = '欠费'；"5G套餐"用 product_name LIKE '%5G%'；不要在客户状态问题上 JOIN 账单表
-18. 数据是静态历史快照，事件时间字段（通话时间/交易日期等）里没有当前系统时间的数据。问题含"本月/最近X天/今年"等相对时间词且针对历史事件时，不要用 date('now') 加过滤（会查不到数据），按全量统计；仅当字段是未来计划时间（如药品过期日、预约时间）时才可用 date('now')
+18. 数据是静态历史快照，事件时间字段里没有"当前系统时间"附近的数据。字段清单中标注了"数据时间范围"的字段，该范围就是全部数据的时间跨度。问题含"本月/最近X天/今年"等相对时间词时，禁止用 date('now') 过滤（必然 0 行），改为：按该时间字段倒序取最新记录（ORDER BY 该字段 DESC，必要时加 LIMIT），或按全量统计，并在 SQL 末尾用 `-- 说明:` 注明口径调整；仅当字段是未来计划时间（如药品过期日、预约时间）时才可用 date('now')
 19. JOIN 条件只写主外键关联（如 s.product_id = p.product_id），除非问题明确要求，不要添加版本号、是否当前（is_current）等附加过滤条件，也不要据此去掉重复行
 20. 问题含"趋势/预测/未来/走势/变化趋势/周期性/拐点"等**时间序列分析意图词**时，不要使用聚合函数和 GROUP BY，直接返回明细行（每行一个观测值），由后端建模分析；仅当问题明确要求按某维度分组统计/比较（如"按班级统计"、"各班对比"）时才使用 GROUP BY
 21. **字段名硬约束**：SELECT/JOIN/WHERE/GROUP BY/ORDER BY 中引用的所有字段名，必须来自下方"字段清单"；清单中不存在的字段（如问题提到但数据里没有的维度）必须选择最接近的字段，**绝对禁止编造字段名**（如数据无"城市"列时不得写 city）；若问题所需的维度在清单中不存在，改用清单中最相关的字段回答，**并在 SQL 末尾追加一行 `-- 说明: 数据无「原维度」，已改用「新维度」统计` 形式的注释**（注释必须保留，供界面展示给用户）
-22. 分组维度必须使用清单中真实存在的字段：问题说"按城市"但清单无城市字段时，改用清单中存在的维度（如产品类型、客户类型、风险等级）回答，并加说明注释（见规则21）"""
+22. 分组维度必须使用清单中真实存在的字段：问题说"按城市"但清单无城市字段时，改用清单中存在的维度（如产品类型、客户类型、风险等级）回答，并加说明注释（见规则21）
+23. 地址字段（如 address_json / contact_info）是 JSON 文本，且省市层级因数据而异（"北京市"可能出现在 province 或 city 任一字段）：按城市/地区筛选时，用**带"市"后缀的完整名称**匹配整个字段（如 `LIKE '%北京市%'`），**不要只写 `%北京%`**——那会误匹配外省的"北京路""北京街"等街道名；也不要限定某个具体 key
+24. 求"每个X的最新/最早/最大/最小一条记录"时，**禁止用相关子查询**（如 `WHERE 列 = (SELECT MAX(...) FROM 子表 WHERE 子表.X = 主表.X)`）——数据量大时会逐行重复计算，实测几十秒甚至超时；改用窗口函数：`SELECT * FROM (SELECT *, ROW_NUMBER() OVER (PARTITION BY X ORDER BY 时间字段 DESC) AS rn FROM 表) WHERE rn = 1`，或先 `GROUP BY X` 聚合出目标值再与主表关联
+25. 问题要求"同时满足两个独立条件"时（如"X 年在 A 表有记录、Y 年又有 B 记录"、"既买过又卖过"），优先用 `INTERSECT`（或两次分组后 JOIN）取交集，**不要用 `WHERE ... AND EXISTS (SELECT ... 含多表 JOIN ...)`**——相关子查询嵌套 JOIN 会慢到几十秒
+"""
 
 # ── Few-shot 示例（比规则更有效：LLM 会模仿示例）──
 FEW_SHOT_EXAMPLES = """
@@ -182,6 +186,13 @@ def select_relevant_tables(question: str, schemas: list[dict], top_k: int = TABL
 # domain -> {表名: {列名: [常见取值]}}；仅缓存 ≤15 个 DISTINCT 值的列
 _values_cache: dict[str, dict] = {}
 
+# ── 列范围/格式提示缓存（治"猜值导致 0 行"；上传/删除域后需 clear） ──
+# (domain, table) -> {列名: 提示文本}，按表惰性加载（只扫问题命中的表）
+#   日期列 → "2024-01-01 ~ 2024-12-31（数据时间范围）"，防 date('now') 过滤出 0 行
+#   数值列 → "1 ~ 28"，防猜出超范围的值（如 billing_cycle=31）
+#   结构化文本（JSON）列 → 样例片段，让模型看到真实格式（如 {"股票": 0.8}）
+_ranges_cache: dict[tuple[str, str], dict] = {}
+
 # 可能是枚举/状态/类型的列名特征（英文列名或中文注释含这些词才查值域）
 _EXCLUDE_COL_KW = (
     "date", "time", "amount", "price", "fee", "count", "id", "code",
@@ -190,13 +201,25 @@ _EXCLUDE_COL_KW = (
     "desc", "comment", "text", "url", "json", "email", "phone", "addr",
 )
 
+_DATE_COL_RE = re.compile(r"(^|_)(date|time|month|year|day|dt)($|_)")
+# 值层面的日期形态（YYYY-MM-DD / YYYY/MM/DD，可带时间），用于二次确认
+_DATE_VALUE_RE = re.compile(r"^\d{4}[/-]\d{1,2}([/-]\d{1,2})?([ T]\d{2}:\d{2})?")
+
+# 范围提示里跳过的列（自由文本/无枚举语义，注入无意义）
+# 注意：不跳过 addr——地址常是 JSON（含 province/city 字段），注入样例能防止
+# 模型用"北京"这种子串误匹配到外省的"北京路"
+_RANGE_SKIP_KW = ("name", "url", "email", "phone", "desc", "comment")
+
 
 def clear_column_values_cache(domain: str | None = None) -> None:
-    """上传/删除域后调用，使新数据的值域即时生效"""
+    """上传/删除域后调用，使新数据的值域/范围提示即时生效"""
     if domain:
         _values_cache.pop(domain, None)
+        for key in [k for k in _ranges_cache if k[0] == domain]:
+            _ranges_cache.pop(key, None)
     else:
         _values_cache.clear()
+        _ranges_cache.clear()
 
 
 def _load_column_values(domain: str) -> dict:
@@ -245,6 +268,93 @@ def _load_column_values(domain: str) -> dict:
         result = {}
     _values_cache[domain] = result
     return result
+
+
+def _load_table_ranges(domain: str, table: str, columns: list[dict]) -> dict:
+    """
+    惰性加载单表的列范围/格式提示（按表缓存，只扫问题命中的表）。
+
+    动机（全量 680 题测评中暴露的 0 行问题）：
+    - 相对时间题：模型不知道数据截止时间，用 date('now') 过滤 → 0 行
+      （如"最近90天充值的用户"，数据范围 2025-09~2025-12，now 已远超）
+    - 数值列：模型猜出超范围的值（如 billing_cycle = 31，实际 1~28）
+    - JSON 文本列：模型猜错格式（如 {"股票": 0.8} 写成 "股票":8）
+    """
+    key = (domain, table)
+    if key in _ranges_cache:
+        return _ranges_cache[key]
+
+    from core.db import get_connection
+    hints: dict = {}
+    try:
+        conn = get_connection(domain, readonly=True)
+        try:
+            for c in columns:
+                col = c["name"]
+                low = col.lower()
+                ctype = (c.get("type") or "").upper()
+                if any(k in low for k in _RANGE_SKIP_KW):
+                    continue
+                # 主键/外键（xxx_id）跳过，但 xxx_date 这类保留
+                if low.endswith("_id") or low == "id":
+                    continue
+
+                named_date = bool(_DATE_COL_RE.search(low)) or "DATE" in ctype or "TIME" in ctype
+                if named_date:
+                    try:
+                        row = conn.execute(
+                            f'SELECT MIN("{col}"), MAX("{col}") FROM "{table}" '
+                            f'WHERE "{col}" IS NOT NULL'
+                        ).fetchone()
+                    except Exception:
+                        continue
+                    if row and row[0] is not None and row[1] is not None:
+                        mn_s, mx_s = str(row[0]), str(row[1])
+                        # 名字像日期还不够，值也必须真的像日期
+                        # （回归：one_time_fee 含 "_time_" 曾被误判）
+                        if mn_s != mx_s and _DATE_VALUE_RE.match(mn_s):
+                            hints[col] = (
+                                f'{mn_s} ~ {mx_s}（数据时间范围，按此判断"最近/本月"）'
+                            )
+                    continue
+
+                # 整数列才取范围（枚举式数值，如 billing_cycle/status）；
+                # 金额/比率类实数跨度大、无枚举语义，跳过
+                if "INT" in ctype:
+                    try:
+                        row = conn.execute(
+                            f'SELECT MIN("{col}"), MAX("{col}") FROM "{table}" '
+                            f'WHERE "{col}" IS NOT NULL'
+                        ).fetchone()
+                    except Exception:
+                        continue
+                    if row and row[0] is not None and row[1] is not None:
+                        try:
+                            mn_i, mx_i = int(row[0]), int(row[1])
+                        except (TypeError, ValueError):
+                            continue
+                        if 0 < abs(mx_i - mn_i) <= 10000:
+                            hints[col] = f"{mn_i} ~ {mx_i}"
+                    continue
+
+                # 其余文本列：廉价探测一条样例，暴露 JSON 等真实格式
+                if "TEXT" in ctype or "CHAR" in ctype:
+                    try:
+                        row = conn.execute(
+                            f'SELECT "{col}" FROM "{table}" WHERE "{col}" IS NOT NULL LIMIT 1'
+                        ).fetchone()
+                    except Exception:
+                        continue
+                    if row and row[0] is not None:
+                        sample = str(row[0])
+                        if sample.lstrip().startswith(("{", "[")) and len(sample) > 20:
+                            hints[col] = sample[:100]
+        finally:
+            conn.close()
+    except Exception:
+        hints = {}
+    _ranges_cache[key] = hints
+    return hints
 
 
 def build_table_context(domain: str = "finance", question: str = "") -> str:
@@ -299,6 +409,13 @@ def build_table_context(domain: str = "finance", question: str = "") -> str:
             vals = col_vals.get(c["name"])
             if vals:
                 parts.append(f"字段值域: {c['name']} = {' / '.join(vals)}")
+        # 列范围/格式提示：日期列的数据时间范围（防 date('now') 过滤出 0 行）、
+        # 数值列的取值区间（防猜出超范围的值）、JSON 列的真实格式样例
+        col_hints = _load_table_ranges(domain, table_name, schema["columns"])
+        for c in schema["columns"]:
+            hint = col_hints.get(c["name"])
+            if hint:
+                parts.append(f"字段参考: {c['name']} = {hint}")
 
     # 字段清单硬约束：汇总所有表的完整字段名，供 LLM 核对（防列名幻觉）
     inventory_lines = ["## 可用字段清单（SELECT/JOIN/WHERE/GROUP BY/ORDER BY 只能引用以下字段名）"]

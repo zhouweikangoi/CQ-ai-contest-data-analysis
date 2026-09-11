@@ -167,3 +167,55 @@ def test_session_persistence_truncation():
     assert "结果:" in h[-1]["content"]  # 结构化 meta
     session.clear_session(sid)
     assert session.get_history(sid) == []
+
+
+# ── 6. 列范围/格式提示（治"猜值导致 0 行"：相对时间 / 超范围值 / JSON 格式） ──
+# 背景：全量 680 题测评发现 13 个 0 行结果，其中
+#   - 相对时间题用 date('now') 过滤（数据是静态快照，now 远超数据范围）
+#   - billing_cycle 猜成 31（实际 1~28）
+#   - asset_allocation 猜成 "股票":8（实际 {"股票": 0.8}）
+# 数值都应为 JSON 表示（80% → 0.8），故注入真实格式样例
+
+def _all_hints(domain: str) -> dict:
+    from core.text2sql import _load_table_ranges, clear_column_values_cache, get_table_schemas
+    clear_column_values_cache(domain)
+    merged: dict = {}
+    for s in get_table_schemas(domain):
+        merged.update(_load_table_ranges(domain, s["table_name"], s["columns"]))
+    return merged
+
+
+def test_date_columns_inject_data_time_range():
+    hints = _all_hints("telecom")
+    recharge = hints.get("last_recharge_date", "")
+    assert "数据时间范围" in recharge, "日期列必须注入数据时间范围"
+    assert "2025" in recharge  # 数据集中在 2025 年
+
+
+def test_money_columns_not_misjudged_as_date():
+    # 回归：avg_monthly_spend 含 "monthly" 曾被误判为日期列并注入"数据时间范围"
+    hints = _all_hints("telecom")
+    for col, hint in hints.items():
+        if "spend" in col or "amount" in col or "fee" in col or "assets" in col:
+            assert "数据时间范围" not in hint, f"{col} 是金额列，不应带时间范围说明"
+
+
+def test_integer_enum_column_injects_range():
+    hints = _all_hints("telecom")
+    # 整数枚举列（如账期 1~28、在网月数）应注入区间，避免模型猜超范围值
+    ranged = [c for c, h in hints.items() if "~" in h and "时间范围" not in h]
+    assert ranged, "应至少有一个整数列注入取值区间"
+
+
+def test_json_column_injects_format_sample():
+    hints = _all_hints("finance")
+    sample = hints.get("asset_allocation", "")
+    assert '"股票"' in sample and "0.8" in sample, "JSON 列应注入真实格式样例"
+
+
+def test_build_table_context_contains_range_hint():
+    from core.text2sql import build_table_context, clear_column_values_cache
+    clear_column_values_cache("telecom")
+    ctx = build_table_context("telecom", "列出最近3个月有活动的用户")
+    assert "字段参考" in ctx
+    assert "数据时间范围" in ctx
