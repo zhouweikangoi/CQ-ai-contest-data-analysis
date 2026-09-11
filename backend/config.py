@@ -22,6 +22,20 @@ class Config:
         "DEEPSEEK_BASE_URL", "https://api.deepseek.com"
     )
 
+    # 大模型提供商：deepseek（默认）| platform（焕新社区·大模型开发平台的推理服务）
+    LLM_PROVIDER: str = os.getenv("LLM_PROVIDER", "deepseek")
+
+    # —— platform 提供商配置（在"推理服务-调用"弹窗里取互联网调用地址）——
+    # 形如 https://aihuanxin.cn/kunlun/ingress/api-safe/<pool>/<instance>/<service-xxx>/
+    PLATFORM_BASE_URL: str = os.getenv("PLATFORM_BASE_URL", "")
+    # 应用接入里生成的 AppCode（平台侧鉴权，无需再配 key）
+    PLATFORM_APPCODE: str = os.getenv("PLATFORM_APPCODE", "")
+    # 接口风格：openai = /v1/chat/completions（vLLM/Qwen3 服务）；
+    #          mindie = /generate 原生接口（九天等 atb_mindie 镜像）
+    PLATFORM_API_STYLE: str = os.getenv("PLATFORM_API_STYLE", "openai")
+    # openai 风格下必须与服务端 mindie_config.json 的 modelName 一致
+    PLATFORM_MODEL: str = os.getenv("PLATFORM_MODEL", "Qwen3-8B")
+
     # 数据库 — 每个域一个独立 SQLite 文件
     DB_DIR: str = os.getenv(
         "DB_DIR",
@@ -94,6 +108,13 @@ class Config:
     @classmethod
     def validate(cls) -> None:
         """启动时校验必要配置"""
+        if cls.LLM_PROVIDER.strip().lower() == "platform":
+            if not cls.PLATFORM_BASE_URL or not cls.PLATFORM_APPCODE:
+                raise RuntimeError(
+                    "LLM_PROVIDER=platform 时必须配置 PLATFORM_BASE_URL 与 PLATFORM_APPCODE，"
+                    "请在 .env 中补充或改回 LLM_PROVIDER=deepseek"
+                )
+            return
         if not cls.DEEPSEEK_API_KEY:
             raise RuntimeError(
                 "未设置 DEEPSEEK_API_KEY，请在 .env 文件中配置或设置环境变量"
