@@ -24,11 +24,13 @@ pytestmark = pytest.mark.skipif(
     os.getenv("SEMANTIC_REGRESSION") != "1",
     reason="语义回归需 SEMANTIC_REGRESSION=1（费 API，改 prompt/few-shot 后手动跑）")
 
+from config import Config  # noqa: E402
 from api.ask import ask, AskRequest  # noqa: E402
 
 
 def _total_staff() -> int:
-    c = sqlite3.connect("file:data/healthcare.db?mode=ro", uri=True)
+    # 绝对路径（不依赖 cwd）
+    c = sqlite3.connect(f"file:{Config.get_db_path('healthcare')}?mode=ro", uri=True)
     n = c.execute("SELECT COUNT(*) FROM medical_staff").fetchone()[0]
     c.close()
     return n

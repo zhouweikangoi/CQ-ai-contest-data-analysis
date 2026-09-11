@@ -15,6 +15,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
+from config import Config  # noqa: E402
 from core.db import execute_query  # noqa: E402
 from core import fewshot  # noqa: E402
 from api.ask import is_empty_result  # noqa: E402
@@ -27,7 +28,8 @@ def _table_domain(sql: str) -> str | None:
     for m in re.finditer(r"(?:FROM|JOIN)\s+([A-Za-z_]\w*)", sql, re.IGNORECASE):
         t = m.group(1).lower()
         for dom in ("finance", "healthcare", "telecom"):
-            c = sqlite3.connect(f"file:data/{dom}.db?mode=ro", uri=True)
+            # 绝对路径（不依赖 cwd，仓库根目录/IDE 里跑同样通过）
+            c = sqlite3.connect(f"file:{Config.get_db_path(dom)}?mode=ro", uri=True)
             hit = c.execute(
                 "SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (t,)).fetchone()
             c.close()

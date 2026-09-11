@@ -16,6 +16,10 @@
 | 🔐 **用户系统** | 注册/登录，对话历史跨设备持久保存（PBKDF2 加密存储） |
 | 📁 **多数据源** | SQLite / Excel / CSV / MySQL / PostgreSQL，支持自定义域 |
 | 🛡️ **SQL 安全** | 三层校验（危险关键词 → 语法解析 → EXPLAIN 试运行） |
+| 🎯 **元问题门控** | "有多少张表/表里多少行/有哪些字段"类元问题走确定性通道，不调 LLM 直接答 |
+| ⏱️ **执行超时保护** | progress handler 真中断（SQLite 无 query_timeout），两档预算 30s/90s |
+| 🔧 **慢查询自愈** | 相关子查询确定性等价改写（金融真题实测 150s 未完成 → 0.16s），不改语义 |
+| 🔁 **RAG 自积累** | 执行成功的问答自动沉淀为缓存/示例（非 0 行才入库，防错误 SQL 污染） |
 | 📊 **性能监控** | API 耗时统计 + 慢查询日志 + 可视化面板（数据持久化 7 天） |
 
 ---
@@ -27,7 +31,7 @@
 ### 环境要求
 - Python 3.10+
 - Node.js 18+
-- DeepSeek API Key
+- DeepSeek API Key（或平台推理服务的 AppCode，见下节）
 
 ### 1. 安装依赖
 
@@ -44,12 +48,19 @@ cd frontend
 npm install
 ```
 
-### 2. 配置 API Key
+### 2. 配置模型服务
 
 ```bash
 cd backend
 cp .env.example .env
-# 编辑 .env，填入 DEEPSEEK_API_KEY
+# 默认走 DeepSeek：填入 DEEPSEEK_API_KEY
+
+# 也可切到平台推理服务（焕新社区·大模型开发平台，九天/千问等镜像）：
+#   LLM_PROVIDER=platform
+#   PLATFORM_BASE_URL=https://aihuanxin.cn/kunlun/ingress/api/<pool>/<instance>/<service>/
+#   PLATFORM_APPCODE=<应用接入生成的 AppCode>
+#   PLATFORM_API_STYLE=openai（vLLM/Qwen）| mindie（九天 atb_mindie 镜像）
+#   PLATFORM_MODEL=Qwen3-8B（需与服务端 mindie_config.json 的 modelName 一致）
 ```
 
 ### 3. 导入比赛数据（可选）
@@ -59,18 +70,23 @@ cp .env.example .env
 python scripts/import_data.py
 ```
 
+> 补充数据集：`datasets/bank_marketing.csv`（UCI Bank Marketing）用于演示自定义域上传——在网页版用「📁 上传数据」导入为 `bank_marketing` 域即可（源文件较大且非赛题数据，不入 git）。
+
 ### 4. 启动
 
 ```bash
-# 方式一：一键启动（Windows）
-双击「启动项目.bat」
+# 方式一：一键启动（Windows，推荐）
+双击「启动项目.bat」      # 自动 git pull 最新代码，再启动 后端8000 / 前端5173 / 悬浮球
+双击「清理并启动.bat」    # 先清理残留进程与缓存再启动（上一轮没退干净时用）
 
 # 方式二：手动启动
 cd backend && python -m uvicorn main:app --host 0.0.0.0 --port 8000
 cd frontend && npx vite --host 0.0.0.0
 ```
 
-访问 http://127.0.0.1:5173
+访问 http://127.0.0.1:5173（后端接口文档 http://127.0.0.1:8000/docs）
+
+> 也可只起后端：后端会托管 `frontend/dist` 打包产物，直接访问 http://127.0.0.1:8000 即可用网页版。
 
 ## 💬 结构化问答
 
@@ -140,13 +156,18 @@ cd frontend && npx vite --host 0.0.0.0
 - **双路线表格问答**：小表（<12KB）直接推理，大表（≥12KB）转 SQLite 用 SQL 分析；题库匹配用 bigram 相似度 + 引号实体精排
 - **对话持久化**：登录用户对话落库 conversations/messages 表（SQLite），重启后端多轮上下文不丢失；游客用内存会话（1h TTL）
 - **性能监控**：请求明细写入 metrics.db（保留 7 天），/api/metrics 按分钟聚合趋势
+- **执行可靠性三件套**：① 两档执行超时（校验 30s / 最终 90s，progress handler 真中断）；② 慢 SQL 确定性等价改写（"每组最新一条"的相关子查询 → 行值 IN 聚合，不调 LLM、保留并列行）；③ 元问题确定性门控（不调 LLM 直接答）。LLM 改写只做最后兜底——实测它会静默改语义（把外层条件下推进聚合子查询，同一题 15 行变 355 行）
 
 ## 🧪 测试
 
 ```bash
-# 后端单元测试（80 个用例：安全链/意图路由/图表推断/认证/持久化/错误翻译/性能监控）
+# 后端单元测试（228 用例，零 API 调用，约 30 秒；另有 26 个分层用例默认跳过）
 cd backend && pip install -r requirements-dev.txt
 python -m pytest tests -q
+
+# 分层测试（默认跳过，显式开启才真实调用 LLM）
+LLM_SMOKE=1            python -m pytest tests/test_llm_smoke.py -q     # LLM 连通性冒烟
+SEMANTIC_REGRESSION=1  python -m pytest tests/test_llm_semantic.py -q  # 语义回归（45 题金标准）
 
 # 前端 E2E（Playwright 6 条用例：登录/提问/题库/暗色/会话/监控面板）
 # 需后端运行 + DeepSeek Key；复用系统 Edge（chromium 不可用时可装）
@@ -160,69 +181,77 @@ curl http://127.0.0.1:8000/api/metrics
 ## 📁 项目结构
 
 ```
-├── pyproject.toml          # 标准包结构（backend → core/api 映射）
-├── backend/
-│   ├── main.py             # FastAPI 入口（含性能监控中间件）
-│   ├── config.py           # 配置（API Key、数据库路径）
-│   ├── requirements.txt    # 运行依赖
-│   ├── requirements-dev.txt # 测试依赖
-│   ├── tests/              # pytest 单元测试（80 用例）
-│   ├── api/                # 接口层
-│   │   ├── ask.py          #   智能路由统一入口（含对话落库）
-│   │   ├── chat.py         #   结构化问答
-│   │   ├── table_qa.py     #   非结构化表格问答
-│   │   ├── report.py       #   决策报告
-│   │   ├── modeling.py     #   数据建模
-│   │   ├── upload.py       #   数据上传/导入 + schema 补全端点
-│   │   ├── auth.py         #   用户注册/登录/登出
-│   │   └── conversations.py # 会话历史管理（分页）
-│   ├── core/               # 核心模块
-│   │   ├── text2sql.py     #   Text2SQL 引擎（10 个 few-shot 示例）
-│   │   ├── safety.py       #   SQL 三层安全校验链
-│   │   ├── db.py           #   数据库管理
-│   │   ├── table_qa.py     #   非结构化问答引擎
-│   │   ├── report.py       #   报告生成（Agent 编排）
-│   │   ├── modeling.py     #   异常检测/趋势预测/季节分解
-│   │   ├── router.py       #   意图路由
-│   │   ├── errors.py       #   用户友好错误翻译
-│   │   ├── metrics.py      #   性能监控（SQLite 持久化）
-│   │   ├── auth.py         #   用户认证（users.db + PBKDF2）
-│   │   ├── session.py      #   游客多轮会话（内存）
-│   │   └── llm.py          #   DeepSeek 调用（超时/重试）
-│   └── data/               # 数据库文件（gitignore）
-├── frontend/
-│   ├── playwright.config.ts # E2E 配置（自动起前后端）
-│   ├── e2e/                # Playwright 用例（6 条）
-│   └── src/
-│       ├── App.tsx         # 主界面（三入口：数据问答/表格题库/性能监控）
-│       ├── api/            # API 客户端
-│       ├── components/     # 组件（聊天/表格/图表/上传/报告/建模/监控）
-│       ├── lib/            # echarts 按需注册 / toast / 导出工具
-│       └── types/          # 类型定义
-├── scripts/
-│   ├── import_data.py      # 比赛数据导入
-│   ├── build_schema_cn.py  # 中文表结构元数据构建
-│   ├── batch_sql_submit.py # 680 题 SQL 批量生成
-│   ├── batch_table_qa.py   # 787 题非结构化批量生成
-│   ├── run_benchmark.py    # 金标准评测
-│   └── benchmark.json      # 45 题评测集
-├── docs/
-│   ├── 技术文档.md          # 作品技术文档
-│   ├── 作品运行结果.md       # 样例提问验证报告
-│   └── THIRD_PARTY.md      # 第三方开源组件声明
-├── output/submission/      # 竞赛提交文件（680 题 SQL）
-└── 启动项目.bat            # 一键启动脚本（venv 检测 + 窗口管理）
+├── pyproject.toml                  # 标准包结构（backend → core/api 映射）
+├── backend/                        # 后端（FastAPI）
+│   ├── main.py                     #   入口：路由挂载 + 性能监控中间件 + 前端静态托管
+│   ├── config.py                   #   配置：LLM 提供商 / 数据库路径 / 执行超时预算
+│   ├── requirements.txt / requirements-dev.txt
+│   ├── api/                        #   接口层
+│   │   ├── ask.py                  #     智能路由统一入口（对话落库 + 慢 SQL 自愈）
+│   │   ├── chat.py                 #     结构化问答（Text2SQL）
+│   │   ├── table_qa.py             #     非结构化表格问答
+│   │   ├── report.py / modeling.py #     决策报告 / 数据建模
+│   │   ├── upload.py               #     数据上传/导入 + schema 补全
+│   │   └── auth.py / conversations.py / admin.py
+│   ├── core/                       #   核心模块
+│   │   ├── text2sql.py             #     Text2SQL（表结构中文增强 + few-shot + RAG 示例）
+│   │   ├── sql_rewrite.py          #     确定性等价改写（慢相关子查询 → 行值 IN 聚合）
+│   │   ├── safety.py               #     SQL 三层安全校验（关键词→语法→EXPLAIN）
+│   │   ├── db.py                   #     连接管理 + 两档执行超时
+│   │   ├── meta_qa.py              #     元问题确定性门控（表数/行数/列名）
+│   │   ├── table_qa.py             #     非结构化问答引擎（小表直推 / 大表 SQL / 预测 / 定位）
+│   │   ├── rag.py / fewshot.py     #     RAG 检索与示例自积累
+│   │   ├── sql_columns.py          #     列级 schema 缓存与值域校验
+│   │   ├── importer.py             #     Excel/CSV 导入（脏输入加固）
+│   │   ├── chart_infer.py / summary.py / router.py
+│   │   ├── report.py / modeling.py #     报告编排 / 异常检测与趋势预测
+│   │   ├── llm.py                  #     LLM 适配（DeepSeek / 平台推理服务）
+│   │   └── auth.py / session.py / metrics.py / errors.py / progress.py
+│   ├── tests/                      #   228 用例（零 API）+ 26 个分层用例
+│   └── data/                       #   数据库与运行时数据（.gitignore）
+├── frontend/                       # 前端（React 19 + TS + Vite + ECharts）
+│   ├── src/                        #   主界面 / 组件 / api / 导出工具
+│   ├── e2e/                        #   Playwright 用例（6 条）
+│   └── release/                    #   Electron 打包产物（.gitignore，提交时单独提供）
+├── scripts/                        # 工具脚本（见下表）
+├── 赛题1：智能数据分析系统/          # 赛题原始数据（结构化 xlsx / 非结构化 md+json）
+├── datasets/                       # 补充数据集：bank_marketing 源数据（本地保留不入库）
+├── output/                         # 提交文件与运行产物（.gitignore）
+│   ├── 题一_结构化/                 #   680 题 SQL 提交文件（金融/医疗/通信）
+│   ├── 题一_非结构化/               #   787 题答案提交文件（三个任务）
+│   └── slow_sql_report.json        #   慢 SQL 巡检报告
+├── archive/                        # 本地归档：历史评审报告等（不入库，可整目录删）
+├── docs/                           # 技术文档 / 运行结果 / 第三方组件声明
+├── 启动项目.bat / 清理并启动.bat
+└── README.md
 ```
+
+## 🛠 工具脚本（scripts/）
+
+| 脚本 | 用途 |
+|------|------|
+| `import_data.py` | 赛题数据导入 → 生成 finance / healthcare / telecom 三个 SQLite 库 |
+| `build_schema_cn.py` | 中文表结构元数据构建（提升 Text2SQL 对表名/列名的理解） |
+| `build_rag_index.py` | RAG 向量索引重建（换 embedding 模型或清库后用） |
+| `batch_test.py` | **结构化 680 题**：批量生成 → 可执行性验证 → 样例比对 → 导出提交文件（`--resume` 断点续跑） |
+| `batch_table_qa.py` | **非结构化 787 题**：批量生成答案到 `backend/data/table_qa_results.json`（断点续跑） |
+| `export_table_qa_submit.py` | 非结构化结果 → 提交格式（`output/题一_非结构化/`） |
+| `scan_slow_sql.py` | **慢 SQL 巡检**：提交文件里的 SQL 逐条实测，找出超时/慢查询（含相关子查询识别） |
+| `scan_meta_questions.py` | 元问题扫描（评估确定性门控的覆盖面与误伤） |
+| `quality_check.py` | 答案质量诊断（空答案/格式异常等） |
+| `run_benchmark.py` + `benchmark.json` | 金标准 45 题评测 |
+| `batch_sql_submit.py` | 早期 680 题生成脚本，已被 `batch_test.py` 取代（保留备查） |
 
 ## 📊 评测结果
 
 | 指标 | 结果 |
 |------|------|
-| 结构化 680 题 SQL 可执行率 | **100%** |
-| 非结构化 787 题答案生成率 | **100%** |
+| 结构化 680 题 SQL 可执行率 | **100%**（逐条实测；执行超时 0，最慢 2.83s） |
+| 非结构化 787 题答案生成率 | **99.4%**（782/787，multi_step 剩余 5 题为超复杂多条件题） |
 | 金标准评测（45 题）逻辑正确率 | **100%** |
 | 金标准 SQL 完全匹配率 | **53.3%** |
 | 官方样例答案匹配（6 道） | 完全一致 |
+| 后端单元测试 | **228 passed / 26 skipped**（skipped 为需真实 LLM 的分层用例） |
 
 ## 📚 文档
 

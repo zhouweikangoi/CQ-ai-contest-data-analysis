@@ -30,6 +30,7 @@ Thumbs.db
 # 日志与缓存
 *.log
 .cache/
+.pytest_cache/
 
 # ZCode 本地目录
 .zcode/
@@ -44,8 +45,15 @@ fix_doc.py
 frontend/test-results/
 frontend/playwright-report/
 
-# 评审报告（本地资料，不提交）
+# 评审报告（本地资料，不提交；历史版本已归入 archive/）
 product-review*/
+
+# 本地归档（历史评审报告等，可整目录删除）
+archive/
+
+# 补充数据集（bank_marketing 源数据：UCI Bank Marketing，本地保留不入库；
+# 需要重建时按 README「数据准备」重新导入为域数据库）
+datasets/
 
 # 运行时数据（自定义域列表，不入库）
 backend/data/custom_domains.json

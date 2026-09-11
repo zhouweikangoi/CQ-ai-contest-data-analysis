@@ -9,11 +9,11 @@ import json
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).parent))
+sys.path.insert(0, str(Path(__file__).parent.parent / "backend"))
 sys.stdout.reconfigure(encoding="utf-8")
 
 BASE = Path(__file__).parent.parent
-RESULTS = Path(__file__).parent / "data" / "table_qa_results.json"
+RESULTS = BASE / "backend" / "data" / "table_qa_results.json"
 DATA_DIR = BASE / "赛题1：智能数据分析系统" / "非结构化数据"
 OUT_DIR = BASE / "output" / "题一_非结构化"
 
