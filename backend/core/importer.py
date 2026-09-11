@@ -4,15 +4,158 @@
 每个域一个独立的 SQLite 数据库文件，表名无前缀。
 """
 import csv
+import itertools
 import json
+import logging
 import re
 import sqlite3
 import unicodedata
+from datetime import date, datetime, time, timedelta
 from pathlib import Path
 
 import openpyxl
 
 from config import Config
+
+logger = logging.getLogger(__name__)
+
+# 单表列数上限（SQLite 硬上限 2000；这里留出余量并给出友好报错）
+MAX_IMPORT_COLUMNS = 1000
+# 判断"最后一列有内容"时采样的行数（防幽灵列把表撑宽）
+_SAMPLE_ROWS_FOR_WIDTH = 200
+
+
+def _has_content(v) -> bool:
+    return v is not None and str(v).strip() != ""
+
+
+def _last_meaningful_column(headers: list, sample_rows: list) -> int:
+    """
+    返回"最后一个有内容的列"的列号（1-based，0 表示整表空）。
+
+    用途：Excel 右侧残留的空单元格/格式会让 openpyxl 的 max_column 远大于
+    真实列数（表头是一堆 None），裁剪掉可避免 SQLite "too many columns"。
+    """
+    last = 0
+    for i, h in enumerate(headers):
+        if _has_content(h):
+            last = i + 1
+    for row in sample_rows:
+        for i, v in enumerate(row):
+            if _has_content(v) and i + 1 > last:
+                last = i + 1
+    return last
+
+
+# ─── 脏输入加固（人编辑过的 Excel/CSV 比程序生成的脏得多） ───────
+
+# 日期语义的列名（词边界，避免 one_time_fee / sentiment 这类误判）
+_DATE_HEADER_RE = re.compile(r"(^|_)(date|time|month|year|day|dt)($|_)|日期|时间|年月")
+# Excel 日期序列号合理区间（1954-09 ~ 2064-05）
+_SERIAL_MIN, _SERIAL_MAX = 20000, 60000
+_SERIAL_EPOCH = datetime(1899, 12, 30)
+
+
+def _normalize_value(v):
+    """
+    datetime/date/time → 字符串。
+
+    sqlite3 的默认日期适配器在 Python 3.12 已弃用（将来会移除），届时直接绑定
+    datetime 会报 "Error binding parameter"；这里统一转成文本，顺带把格式规整为
+    YYYY-MM-DD（date）与 YYYY-MM-DD HH:MM:SS（datetime）。
+    """
+    if isinstance(v, datetime):
+        # read_only 模式下 openpyxl 把「日期单元格」也返回成零点 datetime，
+        # 这种按纯日期输出，避免日期列统一变成 "00:00:00" 结尾
+        if v.hour == v.minute == v.second == v.microsecond == 0:
+            return v.strftime("%Y-%m-%d")
+        return v.strftime("%Y-%m-%d %H:%M:%S")
+    if isinstance(v, date):
+        return v.strftime("%Y-%m-%d")
+    if isinstance(v, (time,)):
+        return v.strftime("%H:%M:%S")
+    return v
+
+
+def _excel_serial_to_date(v):
+    """Excel 日期序列号（如 45000）→ 'YYYY-MM-DD'；非数值原样返回"""
+    if v is None or isinstance(v, bool):
+        return v
+    if isinstance(v, (int, float)) and float(v).is_integer() and _SERIAL_MIN <= v <= _SERIAL_MAX:
+        try:
+            return (_SERIAL_EPOCH + timedelta(days=int(v))).strftime("%Y-%m-%d")
+        except (OverflowError, ValueError):
+            return v
+    return v
+
+
+def _detect_serial_date_columns(headers: list, sample_rows: list) -> dict:
+    """
+    识别"列名有日期语义、但值却是 Excel 序列号"的列 → 需要转换。
+
+    场景：表格在生成/导出时日期被写成了数字（45000 而不是 2025-03-15），
+    或列名是"入职日期"而整列都是数字。这类列不转换的话，时间类查询全废。
+    """
+    converters: dict = {}
+    for i, h in enumerate(headers):
+        if not _DATE_HEADER_RE.search(str(h)):
+            continue
+        nums = [
+            r[i] for r in sample_rows
+            if i < len(r) and isinstance(r[i], (int, float)) and not isinstance(r[i], bool)
+        ]
+        if len(nums) >= 3 and all(
+            float(n).is_integer() and _SERIAL_MIN <= n <= _SERIAL_MAX for n in nums
+        ):
+            converters[h] = _excel_serial_to_date
+    return converters
+
+
+def _forward_fill(row) -> list:
+    """合并单元格在 read_only 下只有左上一格有值：向右填充还原（用于表头）"""
+    out: list = []
+    last = None
+    for v in row:
+        if _has_content(v):
+            last = v
+        out.append(last)
+    return out
+
+
+def _looks_multilevel(top_row, sub_row) -> bool:
+    """
+    两级表头判定：首行非空列占比 ≤50%（合并单元格留下的空格）且第二行更"满"。
+    门槛放高是有意的——误判会把数据值混进列名，比不识别更糟。
+    """
+    used = max(len(top_row), len(sub_row))
+    if used < 2:
+        return False
+    top_nonempty = sum(1 for v in top_row if _has_content(v))
+    sub_nonempty = sum(1 for v in sub_row if _has_content(v))
+    if top_nonempty < 2 or top_nonempty >= sub_nonempty:
+        return False
+    return (1 - top_nonempty / used) >= 0.5
+
+
+def _merge_multilevel_headers(top_row, sub_row) -> list:
+    """
+    两级表头合并为单级列名："2024年" + "销量" → "2024年_销量"。
+
+    只在明显是"分组表头"时才做（合并单元格会留下大片空格）：
+    首行非空列占比 ≤50% 且第二行是满的——避免把"表头有空洞"的普通表误判。
+    """
+    top = _forward_fill(list(top_row))
+    merged: list = []
+    for i in range(max(len(top), len(sub_row))):
+        t = top[i] if i < len(top) else None
+        s = sub_row[i] if i < len(sub_row) else None
+        t_s = str(t).strip() if _has_content(t) else ""
+        s_s = str(s).strip() if _has_content(s) else ""
+        if t_s and s_s and t_s != s_s:
+            merged.append(f"{t_s}_{s_s}")
+        else:
+            merged.append(s_s or t_s)
+    return merged
 
 
 # ─── 自定义域持久化 ─────────────────────────────────────────────
@@ -97,23 +240,39 @@ def _create_and_insert(
     headers: list[str],
     rows_iter,
     progress_callback=None,
+    column_converters: dict | None = None,
 ) -> int:
     """创建表并批量插入数据，返回插入行数。
     progress_callback(rows_in_table) 可选，每批插入后调用。
+    column_converters: {列名: 值转换函数}，如 Excel 序列号日期列
     """
     cursor = conn.cursor()
 
     # 列名去重（Excel/CSV 两条导入路径都经过此处收口）
     headers = _dedupe_headers(headers)
+    # 按列下标准备转换器 + 统一的 datetime 归一化
+    _convs = [(column_converters or {}).get(h) for h in headers]
 
-    # 采样前 100 行推断类型
+    def _prep(row) -> tuple:
+        out = []
+        for i in range(len(headers)):
+            v = row[i] if i < len(row) else None
+            conv = _convs[i]
+            if conv is not None:
+                v = conv(v)
+            out.append(_normalize_value(v))
+        return tuple(out)
+
+    # 采样前 100 行推断类型（先转换再推断，保证类型与实际入库值一致）
     sample_values = {h: [] for h in headers}
     sample_rows = []
     row_count = 0
     for row in rows_iter:
-        sample_rows.append(row)
-        for i, h in enumerate(headers):
-            sample_values[h].append(row[i] if i < len(row) else None)
+        prepared = _prep(row)
+        if row_count < 100:
+            sample_rows.append(prepared)
+            for i, h in enumerate(headers):
+                sample_values[h].append(prepared[i])
         row_count += 1
         if row_count >= 100:
             break
@@ -145,9 +304,9 @@ def _create_and_insert(
     actual_count = 0
     BATCH_SIZE = 10000
 
-    # 先插入已采样的行
+    # 先插入已采样的行（采样阶段已完成转换与归一化）
     for row in sample_rows:
-        batch.append(tuple(row[i] if i < len(row) else None for i in range(len(headers))))
+        batch.append(row)
         actual_count += 1
         if len(batch) >= BATCH_SIZE:
             cursor.executemany(sql_insert, batch)
@@ -157,7 +316,7 @@ def _create_and_insert(
 
     # 继续插入剩余行
     for row in rows_iter:
-        batch.append(tuple(row[i] if i < len(row) else None for i in range(len(headers))))
+        batch.append(_prep(row))
         actual_count += 1
         if len(batch) >= BATCH_SIZE:
             cursor.executemany(sql_insert, batch)
@@ -227,12 +386,43 @@ def import_excel(file_path: str, domain: str, progress_tracker=None) -> dict:
             if r1 is not None and r2 is not None and _nonempty(r1) == 1 and _nonempty(r2) > 1:
                 headers_row = r2
                 data_start_row = 3
+            elif _looks_multilevel(r1, r2):
+                # 两级表头（常见于合并单元格分组表头）：合并为单级列名
+                headers_row = _merge_multilevel_headers(r1, r2)
+                data_start_row = 3
+                logger.info("表 %s 识别为两级表头，已合并列名", sheet_name)
             else:
                 headers_row = r1
                 data_start_row = 2
 
             if headers_row is None:
                 continue
+
+            # 幽灵列裁剪：Excel 右侧残留的空单元格/格式会把 openpyxl 的
+            # max_column 撑到几千（表头全是 None），若原样建表会顶爆 SQLite 的
+            # 2000 列上限，报 "too many columns on Sheet1"（实测用户上传踩过）。
+            # 规则：保留到"表头非空 或 采样数据非空"的最后一列，其余丢弃。
+            raw_headers = list(headers_row)
+            sample_rows = list(
+                ws.iter_rows(min_row=data_start_row,
+                             max_row=data_start_row + _SAMPLE_ROWS_FOR_WIDTH - 1,
+                             values_only=True)
+            )
+            last_col = _last_meaningful_column(raw_headers, sample_rows)
+            if last_col == 0:
+                continue  # 整表空
+            if last_col > MAX_IMPORT_COLUMNS:
+                return {
+                    "tables": imported_tables,
+                    "error": (
+                        f"导入失败: 工作表 {sheet_name} 有 {last_col} 列，"
+                        f"超过单表上限 {MAX_IMPORT_COLUMNS} 列。"
+                        f"请删除多余的空列（Excel 里选中最右侧空列整列删除并保存）后重试"
+                    ),
+                }
+            if last_col < len(raw_headers):
+                logger.info("表 %s 裁剪幽灵列: %d → %d", sheet_name, len(raw_headers), last_col)
+            headers_row = raw_headers[:last_col]
 
             headers = [str(h).strip() if h else f"col_{i}" for i, h in enumerate(headers_row)]
             if not headers:
@@ -243,8 +433,20 @@ def import_excel(file_path: str, domain: str, progress_tracker=None) -> dict:
                 if progress_tracker:
                     progress_tracker.update_table_progress(_tn, rows_count, _td)
 
-            rows_iter = ws.iter_rows(min_row=data_start_row, values_only=True)
-            actual_count = _create_and_insert(conn, table_name, headers, rows_iter, progress_callback=_progress_cb)
+            # 采样行已消费，拼回迭代器（采样行 → 首个生成器，之后继续读剩余行）
+            rows_iter = itertools.chain(
+                sample_rows,
+                ws.iter_rows(min_row=data_start_row + len(sample_rows), values_only=True),
+            )
+            # 列名有日期语义、值却是 Excel 序列号（如 45000）→ 转成 YYYY-MM-DD
+            date_converters = _detect_serial_date_columns(headers, sample_rows)
+            if date_converters:
+                logger.info("表 %s 检测到序列号日期列: %s", table_name, list(date_converters))
+            actual_count = _create_and_insert(
+                conn, table_name, headers, rows_iter,
+                progress_callback=_progress_cb,
+                column_converters=date_converters,
+            )
             imported_tables.append({"name": table_name, "rows": actual_count})
 
             # 表完成后再通知一次（确保 progress 更新到整表完成）
@@ -270,14 +472,51 @@ def import_csv(file_path: str, domain: str, table_name: str | None = None, progr
     table_name = re.sub(r"[^\w]", "_", table_name)
 
     # 流式读取：文件句柄保持打开直到导入完成（避免全量读入内存）
-    f = open(file_path, "r", encoding="utf-8-sig")
+    # 编码兜底：Excel「另存为 CSV」多为 GBK/GB18030，直接用 utf-8 会 UnicodeDecodeError
+    f = None
+    for enc in ("utf-8-sig", "gb18030"):
+        try:
+            f_try = open(file_path, "r", encoding=enc, newline="")
+            f_try.read(4096)  # 探测：能解码才认为编码正确
+            f_try.seek(0)
+            f = f_try
+            if enc != "utf-8-sig":
+                logger.info("CSV 以 %s 编码读取: %s", enc, file_path)
+            break
+        except UnicodeDecodeError:
+            f_try.close()
+    if f is None:
+        return {
+            "tables": [],
+            "error": "无法读取 CSV 文件: 编码无法识别（请用 Excel 另存为 UTF-8 后重试）",
+        }
     try:
         reader = csv.reader(f)
         headers = next(reader)
+        # 幽灵列裁剪：CSV 行尾多余逗号会产生大量空列，原样建表会顶爆 SQLite
+        # 列数上限（同 Excel 路径，见 _last_meaningful_column）
+        sample_rows = []
+        for _ in range(_SAMPLE_ROWS_FOR_WIDTH):
+            try:
+                sample_rows.append(next(reader))
+            except StopIteration:
+                break
+        last_col = _last_meaningful_column(headers, sample_rows)
+        if last_col == 0:
+            return {"tables": [], "error": "CSV 文件无有效表头"}
+        if last_col > MAX_IMPORT_COLUMNS:
+            return {
+                "tables": [],
+                "error": (
+                    f"导入失败: CSV 文件有 {last_col} 列，超过单表上限 "
+                    f"{MAX_IMPORT_COLUMNS} 列，请清理多余的空列后重试"
+                ),
+            }
+        if last_col < len(headers):
+            logger.info("表 %s 裁剪幽灵列: %d → %d", table_name, len(headers), last_col)
+        headers = headers[:last_col]
         # 空表头补 col_N（与 Excel 一致，避免表头缺失导致数据错位）
         headers = [h.strip() if h and h.strip() else f"col_{i}" for i, h in enumerate(headers)]
-        if not headers:
-            return {"tables": [], "error": "CSV 文件无有效表头"}
 
         if progress_tracker:
             progress_tracker.set_importing(1)
@@ -290,7 +529,9 @@ def import_csv(file_path: str, domain: str, table_name: str | None = None, progr
                 if progress_tracker:
                     progress_tracker.update_table_progress(table_name, rows_count, 0)
 
-            actual_count = _create_and_insert(conn, table_name, headers, reader, progress_callback=_progress_cb)
+            # 采样行已消费，拼回迭代器
+            rows_iter = itertools.chain(sample_rows, reader)
+            actual_count = _create_and_insert(conn, table_name, headers, rows_iter, progress_callback=_progress_cb)
 
             if progress_tracker:
                 progress_tracker.update_table_progress(table_name, actual_count, 1)
