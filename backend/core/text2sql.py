@@ -619,6 +619,14 @@ async def _cache_store(question: str, sql: str, domain: str):
 async def _build_user_prompt(question: str, domain: str, history: list[dict] | None = None) -> str:
     """构建 LLM 用户提示：表结构 + few-shot + RAG 动态示例 + 多轮历史 + 当前问题"""
     table_context = build_table_context(domain, question)
+    # schema linking：问题中的中文说法与列（中文名/注释）的显式配对，提示模型
+    # 优先选用确定命中的字段、避免"表在眼前却选错"（如 h13 把可用/总床位答成
+    # 跨表计数）；无清晰候选取空串，不影响原 Prompt
+    try:
+        from core.sql_columns import render_field_candidates
+        field_cands = render_field_candidates(question, domain)
+    except Exception:
+        field_cands = ""
     # few-shot：DB 配置优先（可按域启停），回退内置常量；再叠加 RAG 动态示例
     try:
         from core.fewshot import render_examples
@@ -637,6 +645,7 @@ async def _build_user_prompt(question: str, domain: str, history: list[dict] | N
 
 {fewshot_text}
 {rag_fewshot}
+{field_cands}
 {history_text}# 当前问题
 {question}
 
@@ -782,6 +791,12 @@ async def fix_sql(
     Returns: {"sql": str, "error": str | None}
     """
     table_context = build_table_context(domain, question)
+    # schema linking 字段候选（同生成链路，修正时同样注入，辅助改对字段）
+    try:
+        from core.sql_columns import render_field_candidates
+        field_cands = render_field_candidates(question, domain)
+    except Exception:
+        field_cands = ""
 
     # 构建修正历史上下文
     history_text = ""
@@ -800,7 +815,7 @@ async def fix_sql(
             parts.append(f"{role_cn}: {msg['content']}")
         conv_text = "\n\n# 历史对话\n" + "\n".join(parts)
 
-    user_prompt = f"""{table_context}{conv_text}
+    user_prompt = f"""{table_context}{field_cands}{conv_text}
 
 # 用户问题
 {question}

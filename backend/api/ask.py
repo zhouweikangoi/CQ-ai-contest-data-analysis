@@ -232,6 +232,7 @@ async def execute_query_with_retry(
     # date('now') 相对时间 → 历史快照无当前数据，去掉时间条件；
     # 其余 → 条件取值可能不在字段值域（如"高风险"非实际值"进取"），
     # 错误信息引用表结构中的"字段值域"让 LLM 用真实取值重试
+    value_corrected = False
     if is_empty_result(rows) and " WHERE " in f" {sql.upper()} ":
         if "date('now'" in sql.lower():
             fix_msg = (
@@ -263,8 +264,14 @@ async def execute_query_with_retry(
                 columns2, rows2 = _exec(fixed["sql"])
                 if not is_empty_result(rows2):
                     sql, columns, rows = fixed["sql"], columns2, rows2
+                    value_corrected = True
         except Exception:
             pass  # 修复失败保留原结果（走 notice）
+
+    if value_corrected:
+        # 0 行修复成功：向用户说明"取值/时间口径被自动校正"，避免误解
+        notice = ("筛选条件中的取值或时间口径在原数据中不存在，"
+                  "已自动映射为实际存在的取值后重新查询。")
 
     if is_empty_result(rows) and " WHERE " in f" {sql.upper()} ":
         notice = ("没有找到匹配的数据：筛选条件可能过严或使用了不存在的取值，"
@@ -307,6 +314,22 @@ def _overview_notice(notice: str, columns: list, rows: list) -> str:
         return notice
     cols = "、".join(str(c) for c in columns[:6]) + ("…" if len(columns) > 6 else "")
     extra = f"结果概览：{len(rows)} 行 × {len(columns)} 列（{cols}）"
+    return f"{notice}；{extra}" if notice else extra
+
+
+def _merge_ambiguity_notice(notice: str, question: str, domain: str, sql: str) -> str:
+    """追加"字段说法不完全一致，已按最接近字段统计"提醒（step3）。
+
+    仅当问题说法在数据里无精确命中、且最终 SQL 实际用到了相近列时触发；
+    有精确命中或未命中相近列则返回原 notice（保守，避免每题都提示"我猜的"）。
+    """
+    try:
+        from core.sql_columns import ambiguity_notice
+        extra = ambiguity_notice(question, domain, sql)
+    except Exception:
+        return notice
+    if not extra:
+        return notice
     return f"{notice}；{extra}" if notice else extra
 
 
@@ -475,6 +498,7 @@ async def ask(req: AskRequest):
         notice = _truncation_notice(notice, sql, req.question, len(rows))
         if rows and not summary:
             notice = _overview_notice(notice, columns, rows)
+        notice = _merge_ambiguity_notice(notice, req.question, req.domain, sql)
 
         # RAG 持久 few-shot 积累（质量门禁：仅"执行成功且非 0 行、非
         # date('now') 时间过滤、且未经语义修复（fix_attempts==0）"的 SQL 入库，
@@ -751,6 +775,7 @@ async def ask_stream(req: AskRequest):
             notice = _truncation_notice(notice, sql, req.question, len(rows))
             if rows and not summary:
                 notice = _overview_notice(notice, columns, rows)
+            notice = _merge_ambiguity_notice(notice, req.question, req.domain, sql)
 
             # RAG 持久 few-shot 积累（质量门禁：仅执行成功且非 0 行、非
             # date('now')、非多轮追问、且未经语义修复（fix_attempts==0）的 SQL 入库）
