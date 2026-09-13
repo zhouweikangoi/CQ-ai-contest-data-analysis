@@ -61,6 +61,9 @@ cp .env.example .env
 #   PLATFORM_APPCODE=<应用接入生成的 AppCode>
 #   PLATFORM_API_STYLE=openai（vLLM/Qwen）| mindie（九天 atb_mindie 镜像）
 #   PLATFORM_MODEL=Qwen3-8B（需与服务端 mindie_config.json 的 modelName 一致）
+#
+# 双通道互备（可选）：主通道失败自动降级到备用通道
+#   LLM_FALLBACK_PROVIDER=platform   # 主 DeepSeek + 备平台；留空=不启用
 ```
 
 ### 3. 导入比赛数据（可选）

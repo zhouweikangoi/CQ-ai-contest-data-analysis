@@ -2,7 +2,7 @@ import { useState, useCallback, useEffect, useMemo, lazy, Suspense } from "react
 import { useLocation, useNavigate } from "react-router-dom";
 import { BarChart3, Database, Table2, Upload, LogOut, FileText, Moon, Sun, Download, Printer, ChevronDown, FileCode2, PanelRightClose, PanelRightOpen, Maximize2, X, Bot } from "lucide-react";
 import type { Message, DomainInfo, User, Conversation } from "./types";
-import { fetchDomains, smartAskStream } from "./api/chat";
+import { fetchDomains, smartAsk, smartAskStream } from "./api/chat";
 import { getToken, getStoredUser, clearAuth, logout as apiLogout } from "./api/auth";
 import { loadConversationMessages } from "./lib/conversationMessages";
 import { downloadMarkdown, downloadHtml, downloadDocx } from "./lib/exportMarkdown";
@@ -102,6 +102,7 @@ function App() {
     columns: string[];
     rows: (string | number)[][];
     chart: import("./types").ChartConfig | null;
+    notice?: string;
   } | null>(null);
   const [fullscreen, setFullscreen] = useState(false);
 
@@ -261,6 +262,76 @@ function App() {
       );
     };
   
+    // 结果渲染：流式 onResult 与非流式降级共用同一套逻辑
+    const applyAskResponse = (data: Record<string, unknown>) => {
+      const intent = data.intent as string;
+      const intentLabel = INTENT_LABEL[intent] || "SQL 查询";
+
+      if (data.error) {
+        updateAssistant({
+          question: "",
+          streaming: false,
+          sqlTokens: [],
+          error: data.error as string,
+        });
+        return;
+      }
+
+      const finalMsg: Partial<Message> = {
+        streaming: false,
+        sqlTokens: [],
+        // 完成后收起状态文案：有回答显示正文；纯分析结果收起（摘要/表格承载）；
+        // 无回答无摘要时轻量标题兜底
+        question: (data.answer as string)
+          || ((data.summary as string) ? "" : `📊 ${intentLabel}结果`),
+        notice: (data.notice as string) || undefined,
+        sql: (data.sql as string) || undefined,
+        columns: (data.columns as string[]) || undefined,
+        rows: (data.rows as (string | number)[][]) || undefined,
+        chart: (data.chart as import("./types").ChartConfig) || undefined,
+        intent,
+        // 层次化回答：摘要 + 追问选项 + 总行数（会话历史消息内展示）
+        summary: (data.summary as string) || undefined,
+        options: (data.options as string[]) || undefined,
+        row_count: (data.row_count as number) || undefined,
+        matched_question: (data.matched_question as string) || undefined,
+      };
+      updateAssistant(finalMsg);
+
+      // 更新右侧面板
+      const askResp: import("./types").AskResponse = {
+        intent: intent as import("./types").AskResponse["intent"],
+        report: (data.report as string) || "",
+        summary: (data.summary as string) || "",
+        modeling: (data.modeling as import("./types").ModelResponse["modeling"]) || null,
+        answer: (data.answer as string) || "",
+        matched_question: (data.matched_question as string) || "",
+        sql: (data.sql as string) || "",
+        columns: (data.columns as string[]) || [],
+        rows: (data.rows as (string | number)[][]) || [],
+        chart: (data.chart as import("./types").ChartConfig) || null,
+        options: (data.options as string[]) || [],
+        row_count: (data.row_count as number) || 0,
+        conversation_id: (data.conversation_id as number) || null,
+        notice: (data.notice as string) || "",
+        error: null,
+      };
+      setAskResult(askResp);
+      setLastQuestion(question);
+      setLatestResult(
+        intent === "chat" && askResp.rows.length > 0
+          ? { sql: askResp.sql, columns: askResp.columns, rows: askResp.rows,
+              chart: askResp.chart, notice: askResp.notice || undefined }
+          : null
+      );
+
+      // 登录用户首次提问：后端自动建会话
+      if (user && askResp.conversation_id && activeConversationId === null) {
+        setActiveConversationId(askResp.conversation_id);
+        setSessionVersion((v) => v + 1);
+      }
+    };
+
     try {
       await smartAskStream(
         question,
@@ -277,73 +348,7 @@ function App() {
             flushSql();
             updateAssistant({ thinking: "正在执行查询…", sql });
           },
-          onResult: (data) => {
-            const intent = data.intent as string;
-            const intentLabel = INTENT_LABEL[intent] || "SQL 查询";
-  
-            if (data.error) {
-              updateAssistant({
-                question: "",
-                streaming: false,
-                sqlTokens: [],
-                error: data.error as string,
-              });
-              return;
-            }
-  
-            const finalMsg: Partial<Message> = {
-              streaming: false,
-              sqlTokens: [],
-              // 完成后收起状态文案：有回答显示正文；纯分析结果收起（摘要/表格承载）；
-              // 无回答无摘要时轻量标题兜底
-              question: (data.answer as string)
-                || ((data.summary as string) ? "" : `📊 ${intentLabel}结果`),
-              notice: (data.notice as string) || undefined,
-              sql: (data.sql as string) || undefined,
-              columns: (data.columns as string[]) || undefined,
-              rows: (data.rows as (string | number)[][]) || undefined,
-              chart: (data.chart as import("./types").ChartConfig) || undefined,
-              intent,
-              // 层次化回答：摘要 + 追问选项 + 总行数（会话历史消息内展示）
-              summary: (data.summary as string) || undefined,
-              options: (data.options as string[]) || undefined,
-              row_count: (data.row_count as number) || undefined,
-              matched_question: (data.matched_question as string) || undefined,
-            };
-            updateAssistant(finalMsg);
-  
-            // 更新右侧面板
-            const askResp: import("./types").AskResponse = {
-              intent: intent as import("./types").AskResponse["intent"],
-              report: (data.report as string) || "",
-              summary: (data.summary as string) || "",
-              modeling: (data.modeling as import("./types").ModelResponse["modeling"]) || null,
-              answer: (data.answer as string) || "",
-              matched_question: (data.matched_question as string) || "",
-              sql: (data.sql as string) || "",
-              columns: (data.columns as string[]) || [],
-              rows: (data.rows as (string | number)[][]) || [],
-              chart: (data.chart as import("./types").ChartConfig) || null,
-              options: (data.options as string[]) || [],
-              row_count: (data.row_count as number) || 0,
-              conversation_id: (data.conversation_id as number) || null,
-              notice: (data.notice as string) || "",
-              error: null,
-            };
-            setAskResult(askResp);
-            setLastQuestion(question);
-            setLatestResult(
-              intent === "chat" && askResp.rows.length > 0
-                ? { sql: askResp.sql, columns: askResp.columns, rows: askResp.rows, chart: askResp.chart }
-                : null
-            );
-  
-            // 登录用户首次提问：后端自动建会话
-            if (user && askResp.conversation_id && activeConversationId === null) {
-              setActiveConversationId(askResp.conversation_id);
-              setSessionVersion((v) => v + 1);
-            }
-          },
+          onResult: applyAskResponse,
           onError: (message) => {
             updateAssistant({
               question: "",
@@ -362,13 +367,25 @@ function App() {
         user && activeConversationId ? activeConversationId : undefined
       );
     } catch (err: unknown) {
-      const errorMsg = err instanceof Error ? err.message : "请求失败";
-      updateAssistant({
-        question: "",
-        streaming: false,
-        sqlTokens: [],
-        error: errorMsg,
-      });
+      // 流式中断（网络抖动/SSE 被掐断）→ 自动降级为非流式接口重试一次
+      try {
+        const data = await smartAsk(
+          question,
+          domain,
+          sessionId,
+          user ? token : undefined,
+          user && activeConversationId ? activeConversationId : undefined
+        );
+        applyAskResponse(data as unknown as Record<string, unknown>);
+      } catch {
+        const errorMsg = err instanceof Error ? err.message : "请求失败";
+        updateAssistant({
+          question: "",
+          streaming: false,
+          sqlTokens: [],
+          error: errorMsg,
+        });
+      }
     } finally {
       setLoading(false);
     }
@@ -416,6 +433,7 @@ function App() {
         columns: lastAssistant.columns || [],
         rows: lastAssistant.rows || [],
         chart: lastAssistant.chart || null,
+        notice: lastAssistant.notice || undefined,
       });
       setLastQuestion(lastAssistant.question);
     }

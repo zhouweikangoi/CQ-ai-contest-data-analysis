@@ -268,3 +268,101 @@ def test_validate_requires_platform_fields(monkeypatch):
     monkeypatch.setattr(Config, "PLATFORM_BASE_URL", "https://example.com/svc/")
     monkeypatch.setattr(Config, "PLATFORM_APPCODE", "code")
     Config.validate()  # 不再抛错
+
+
+# ── 8. 跨 provider 降级（主通道失败 → 备用通道） ──
+
+def _fail_deepseek(monkeypatch, msg: str = "deepseek down"):
+    async def boom(messages, temperature=0.1, max_tokens=1024, timeout=60.0):
+        raise RuntimeError(msg)
+    monkeypatch.setattr(llm, "call_deepseek_api", boom)
+
+
+def test_fallback_to_platform_on_deepseek_failure(monkeypatch):
+    """主通道 DeepSeek 失败 → 自动切到备用 platform"""
+    monkeypatch.setattr(Config, "LLM_PROVIDER", "deepseek")
+    monkeypatch.setattr(Config, "LLM_FALLBACK_PROVIDER", "platform")
+    _fail_deepseek(monkeypatch)
+
+    called = {}
+
+    async def fake_platform(messages, temperature=0.1, max_tokens=1024, timeout=60.0):
+        called["platform"] = True
+        return "P2"
+
+    monkeypatch.setattr(llm, "call_platform", fake_platform)
+    assert asyncio.run(llm.call_llm([{"role": "user", "content": "x"}])) == "P2"
+    assert called.get("platform")
+
+
+def test_no_fallback_when_unset(monkeypatch):
+    """未配置备用通道 → 失败直接抛出（保持原行为）"""
+    monkeypatch.setattr(Config, "LLM_PROVIDER", "deepseek")
+    monkeypatch.setattr(Config, "LLM_FALLBACK_PROVIDER", "")
+    _fail_deepseek(monkeypatch)
+    with pytest.raises(RuntimeError):
+        asyncio.run(llm.call_llm([{"role": "user", "content": "x"}]))
+
+
+def test_fallback_skipped_when_same_provider(monkeypatch):
+    """备用通道与主通道相同 → 不重试（同一通道失败两次没有意义）"""
+    monkeypatch.setattr(Config, "LLM_PROVIDER", "deepseek")
+    monkeypatch.setattr(Config, "LLM_FALLBACK_PROVIDER", "deepseek")
+    _fail_deepseek(monkeypatch)
+    with pytest.raises(RuntimeError):
+        asyncio.run(llm.call_llm([{"role": "user", "content": "x"}]))
+
+
+def test_validate_checks_fallback_provider(monkeypatch):
+    """备用通道配了就要能用：缺参数时启动即报错，而不是降级时才发现"""
+    monkeypatch.setattr(Config, "LLM_PROVIDER", "deepseek")
+    monkeypatch.setattr(Config, "DEEPSEEK_API_KEY", "k")
+    monkeypatch.setattr(Config, "LLM_FALLBACK_PROVIDER", "platform")
+    monkeypatch.setattr(Config, "PLATFORM_BASE_URL", "")
+    monkeypatch.setattr(Config, "PLATFORM_APPCODE", "")
+    with pytest.raises(RuntimeError):
+        Config.validate()
+
+
+def test_stream_fallback_before_first_chunk(monkeypatch):
+    """流式：首个分片产出前失败 → 降级到备用通道"""
+    monkeypatch.setattr(Config, "LLM_PROVIDER", "deepseek")
+    monkeypatch.setattr(Config, "LLM_FALLBACK_PROVIDER", "platform")
+
+    async def boom_stream(messages, temperature=0.1, max_tokens=1024, timeout=120.0):
+        raise RuntimeError("deepseek stream down")
+        yield  # pragma: no cover — 使其成为 async generator
+
+    async def ok_stream(messages, temperature=0.1, max_tokens=1024, timeout=120.0):
+        yield "SELECT"
+        yield " 1"
+
+    monkeypatch.setattr(llm, "call_deepseek_api_stream", boom_stream)
+    monkeypatch.setattr(llm, "call_platform_stream", ok_stream)
+
+    out = asyncio.run(_collect(llm.call_llm_stream([{"role": "user", "content": "x"}])))
+    assert out == "SELECT 1"
+
+
+def test_stream_no_fallback_after_first_chunk(monkeypatch):
+    """流式：已经吐字后失败 → 不降级（避免半截输出重复），异常向上抛"""
+    monkeypatch.setattr(Config, "LLM_PROVIDER", "deepseek")
+    monkeypatch.setattr(Config, "LLM_FALLBACK_PROVIDER", "platform")
+
+    async def half_stream(messages, temperature=0.1, max_tokens=1024, timeout=120.0):
+        yield "SELECT"
+        raise RuntimeError("mid-stream failure")
+
+    async def should_not_call(messages, temperature=0.1, max_tokens=1024, timeout=120.0):
+        raise AssertionError("已吐字后不应降级重来")
+        yield  # pragma: no cover
+
+    monkeypatch.setattr(llm, "call_deepseek_api_stream", half_stream)
+    monkeypatch.setattr(llm, "call_platform_stream", should_not_call)
+
+    async def run():
+        return [piece async for piece in
+                llm.call_llm_stream([{"role": "user", "content": "x"}])]
+
+    with pytest.raises(RuntimeError):
+        asyncio.run(run())

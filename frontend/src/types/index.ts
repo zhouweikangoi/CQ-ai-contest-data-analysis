@@ -36,6 +36,8 @@ export interface Message {
   chart?: ChartConfig | null;
   error?: string;
   timestamp: number;
+  /** 流式状态文案（"正在生成 SQL…"，完成后收起） */
+  thinking?: string;
   /** 流式生成中标记 */
   streaming?: boolean;
   /** 流式 SQL 累积 token */

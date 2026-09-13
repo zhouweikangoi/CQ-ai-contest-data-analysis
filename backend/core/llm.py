@@ -10,6 +10,9 @@
 
 对外统一入口是 call_llm / call_llm_stream，call_deepseek / call_deepseek_stream
 作为兼容别名保留（历史代码与测试仍在用）。
+
+降级：配置 Config.LLM_FALLBACK_PROVIDER 后，主通道调用失败自动切到备用通道
+（如 DeepSeek ↔ 平台推理服务互备）；流式只在"首个分片产出前"失败时降级。
 """
 import asyncio
 import json as _json
@@ -383,16 +386,58 @@ def _stream_pieces(chunk: dict, style: str, emitted: str) -> list[str]:
 # ---------------------------------------------------------------- 统一入口
 
 
+def _fallback_provider() -> str:
+    """备用通道（Config.LLM_FALLBACK_PROVIDER）；空或与主通道相同视为未配置"""
+    fb = (Config.LLM_FALLBACK_PROVIDER or "").strip().lower()
+    return "" if fb == _provider() else fb
+
+
+async def _dispatch(
+    provider: str,
+    messages: list[dict],
+    temperature: float,
+    max_tokens: int,
+    timeout: float,
+) -> str:
+    if provider == "platform":
+        return await call_platform(messages, temperature, max_tokens, timeout)
+    return await call_deepseek_api(messages, temperature, max_tokens, timeout)
+
+
+def _dispatch_stream(
+    provider: str,
+    messages: list[dict],
+    temperature: float,
+    max_tokens: int,
+    timeout: float,
+) -> AsyncGenerator[str, None]:
+    if provider == "platform":
+        return call_platform_stream(messages, temperature, max_tokens, timeout)
+    return call_deepseek_api_stream(messages, temperature, max_tokens, timeout)
+
+
 async def call_llm(
     messages: list[dict],
     temperature: float = 0.1,
     max_tokens: int = 1024,
     timeout: float = 60.0,
 ) -> str:
-    """按 Config.LLM_PROVIDER 分发到 DeepSeek 或平台推理服务"""
-    if _provider() == "platform":
-        return await call_platform(messages, temperature, max_tokens, timeout)
-    return await call_deepseek_api(messages, temperature, max_tokens, timeout)
+    """按 Config.LLM_PROVIDER 分发；配置了 LLM_FALLBACK_PROVIDER 时主通道失败自动降级。
+
+    两个 provider 函数失败时都会抛 RuntimeError（内部已重试 MAX_RETRIES 次），
+    因此这里只需处理"抛异常"一种降级场景；返回空串（如思维链被全部剥离）
+    不算失败，由调用方按空结果处理，避免重复计费。
+    """
+    primary = _provider()
+    try:
+        return await _dispatch(primary, messages, temperature, max_tokens, timeout)
+    except Exception as e:
+        fb = _fallback_provider()
+        if not fb:
+            raise
+        logger.warning("主通道 %s 调用失败(%s)，降级到备用通道 %s",
+                       primary, str(e)[:120], fb)
+        return await _dispatch(fb, messages, temperature, max_tokens, timeout)
 
 
 async def call_llm_stream(
@@ -401,16 +446,27 @@ async def call_llm_stream(
     max_tokens: int = 1024,
     timeout: float = 120.0,
 ) -> AsyncGenerator[str, None]:
-    """按 Config.LLM_PROVIDER 分发流式调用"""
-    if _provider() == "platform":
-        async for piece in call_platform_stream(
-            messages, temperature, max_tokens, timeout
-        ):
+    """流式分发；降级只在"首个分片产出前"失败时进行。
+
+    已经吐字之后再失败不能换通道重来——那会把半截输出重复一遍。
+    """
+    primary = _provider()
+    gen = _dispatch_stream(primary, messages, temperature, max_tokens, timeout)
+    try:
+        first = await gen.__anext__()
+    except StopAsyncIteration:
+        return
+    except Exception as e:
+        fb = _fallback_provider()
+        if not fb:
+            raise
+        logger.warning("主通道 %s 流式调用失败(%s)，降级到备用通道 %s",
+                       primary, str(e)[:120], fb)
+        async for piece in _dispatch_stream(fb, messages, temperature, max_tokens, timeout):
             yield piece
         return
-    async for piece in call_deepseek_api_stream(
-        messages, temperature, max_tokens, timeout
-    ):
+    yield first
+    async for piece in gen:
         yield piece
 
 

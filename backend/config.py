@@ -25,6 +25,10 @@ class Config:
     # 大模型提供商：deepseek（默认）| platform（焕新社区·大模型开发平台的推理服务）
     LLM_PROVIDER: str = os.getenv("LLM_PROVIDER", "deepseek")
 
+    # 备用通道（可选）：主通道调用失败时自动降级到该提供商；空 = 不启用
+    # 例：主 deepseek + 备 platform（九天）→ 公网抖动/额度用尽时仍能出结果
+    LLM_FALLBACK_PROVIDER: str = os.getenv("LLM_FALLBACK_PROVIDER", "")
+
     # —— platform 提供商配置（在"推理服务-调用"弹窗里取互联网调用地址）——
     # 形如 https://aihuanxin.cn/kunlun/ingress/api-safe/<pool>/<instance>/<service-xxx>/
     PLATFORM_BASE_URL: str = os.getenv("PLATFORM_BASE_URL", "")
@@ -113,17 +117,25 @@ class Config:
     @classmethod
     def validate(cls) -> None:
         """启动时校验必要配置"""
-        if cls.LLM_PROVIDER.strip().lower() == "platform":
-            if not cls.PLATFORM_BASE_URL or not cls.PLATFORM_APPCODE:
+        def _check_provider(provider: str, role: str) -> None:
+            if provider == "platform":
+                if not cls.PLATFORM_BASE_URL or not cls.PLATFORM_APPCODE:
+                    raise RuntimeError(
+                        f"{role}=platform 时必须配置 PLATFORM_BASE_URL 与 PLATFORM_APPCODE，"
+                        "请在 .env 中补充或改用 deepseek"
+                    )
+            elif not cls.DEEPSEEK_API_KEY:
                 raise RuntimeError(
-                    "LLM_PROVIDER=platform 时必须配置 PLATFORM_BASE_URL 与 PLATFORM_APPCODE，"
-                    "请在 .env 中补充或改回 LLM_PROVIDER=deepseek"
+                    f"未设置 DEEPSEEK_API_KEY（{role}=deepseek 需要），"
+                    "请在 .env 文件中配置或设置环境变量"
                 )
-            return
-        if not cls.DEEPSEEK_API_KEY:
-            raise RuntimeError(
-                "未设置 DEEPSEEK_API_KEY，请在 .env 文件中配置或设置环境变量"
-            )
+
+        _check_provider(cls.LLM_PROVIDER.strip().lower(), "LLM_PROVIDER")
+
+        # 备用通道配了就要能用（配了但缺参数 = 降级时才发现，等于没有）
+        fallback = cls.LLM_FALLBACK_PROVIDER.strip().lower()
+        if fallback and fallback != cls.LLM_PROVIDER.strip().lower():
+            _check_provider(fallback, "LLM_FALLBACK_PROVIDER")
 
 
 config = Config()
