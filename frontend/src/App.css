@@ -1960,6 +1960,12 @@ button { font-family: inherit; }
   background: var(--brand-50); border: 1px solid var(--brand-100);
   border-radius: 10px;
 }
+/* "查看完整数据"就地展开的表格（限高 + 内部滚动，避免撑爆对话流） */
+.message-full-data {
+  margin-top: 8px; max-height: 420px; overflow: auto;
+  border: 1px solid var(--border); border-radius: var(--radius-md);
+  background: var(--surface);
+}
 .qa-summary-title {
   font-size: 12px; font-weight: 700; color: var(--brand-700); margin-bottom: 4px;
 }

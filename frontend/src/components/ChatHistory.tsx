@@ -3,6 +3,7 @@ import { Bot, ChevronDown, ChevronUp, CornerDownRight, Loader2, User } from "luc
 import type { Message } from "../types";
 import { INTENT_ICON_LABEL } from "../lib/intents";
 import SqlCode from "./SqlCode";
+import ResultTable from "./ResultTable";
 
 interface Props {
   messages: Message[];
@@ -11,6 +12,18 @@ interface Props {
 }
 
 export default function ChatHistory({ messages, onOptionClick }: Props) {
+  // "查看完整数据"：就地展开该条消息的完整结果（与悬浮球行为一致，避免死按钮）
+  const [expandedIds, setExpandedIds] = useState<Set<string>>(new Set());
+
+  const toggleFullData = (msgId: string) => {
+    setExpandedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(msgId)) next.delete(msgId);
+      else next.add(msgId);
+      return next;
+    });
+  };
+
   return (
     <div className="chat-history">
       {messages.length === 0 && (
@@ -75,11 +88,23 @@ export default function ChatHistory({ messages, onOptionClick }: Props) {
                   <button
                     key={opt}
                     className={`qa-option ${opt === "查看完整数据" ? "qa-option-link" : ""}`}
-                    onClick={() => onOptionClick(opt)}
+                    onClick={() =>
+                      opt === "查看完整数据"
+                        ? toggleFullData(msg.id)
+                        : onOptionClick(opt)
+                    }
                   >
-                    {opt === "查看完整数据" ? "查看完整数据 →" : <><CornerDownRight size={12} /> {opt}</>}
+                    {opt === "查看完整数据"
+                      ? (expandedIds.has(msg.id) ? "收起完整数据 ↑" : "查看完整数据 →")
+                      : <><CornerDownRight size={12} /> {opt}</>}
                   </button>
                 ))}
+              </div>
+            )}
+            {/* 就地展开的完整数据（分页表格；数据来自该条消息自带的结果） */}
+            {expandedIds.has(msg.id) && (msg.rows?.length ?? 0) > 0 && (
+              <div className="message-full-data">
+                <ResultTable columns={msg.columns || []} rows={msg.rows || []} />
               </div>
             )}
           </div>

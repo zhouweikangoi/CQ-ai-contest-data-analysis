@@ -699,8 +699,8 @@ function App() {
               <ChatHistory
                 messages={messages}
                 onOptionClick={(opt) => {
-                  // "查看完整数据"在主界面无意义（右侧结果面板已全量展示）→ 忽略；
-                  // 其余选项作为新问题继续分析
+                  // "查看完整数据"由 ChatHistory 内部就地展开（与悬浮球一致），
+                  // 不会回调到这里；保留兜底防误发
                   if (opt === "查看完整数据") return;
                   handleSend(opt);
                 }}
