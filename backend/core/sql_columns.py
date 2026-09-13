@@ -320,9 +320,12 @@ def render_field_candidates(question: str, domain: str, top_k: int = 6) -> str:
     for c in cands:
         tag = "确定" if c["exact"] else "近似"
         concept = c["concept"] or "（未点名，仅字面相近）"
+        note = ""
+        if c["column"].lower().endswith("_count"):
+            note = "  [存量计数列：当可由明细子表按外键 COUNT 求得时，优先 COUNT(*)]"
         lines.append(
             f"  [{tag}] \"{concept}\" → {c['table']}.{c['column']}"
-            f" ({c['cn']}) 置信 {c['score']:.2f}"
+            f" ({c['cn']}) 置信 {c['score']:.2f}{note}"
         )
     ratio = find_ratio_hint(question, domain)
     if ratio:

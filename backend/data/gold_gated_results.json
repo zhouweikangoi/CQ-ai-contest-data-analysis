@@ -55,7 +55,7 @@
   "difficulty": "medium",
   "question": "显示每个客户经理管理的客户数量",
   "expected_sql": "SELECT manager_id, COUNT(*) AS client_count FROM clients GROUP BY manager_id",
-  "generated_sql": "SELECT m.manager_name, COUNT(c.client_id) AS client_count FROM managers m JOIN clients c ON m.manager_id = c.manager_id GROUP BY m.manager_id, m.manager_name",
+  "generated_sql": "SELECT manager_name, client_count FROM managers",
   "verdict": "rowcount",
   "reason": "行数一致(列选择差异)"
  },
@@ -65,7 +65,7 @@
   "difficulty": "medium",
   "question": "找出夏普比率大于1的投资组合",
   "expected_sql": "SELECT * FROM risk_metrics WHERE sharp_ratio > 1",
-  "generated_sql": "SELECT portfolio_id FROM risk_metrics WHERE sharp_ratio > 1",
+  "generated_sql": "SELECT portfolio_id, sharp_ratio FROM risk_metrics WHERE sharp_ratio > 1",
   "verdict": "rowcount",
   "reason": "行数一致(列选择差异)"
  },
@@ -95,7 +95,7 @@
   "difficulty": "hard",
   "question": "查询每个客户的总持仓市值",
   "expected_sql": "SELECT c.client_id, c.client_name, SUM(h.market_value) AS total_mv FROM clients c JOIN portfolios p ON c.client_id = p.client_id JOIN holdings h ON p.portfolio_id = h.portfolio_id GROUP BY c.client_id, c.client_name",
-  "generated_sql": "SELECT p.client_id, SUM(h.market_value) AS total_market_value FROM portfolios p JOIN holdings h ON p.portfolio_id = h.portfolio_id GROUP BY p.client_id",
+  "generated_sql": "SELECT p.client_id, SUM(h.market_value) AS total_market_value FROM holdings h JOIN portfolios p ON h.portfolio_id = p.portfolio_id GROUP BY p.client_id",
   "verdict": "rowcount",
   "reason": "行数一致(列选择差异)"
  },
@@ -185,7 +185,7 @@
   "difficulty": "simple",
   "question": "查出库存不足的药品",
   "expected_sql": "SELECT * FROM pharmacy_inventory WHERE current_quantity < reorder_level",
-  "generated_sql": "SELECT * FROM pharmacy_inventory WHERE current_quantity <= reorder_level",
+  "generated_sql": "SELECT * FROM pharmacy_inventory WHERE current_quantity <= reorder_level\n-- 说明: 数据无「库存不足」标记列，已按当前数量低于再订货点判定",
   "verdict": "result",
   "reason": "结果一致"
  },
@@ -195,9 +195,9 @@
   "difficulty": "medium",
   "question": "统计各性别患者数量",
   "expected_sql": "SELECT gender, COUNT(*) AS cnt FROM patient_master_index GROUP BY gender",
-  "generated_sql": "SELECT gender, COUNT(*) AS cnt FROM patient_master_index GROUP BY gender",
-  "verdict": "exact",
-  "reason": "SQL 完全匹配"
+  "generated_sql": "SELECT gender, COUNT(*) AS patient_count FROM patient_master_index GROUP BY gender",
+  "verdict": "result",
+  "reason": "结果一致"
  },
  {
   "id": "h06",
@@ -215,7 +215,7 @@
   "difficulty": "medium",
   "question": "统计各科室的医生人数",
   "expected_sql": "SELECT department_id, COUNT(*) AS cnt FROM medical_staff GROUP BY department_id",
-  "generated_sql": "SELECT department_id, COUNT(*) AS doctor_count FROM medical_staff WHERE job_title LIKE '%医师%' GROUP BY department_id",
+  "generated_sql": "SELECT s.department_id, COUNT(*) AS cnt FROM medical_staff s WHERE s.job_title LIKE '%医师%' GROUP BY s.department_id",
   "verdict": "rowcount",
   "reason": "行数一致(列选择差异)"
  },
@@ -305,9 +305,9 @@
   "difficulty": "simple",
   "question": "找出所有在北京的用户",
   "expected_sql": "SELECT customer_id, customer_name FROM customers WHERE address_json LIKE '%北京%'",
-  "generated_sql": "SELECT customer_id, customer_name FROM customers WHERE address_json LIKE '%北京%'\n-- 说明: 数据无独立「城市」列，已改用 address_json 中的城市信息匹配「北京」",
-  "verdict": "result",
-  "reason": "结果一致"
+  "generated_sql": "SELECT customer_id, customer_name FROM customers WHERE address_json LIKE '%北京%'",
+  "verdict": "exact",
+  "reason": "SQL 完全匹配"
  },
  {
   "id": "t02",
@@ -355,7 +355,7 @@
   "difficulty": "medium",
   "question": "找出本月通话时长前10的用户",
   "expected_sql": "SELECT msisdn, SUM(duration_seconds) AS total_duration FROM cdr_detail GROUP BY msisdn ORDER BY total_duration DESC LIMIT 10",
-  "generated_sql": "SELECT msisdn, SUM(duration_seconds) AS total_duration FROM cdr_detail GROUP BY msisdn ORDER BY total_duration DESC LIMIT 10\n-- 说明: 数据为历史快照，无当前系统时间附近数据，已改为按全量通话时长统计",
+  "generated_sql": "SELECT msisdn, SUM(duration_seconds) AS total_duration FROM cdr_detail GROUP BY msisdn ORDER BY total_duration DESC LIMIT 10\n-- 说明: 数据为历史快照，无当前系统时间附近数据，已按全量统计通话时长前10用户",
   "verdict": "result",
   "reason": "结果一致"
  },
@@ -425,7 +425,7 @@
   "difficulty": "hard",
   "question": "找出高价值客户（忠诚度超过12个月且消费总额前100）",
   "expected_sql": "SELECT customer_id, customer_name, total_spend FROM customers WHERE loyalty_months > 12 ORDER BY total_spend DESC LIMIT 100",
-  "generated_sql": "SELECT * FROM customers WHERE loyalty_months > 12 ORDER BY total_spend DESC LIMIT 100",
+  "generated_sql": "SELECT customer_id, customer_name, loyalty_months, total_spend FROM customers WHERE loyalty_months > 12 ORDER BY total_spend DESC LIMIT 100",
   "verdict": "rowcount",
   "reason": "行数一致(列选择差异)"
  },
