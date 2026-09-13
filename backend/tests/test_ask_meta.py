@@ -104,6 +104,20 @@ def test_overview_notice_skips_empty_result():
     assert _overview_notice("", ["a"], []) == ""
 
 
+def test_direct_answer_single_value():
+    """不变量④：单值结果直接给出答案（防"聊天区只有占位标题、看着像卡住"）"""
+    from api.ask import _direct_answer
+
+    assert _direct_answer(["通过人数"], [[24]]) == "通过人数：24"
+    assert _direct_answer(["平均分"], [[86.5]]) == "平均分：86.5"
+    assert _direct_answer(["a", "b"], [[1, 2.0]]) == "a：1，b：2.0"
+    # None / 多行 / 列过多 / 长度不匹配 → 不拼正文（交回概览提示）
+    assert _direct_answer(["a"], [[None]]) == ""
+    assert _direct_answer(["a"], [[1], [2]]) == ""
+    assert _direct_answer(["c1", "c2", "c3", "c4"], [[1, 2, 3, 4]]) == ""
+    assert _direct_answer([], []) == ""
+
+
 def test_meta_describe_the_original_case():
     """最初的真实案例：用户上传数据后问"这是什么数据？"→ 应给数据概览，不生成 SQL"""
     assert match_meta_kind("这是什么数据？") == "describe"

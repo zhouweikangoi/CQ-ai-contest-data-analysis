@@ -317,6 +317,31 @@ def _overview_notice(notice: str, columns: list, rows: list) -> str:
     return f"{notice}；{extra}" if notice else extra
 
 
+def _direct_answer(columns: list, rows: list) -> str:
+    """
+    不变量④：单值结果必须直接给出答案（不能只有占位标题）。
+
+    实测「通过四级的同学有多少人？」返回 `通过人数=24`，但聊天区只显示
+    "📊 SQL 查询结果" + "结果概览：1 行 × 1 列（通过人数）"，数值只在右侧面板里
+    ——用户感受就是"没回答 / 卡住了"。单行结果直接把值写成正文。
+
+    单行多列（如 SELECT * 命中 1 行）不拼正文：列太多时冗长，交回概览提示。
+    """
+    if len(rows) != 1 or not columns or len(columns) != len(rows[0]):
+        return ""
+
+    def _fmt(v):
+        return round(v, 4) if isinstance(v, float) else v
+
+    if len(columns) == 1:
+        v = rows[0][0]
+        return "" if v is None else f"{columns[0]}：{_fmt(v)}"
+    if 2 <= len(columns) <= 3:
+        parts = [f"{c}：{_fmt(v)}" for c, v in zip(columns, rows[0]) if v is not None]
+        return "，".join(parts)
+    return ""
+
+
 def _merge_ambiguity_notice(notice: str, question: str, domain: str, sql: str) -> str:
     """追加"字段说法不完全一致，已按最接近字段统计"提醒（step3）。
 
@@ -494,9 +519,11 @@ async def ask(req: AskRequest):
                         options.append(o)
                 options = options[:6]
 
-        # 不变量①：截断必须显式告知；②：有结果就不能只给裸表
+        # 不变量①：截断必须显式告知；②：有结果就不能只给裸表；
+        # ④：单值结果直接给出答案（避免聊天区只有占位标题、看着像"卡住"）
         notice = _truncation_notice(notice, sql, req.question, len(rows))
-        if rows and not summary:
+        direct_answer = _direct_answer(columns, rows)
+        if rows and not summary and not direct_answer:
             notice = _overview_notice(notice, columns, rows)
         notice = _merge_ambiguity_notice(notice, req.question, req.domain, sql)
 
@@ -529,6 +556,7 @@ async def ask(req: AskRequest):
                 summary=summary,
                 options=options,
                 row_count=len(rows),
+                answer=direct_answer,
                 notice=notice,
                 conversation_id=conv_id,
             )
@@ -543,6 +571,7 @@ async def ask(req: AskRequest):
             summary=summary,
             options=options,
             row_count=len(rows),
+            answer=direct_answer,
             notice=notice,
         )
     except Exception as e:
@@ -771,9 +800,11 @@ async def ask_stream(req: AskRequest):
                             options.append(o)
                     options = options[:6]
 
-            # 不变量①：截断必须显式告知；②：有结果就不能只给裸表
+            # 不变量①：截断必须显式告知；②：有结果就不能只给裸表；
+            # ④：单值结果直接给出答案（与非流式一致）
             notice = _truncation_notice(notice, sql, req.question, len(rows))
-            if rows and not summary:
+            direct_answer = _direct_answer(columns, rows)
+            if rows and not summary and not direct_answer:
                 notice = _overview_notice(notice, columns, rows)
             notice = _merge_ambiguity_notice(notice, req.question, req.domain, sql)
 
@@ -809,6 +840,7 @@ async def ask_stream(req: AskRequest):
                 "summary": summary,
                 "options": options,
                 "row_count": len(rows),
+                "answer": direct_answer,
                 "notice": notice,
                 "conversation_id": conv_id,
             })
