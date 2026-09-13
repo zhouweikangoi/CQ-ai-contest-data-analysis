@@ -94,6 +94,20 @@ export default function ModelDisplay({ question, domain, onError }: Props) {
                   <p className="report-p">
                     拟合优度 R²：{Number(result.modeling.trend.r2).toFixed(3)}
                   </p>
+                  {result.modeling.backtest && (
+                    <p className="report-p">
+                      🧪 回测（留出最后 {result.modeling.backtest.holdout} 期）：MAE{" "}
+                      {Number(result.modeling.backtest.mae).toLocaleString(undefined, {
+                        maximumFractionDigits: 2,
+                      })}
+                      {result.modeling.backtest.mape != null &&
+                        ` · MAPE ${result.modeling.backtest.mape}%`}
+                      {result.modeling.backtest.skill_vs_naive != null &&
+                        ` · 较朴素基线${
+                          result.modeling.backtest.skill_vs_naive >= 0 ? "优" : "劣"
+                        } ${Math.abs(result.modeling.backtest.skill_vs_naive)}%`}
+                    </p>
+                  )}
                   {result.modeling.trend.forecast.length > 0 && (
                     <p className="report-p">
                       🔮 线性预测：{result.modeling.trend.forecast.map((v) =>

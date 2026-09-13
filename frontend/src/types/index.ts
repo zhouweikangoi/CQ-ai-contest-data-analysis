@@ -173,6 +173,15 @@ export interface ModelResponse {
     trend_direction?: string;
     anomaly_count?: number;
     seasonality_text?: string;
+    /** 回测精度（留出尾部若干期验证）：MAE/RMSE/MAPE + 与朴素基线对比 */
+    backtest?: {
+      holdout: number;
+      mae: number;
+      rmse: number;
+      naive_mae: number;
+      mape?: number;
+      skill_vs_naive?: number;
+    };
     /** 分析模式：distribution（横截面分布）/ timeseries（时间序列） */
     mode?: "distribution" | "timeseries";
     median?: number;

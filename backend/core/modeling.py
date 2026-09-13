@@ -152,6 +152,42 @@ def exp_smoothing_forecast(values: list[float], periods: int = 5,
     return [float(level + trend * i) for i in range(1, periods + 1)]
 
 
+def backtest_trend(values: list[float], holdout: int = 3) -> dict:
+    """留出尾部 holdout 期做回测，量化"预测准不准"。
+
+    做法：用前 n-holdout 期拟合线性趋势 → 预测留出段 → 与真实值比对，给出
+    MAE / RMSE / MAPE，并与"朴素基线"（沿用训练段最后一个值）对比：
+    skill_vs_naive > 0 说明比"照抄最后值"更准（答辩/解读时的可信度依据）。
+
+    数据不足（训练段 <3 点）返回 {}，不硬凑指标；MAPE 仅在留出段真值均非 0
+    时给出（避免除零把指标放大成无意义的数字）。
+    """
+    n = len(values)
+    if holdout < 1 or n - holdout < 3:
+        return {}
+    train = [float(v) for v in values[:n - holdout]]
+    actual = [float(v) for v in values[n - holdout:]]
+    pred = trend_forecast(train, periods=holdout)["forecast"]
+    if len(pred) != len(actual):
+        return {}
+
+    errs = [p - a for p, a in zip(pred, actual)]
+    mae = float(np.mean([abs(e) for e in errs]))
+    naive_mae = float(np.mean([abs(train[-1] - a) for a in actual]))
+    out = {
+        "holdout": holdout,
+        "mae": round(mae, 4),
+        "rmse": round(float(np.sqrt(np.mean([e * e for e in errs]))), 4),
+        "naive_mae": round(naive_mae, 4),
+    }
+    if all(a != 0 for a in actual):
+        out["mape"] = round(
+            float(np.mean([abs(e / a) for e, a in zip(errs, actual)])) * 100, 2)
+    if naive_mae > 0:
+        out["skill_vs_naive"] = round((1 - mae / naive_mae) * 100, 1)
+    return out
+
+
 def _is_date_str(s: str) -> bool:
     return bool(re.match(r"^\d{4}[-/]\d{1,2}", str(s)))
 
@@ -442,6 +478,10 @@ async def analyze(question: str, domain: str = "finance") -> dict:
         modeling["trend"] = trend
         modeling["seasonality"] = seasonality
         modeling["smoothing_forecast"] = [round(v, 2) for v in smoothing]
+        # 回测精度：留出尾部若干期验证预测可信度（解读与答辩的可验证依据）
+        backtest = backtest_trend(values)
+        if backtest:
+            modeling["backtest"] = backtest
 
         slope = trend["slope"]
         r2 = trend["r2"]
@@ -471,10 +511,24 @@ async def analyze(question: str, domain: str = "finance") -> dict:
             if smoothing
             else "数据不足，无法指数平滑预测"
         )
+        backtest_text = "数据不足，未做留出回测"
+        if backtest:
+            parts = [
+                f"留出最后 {backtest['holdout']} 期回测："
+                f"MAE {backtest['mae']}、RMSE {backtest['rmse']}"
+            ]
+            if "mape" in backtest:
+                parts.append(f"MAPE {backtest['mape']}%")
+            parts.append(f"朴素基线 MAE {backtest['naive_mae']}")
+            if "skill_vs_naive" in backtest:
+                direction = "优" if backtest["skill_vs_naive"] >= 0 else "劣"
+                parts.append(f"较基线{direction} {abs(backtest['skill_vs_naive'])}%")
+            backtest_text = "；".join(parts)
 
         system_prompt = (
             "你是一位数据分析专家。根据建模结果撰写简要解读，包含：\n"
-            "1. 整体趋势判断\n2. 季节性/周期性说明\n3. 异常点解释\n4. 预测建议。"
+            "1. 整体趋势判断\n2. 季节性/周期性说明\n3. 异常点解释\n"
+            "4. 预测建议（结合回测精度说明可信度）。"
             "语言简洁，3-5 句话，中文输出。"
         )
         user_prompt = f"""# 用户问题
@@ -496,6 +550,9 @@ async def analyze(question: str, domain: str = "finance") -> dict:
 
 # 指数平滑预测
 {smooth_text}
+
+# 回测精度（留出验证）
+{backtest_text}
 
 请解读分析结果。"""
     else:
