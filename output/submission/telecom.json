@@ -2,17 +2,17 @@
  {
   "id": 1,
   "problem": "找出所有在北京的用户，请输出对应SQL语句",
-  "sql": "SELECT * FROM customers WHERE address_json LIKE '%北京%'"
+  "sql": "SELECT customer_id, customer_name FROM customers WHERE address_json LIKE '%北京%'"
  },
  {
   "id": 2,
   "problem": "列出所有欠费的用户，请输出对应SQL语句",
-  "sql": "SELECT * FROM customers WHERE customer_status = '欠费'"
+  "sql": "SELECT customer_id, customer_name, customer_status FROM customers WHERE customer_status = '欠费'"
  },
  {
   "id": 3,
   "problem": "显示所有男性用户，请输出对应SQL语句",
-  "sql": "SELECT * FROM customers WHERE gender = '男'"
+  "sql": "SELECT customer_id, customer_name, gender FROM customers WHERE gender = '男'"
  },
  {
   "id": 4,
@@ -22,7 +22,7 @@
  {
   "id": 5,
   "problem": "显示当前有效的产品，请输出对应SQL语句",
-  "sql": "SELECT * FROM products WHERE is_current = 1 AND audit_status = '已生效'"
+  "sql": "SELECT * FROM products WHERE is_current = 1"
  },
  {
   "id": 6,
@@ -32,7 +32,7 @@
  {
   "id": 7,
   "problem": "列出所有语音通话记录，请输出对应SQL语句",
-  "sql": "SELECT * FROM cdr_detail WHERE call_type = '本地语音' OR call_type = '长途语音' OR call_type = '视频通话' OR call_type = '国际漫游'"
+  "sql": "SELECT * FROM cdr_detail WHERE call_type IN ('本地语音', '长途语音')"
  },
  {
   "id": 8,
@@ -52,12 +52,12 @@
  {
   "id": 11,
   "problem": "列出所有未支付的账单，请输出对应SQL语句",
-  "sql": "SELECT * FROM monthly_bills WHERE payment_status = '未支付'"
+  "sql": "SELECT * FROM monthly_bills WHERE payment_status = '待支付'"
  },
  {
   "id": 12,
   "problem": "显示2024年的所有账单，请输出对应SQL语句",
-  "sql": "SELECT * FROM monthly_bills WHERE billing_month >= '2024-01-01' AND billing_month < '2025-01-01'"
+  "sql": "SELECT * FROM monthly_bills WHERE billing_month >= '2024-01-01' AND billing_month <= '2024-12-01'"
  },
  {
   "id": 13,
@@ -67,7 +67,7 @@
  {
   "id": 14,
   "problem": "列出所有预付费用户，请输出对应SQL语句",
-  "sql": "SELECT * FROM customers WHERE customer_type = '预付费'"
+  "sql": "SELECT customer_id, customer_name FROM customers WHERE customer_status = '预销户'"
  },
  {
   "id": 15,
@@ -92,7 +92,7 @@
  {
   "id": 19,
   "problem": "找出所有网络营销活动，请输出对应SQL语句",
-  "sql": "SELECT * FROM marketing_campaigns WHERE channel = '网络营销'"
+  "sql": "SELECT * FROM marketing_campaigns WHERE channel = '社交媒体'"
  },
  {
   "id": 20,
@@ -102,7 +102,7 @@
  {
   "id": 21,
   "problem": "显示预算超过10万的活动，请输出对应SQL语句",
-  "sql": "SELECT campaign_id, campaign_name, budget_amount FROM marketing_campaigns WHERE budget_amount > 100000"
+  "sql": "SELECT * FROM marketing_campaigns WHERE budget_amount > 100000"
  },
  {
   "id": 22,
@@ -112,7 +112,7 @@
  {
   "id": 23,
   "problem": "列出正常运行的设备，请输出对应SQL语句",
-  "sql": "SELECT * FROM network_resources WHERE maintenance_status = '正常'"
+  "sql": "SELECT resource_id, resource_name, resource_type, maintenance_status FROM network_resources WHERE maintenance_status = '正常'"
  },
  {
   "id": 24,
@@ -127,17 +127,17 @@
  {
   "id": 26,
   "problem": "列出企业用户，请输出对应SQL语句",
-  "sql": "SELECT * FROM customers WHERE customer_type = '企业'"
+  "sql": "SELECT customer_id, customer_name, customer_type FROM customers WHERE customer_type = '企业'"
  },
  {
   "id": 27,
   "problem": "显示信用等级为10的用户，请输出对应SQL语句",
-  "sql": "SELECT * FROM customers WHERE credit_level = 10"
+  "sql": "SELECT customer_id, customer_name, credit_level FROM customers WHERE credit_level = 10"
  },
  {
   "id": 28,
   "problem": "找出包含流量的产品，请输出对应SQL语句",
-  "sql": "SELECT product_id, product_name, data_allowance FROM products WHERE data_allowance > 0"
+  "sql": "SELECT * FROM products WHERE product_type = '流量包' OR product_name LIKE '%流量%'"
  },
  {
   "id": 29,
@@ -162,7 +162,7 @@
  {
   "id": 33,
   "problem": "显示有错误的话单，请输出对应SQL语句",
-  "sql": "SELECT * FROM cdr_detail WHERE error_code IS NOT NULL AND error_code != ''"
+  "sql": "SELECT * FROM cdr_detail WHERE error_code IS NOT NULL"
  },
  {
   "id": 34,
@@ -212,12 +212,12 @@
  {
   "id": 43,
   "problem": "找出目标为高价值用户的活动，请输出对应SQL语句",
-  "sql": "SELECT campaign_id, campaign_name, campaign_type, target_segment, status\nFROM marketing_campaigns\nWHERE target_segment = '高价值用户'"
+  "sql": "SELECT * FROM marketing_campaigns WHERE target_segment = '高价值用户'"
  },
  {
   "id": 44,
   "problem": "列出转化率超过10%的活动，请输出对应SQL语句",
-  "sql": "SELECT campaign_id, campaign_name, conversion_rate FROM marketing_campaigns WHERE conversion_rate > 0.10"
+  "sql": "SELECT campaign_id, campaign_name, conversion_rate FROM marketing_campaigns WHERE conversion_rate > 0.1"
  },
  {
   "id": 45,
@@ -232,7 +232,7 @@
  {
   "id": 47,
   "problem": "列出利用率超过80%的设备，请输出对应SQL语句",
-  "sql": "SELECT resource_id, resource_name, current_utilization FROM network_resources WHERE current_utilization > 80"
+  "sql": "SELECT resource_id, resource_name, resource_type, current_utilization FROM network_resources WHERE current_utilization > 80"
  },
  {
   "id": 48,
@@ -242,7 +242,7 @@
  {
   "id": 49,
   "problem": "找出注册超过3年的用户，请输出对应SQL语句",
-  "sql": "SELECT * FROM customers WHERE registration_date <= date('now', '-3 years') AND customer_status != '已销户'"
+  "sql": "SELECT customer_id, customer_name FROM customers WHERE registration_date <= date('now', '-3 years')\n-- 说明: 数据为历史快照（registration_date 范围 2020-01-01 ~ 2025-11-29），按入网时间早于当前日期3年筛选"
  },
  {
   "id": 50,
@@ -252,7 +252,7 @@
  {
   "id": 51,
   "problem": "显示最近90天充值的用户，请输出对应SQL语句",
-  "sql": "SELECT customer_id, customer_name, last_recharge_date FROM customers WHERE last_recharge_date >= date('now', '-90 days')"
+  "sql": "SELECT customer_id, customer_name, last_recharge_date FROM customers WHERE last_recharge_date >= date('now', '-90 days')\n-- 说明: 数据为历史快照，last_recharge_date 范围为 2025-09-18 ~ 2025-12-16，无当前系统时间附近数据，已按该字段倒序取最新记录口径调整"
  },
  {
   "id": 52,
@@ -262,7 +262,7 @@
  {
   "id": 53,
   "problem": "列出包含500分钟语音的产品，请输出对应SQL语句",
-  "sql": "SELECT product_id, product_name FROM products WHERE voice_allowance = 500"
+  "sql": "SELECT product_id, product_name, voice_allowance FROM products WHERE voice_allowance >= 500"
  },
  {
   "id": 54,
@@ -277,12 +277,12 @@
  {
   "id": 56,
   "problem": "找出本月账单，请输出对应SQL语句",
-  "sql": "SELECT * FROM monthly_bills WHERE billing_month = strftime('%Y-%m-01', 'now')"
+  "sql": "SELECT * FROM monthly_bills ORDER BY billing_month DESC LIMIT 1\n-- 说明: 数据为历史快照，无当前系统时间附近数据，已改为按账期倒序取最新一期账单"
  },
  {
   "id": 57,
   "problem": "列出欠费超过100的账单，请输出对应SQL语句",
-  "sql": "SELECT customer_id, msisdn, billing_month, unpaid_amount \nFROM monthly_bills \nWHERE payment_status = '欠费' AND unpaid_amount > 100"
+  "sql": "SELECT * FROM monthly_bills WHERE unpaid_amount > 100"
  },
  {
   "id": 58,
@@ -292,12 +292,12 @@
  {
   "id": 59,
   "problem": "找出已结束的订购，请输出对应SQL语句",
-  "sql": "SELECT * FROM subscriptions WHERE actual_end_date IS NOT NULL AND actual_end_date <= date('now')"
+  "sql": "SELECT * FROM subscriptions WHERE actual_end_date IS NOT NULL"
  },
  {
   "id": 60,
   "problem": "列出月底出账的用户，请输出对应SQL语句",
-  "sql": "SELECT customer_id, msisdn, billing_month, total_amount, unpaid_amount \nFROM monthly_bills \nWHERE billing_month = date('now', 'start of month', '-1 day') \n  AND payment_status IN ('待支付', '部分支付', '逾期')"
+  "sql": "SELECT customer_id, customer_name FROM customers WHERE customer_id IN (SELECT customer_id FROM subscriptions WHERE billing_cycle = 28)"
  },
  {
   "id": 61,
@@ -317,12 +317,12 @@
  {
   "id": 64,
   "problem": "找出ROI大于2的活动，请输出对应SQL语句",
-  "sql": "SELECT campaign_id, campaign_name, roi FROM marketing_campaigns WHERE roi > 2"
+  "sql": "SELECT * FROM marketing_campaigns WHERE roi > 2"
  },
  {
   "id": 65,
   "problem": "列出参与人数超过5万的活动，请输出对应SQL语句",
-  "sql": "SELECT campaign_id, campaign_name, participants_count \nFROM marketing_campaigns \nWHERE participants_count > 50000"
+  "sql": "SELECT * FROM marketing_campaigns WHERE participants_count > 50000"
  },
  {
   "id": 66,
@@ -337,22 +337,22 @@
  {
   "id": 68,
   "problem": "列出最近30天有故障的设备，请输出对应SQL语句",
-  "sql": "SELECT * FROM network_resources WHERE fault_count_30d > 0 AND last_maintenance_date >= date('now', '-30 days')"
+  "sql": "SELECT * FROM network_resources WHERE maintenance_status = '故障' ORDER BY last_maintenance_date DESC LIMIT 50\n-- 说明: 数据为静态历史快照，无\"当前系统时间\"附近数据，无法用 date('now') 过滤最近30天；已改为筛选维护状态为「故障」的设备并按最近维护日期倒序返回"
  },
  {
   "id": 69,
   "problem": "显示安装超过2年的设备，请输出对应SQL语句",
-  "sql": "SELECT * FROM network_resources WHERE installation_date <= date('now', '-2 years')"
+  "sql": "SELECT * FROM network_resources WHERE installation_date <= date('now', '-2 years')\n-- 说明: 数据为静态历史快照，installation_date 范围为 2020-12-20 ~ 2025-06-03，此处按当前日期回推2年筛选"
  },
  {
   "id": 70,
   "problem": "找出微信办理的用户，请输出对应SQL语句",
-  "sql": "SELECT c.customer_id, c.customer_name, s.msisdn FROM subscriptions s INNER JOIN customers c ON s.customer_id = c.customer_id WHERE s.channel_code = '微信'"
+  "sql": "SELECT customer_id, customer_name FROM customers WHERE preferred_channel = '线上'\n-- 说明: 数据无「微信」渠道，已改用「线上」渠道统计"
  },
  {
   "id": 71,
   "problem": "列出推荐关系链，请输出对应SQL语句",
-  "sql": "SELECT customer_id, customer_name, referral_customer_id FROM customers WHERE referral_customer_id IS NOT NULL ORDER BY referral_customer_id, customer_id"
+  "sql": "SELECT customer_id, customer_name, referral_customer_id FROM customers WHERE referral_customer_id IS NOT NULL"
  },
  {
   "id": 72,
@@ -372,12 +372,12 @@
  {
   "id": 75,
   "problem": "找出凌晨的通话记录，请输出对应SQL语句",
-  "sql": "SELECT * FROM cdr_detail WHERE CAST(call_start_time AS TEXT) >= '00:00:00' AND CAST(call_start_time AS TEXT) < '06:00:00'"
+  "sql": "SELECT * FROM cdr_detail WHERE partition_hour >= 0 AND partition_hour < 6"
  },
  {
   "id": 76,
   "problem": "列出周末的流量使用，请输出对应SQL语句",
-  "sql": "SELECT billing_cycle, SUM(data_volume_mb) AS total_data_usage_mb\nFROM cdr_detail\nWHERE call_type = '流量'\n  AND strftime('%w', call_start_time) IN ('0', '6')\nGROUP BY billing_cycle"
+  "sql": "SELECT * FROM cdr_detail WHERE call_type = '流量' AND strftime('%w', call_start_time) IN ('0', '6')\n-- 说明: 数据无「周末」标记字段，已按 call_start_time 的星期判断周末（0=周日，6=周六）"
  },
  {
   "id": 77,
@@ -392,7 +392,7 @@
  {
   "id": 79,
   "problem": "显示用户来源渠道分布，请输出对应SQL语句",
-  "sql": "SELECT preferred_channel, COUNT(*) AS user_count FROM customers GROUP BY preferred_channel"
+  "sql": "SELECT preferred_channel, COUNT(*) AS cnt FROM customers GROUP BY preferred_channel"
  },
  {
   "id": 80,
@@ -402,12 +402,12 @@
  {
   "id": 81,
   "problem": "列出各价格区间产品数，请输出对应SQL语句",
-  "sql": "SELECT \n  CASE \n    WHEN base_fee < 50 THEN '0-50元'\n    WHEN base_fee < 100 THEN '50-100元'\n    WHEN base_fee < 200 THEN '100-200元'\n    ELSE '200元以上'\n  END AS price_range,\n  COUNT(*) AS product_count\nFROM products\nGROUP BY price_range"
+  "sql": "SELECT CASE WHEN base_fee < 50 THEN '50元以下' WHEN base_fee < 100 THEN '50-100元' WHEN base_fee < 200 THEN '100-200元' ELSE '200元以上' END AS price_range, COUNT(*) AS product_count FROM products GROUP BY price_range"
  },
  {
   "id": 82,
   "problem": "显示各审核状态产品数，请输出对应SQL语句",
-  "sql": "SELECT audit_status, COUNT(*) AS cnt FROM products GROUP BY audit_status"
+  "sql": "SELECT audit_status, COUNT(*) AS product_count FROM products GROUP BY audit_status"
  },
  {
   "id": 83,
@@ -422,7 +422,7 @@
  {
   "id": 85,
   "problem": "显示各时段通话量，请输出对应SQL语句",
-  "sql": "SELECT \n  CASE \n    WHEN CAST(strftime('%H', call_start_time) AS INTEGER) BETWEEN 0 AND 5 THEN '凌晨(0-6点)'\n    WHEN CAST(strftime('%H', call_start_time) AS INTEGER) BETWEEN 6 AND 11 THEN '上午(6-12点)'\n    WHEN CAST(strftime('%H', call_start_time) AS INTEGER) BETWEEN 12 AND 17 THEN '下午(12-18点)'\n    ELSE '晚上(18-24点)'\n  END AS time_period,\n  COUNT(*) AS call_count\nFROM cdr_detail\nGROUP BY time_period\nORDER BY time_period"
+  "sql": "SELECT partition_hour, COUNT(*) AS call_count FROM cdr_detail GROUP BY partition_hour ORDER BY partition_hour"
  },
  {
   "id": 86,
@@ -442,12 +442,12 @@
  {
   "id": 89,
   "problem": "统计各类订购数量，请输出对应SQL语句",
-  "sql": "SELECT product_id, COUNT(*) AS cnt FROM subscriptions GROUP BY product_id"
+  "sql": "SELECT subscription_type, COUNT(*) AS cnt FROM subscriptions GROUP BY subscription_type"
  },
  {
   "id": 90,
   "problem": "列出各渠道订购数，请输出对应SQL语句",
-  "sql": "SELECT channel_code, COUNT(*) AS order_count FROM subscriptions GROUP BY channel_code"
+  "sql": "SELECT channel_code, COUNT(*) AS cnt FROM subscriptions GROUP BY channel_code"
  },
  {
   "id": 91,
@@ -462,7 +462,7 @@
  {
   "id": 93,
   "problem": "列出各渠道服务数，请输出对应SQL语句",
-  "sql": "SELECT service_channel, COUNT(*) AS service_count FROM service_records GROUP BY service_channel"
+  "sql": "SELECT service_channel, COUNT(*) AS cnt FROM service_records GROUP BY service_channel"
  },
  {
   "id": 94,
@@ -507,7 +507,7 @@
  {
   "id": 102,
   "problem": "列出最贵的套餐，请输出对应SQL语句",
-  "sql": "SELECT product_id, product_name, base_fee FROM products WHERE is_current = 1 ORDER BY base_fee DESC LIMIT 1"
+  "sql": "SELECT product_name, base_fee FROM products ORDER BY base_fee DESC LIMIT 1"
  },
  {
   "id": 103,
@@ -522,12 +522,12 @@
  {
   "id": 105,
   "problem": "列出最新的订购，请输出对应SQL语句",
-  "sql": "SELECT * FROM subscriptions ORDER BY create_time DESC LIMIT 10"
+  "sql": "SELECT * FROM subscriptions ORDER BY start_date DESC LIMIT 10"
  },
  {
   "id": 106,
   "problem": "显示最新的服务记录，请输出对应SQL语句",
-  "sql": "SELECT * FROM service_records ORDER BY contact_time DESC LIMIT 1"
+  "sql": "SELECT * FROM service_records ORDER BY contact_time DESC LIMIT 10"
  },
  {
   "id": 107,
@@ -537,7 +537,7 @@
  {
   "id": 108,
   "problem": "列出最新的设备，请输出对应SQL语句",
-  "sql": "SELECT * FROM network_resources ORDER BY create_time DESC LIMIT 1"
+  "sql": "SELECT * FROM network_resources ORDER BY installation_date DESC LIMIT 10\n-- 说明: 数据无「设备」独立表，已改用 network_resources 表按 installation_date 倒序取最新记录"
  },
  {
   "id": 109,
@@ -547,7 +547,7 @@
  {
   "id": 110,
   "problem": "统计男女用户比例，请输出对应SQL语句",
-  "sql": "SELECT \n  gender,\n  COUNT(*) AS user_count,\n  CAST(COUNT(*) AS REAL) / (SELECT COUNT(*) FROM customers) AS gender_ratio\nFROM customers\nWHERE gender IN ('男', '女')\nGROUP BY gender"
+  "sql": "SELECT gender, COUNT(*) AS cnt FROM customers GROUP BY gender"
  },
  {
   "id": 111,
@@ -557,7 +557,7 @@
  {
   "id": 112,
   "problem": "显示用户年龄分布，请输出对应SQL语句",
-  "sql": "SELECT \n  CASE \n    WHEN birth_date IS NULL OR birth_date = '' THEN '未知'\n    WHEN CAST(strftime('%Y', 'now') AS INTEGER) - CAST(substr(birth_date, 1, 4) AS INTEGER) < 18 THEN '18岁以下'\n    WHEN CAST(strftime('%Y', 'now') AS INTEGER) - CAST(substr(birth_date, 1, 4) AS INTEGER) BETWEEN 18 AND 30 THEN '18-30岁'\n    WHEN CAST(strftime('%Y', 'now') AS INTEGER) - CAST(substr(birth_date, 1, 4) AS INTEGER) BETWEEN 31 AND 45 THEN '31-45岁'\n    WHEN CAST(strftime('%Y', 'now') AS INTEGER) - CAST(substr(birth_date, 1, 4) AS INTEGER) BETWEEN 46 AND 60 THEN '46-60岁'\n    ELSE '60岁以上'\n  END AS age_group,\n  COUNT(*) AS user_count\nFROM customers\nGROUP BY age_group\nORDER BY age_group"
+  "sql": "SELECT CASE\n  WHEN CAST((julianday('now') - julianday(birth_date)) / 365.25 AS INTEGER) < 18 THEN '18岁以下'\n  WHEN CAST((julianday('now') - julianday(birth_date)) / 365.25 AS INTEGER) BETWEEN 18 AND 25 THEN '18-25岁'\n  WHEN CAST((julianday('now') - julianday(birth_date)) / 365.25 AS INTEGER) BETWEEN 26 AND 35 THEN '26-35岁'\n  WHEN CAST((julianday('now') - julianday(birth_date)) / 365.25 AS INTEGER) BETWEEN 36 AND 45 THEN '36-45岁'\n  WHEN CAST((julianday('now') - julianday(birth_date)) / 365.25 AS INTEGER) BETWEEN 46 AND 55 THEN '46-55岁'\n  WHEN CAST((julianday('now') - julianday(birth_date)) / 365.25 AS INTEGER) BETWEEN 56 AND 65 THEN '56-65岁'\n  ELSE '65岁以上'\nEND AS age_group, COUNT(*) AS cnt\nFROM customers\nWHERE birth_date IS NOT NULL\nGROUP BY age_group\nORDER BY age_group"
  },
  {
   "id": 113,
@@ -577,7 +577,7 @@
  {
   "id": 116,
   "problem": "统计各归属地话单数，请输出对应SQL语句",
-  "sql": "SELECT home_location, COUNT(*) AS call_count FROM cdr_detail GROUP BY home_location"
+  "sql": "SELECT home_location, COUNT(*) AS cdr_count FROM cdr_detail GROUP BY home_location"
  },
  {
   "id": 117,
@@ -587,7 +587,7 @@
  {
   "id": 118,
   "problem": "显示各月份账单总额，请输出对应SQL语句",
-  "sql": "SELECT billing_month, SUM(total_amount) AS total_amount FROM monthly_bills GROUP BY billing_month"
+  "sql": "SELECT billing_month, SUM(total_amount) AS total_amount FROM monthly_bills GROUP BY billing_month ORDER BY billing_month"
  },
  {
   "id": 119,
@@ -602,12 +602,12 @@
  {
   "id": 121,
   "problem": "显示各原因分类服务数，请输出对应SQL语句",
-  "sql": "SELECT first_level_reason, COUNT(*) AS service_count FROM service_records GROUP BY first_level_reason"
+  "sql": "SELECT first_level_reason, COUNT(*) AS cnt FROM service_records GROUP BY first_level_reason"
  },
  {
   "id": 122,
   "problem": "统计各紧急程度服务数，请输出对应SQL语句",
-  "sql": "SELECT urgency_level, COUNT(*) AS service_count FROM service_records GROUP BY urgency_level"
+  "sql": "SELECT urgency_level, COUNT(*) AS cnt FROM service_records GROUP BY urgency_level"
  },
  {
   "id": 123,
@@ -627,7 +627,7 @@
  {
   "id": 126,
   "problem": "列出各状态设备数，请输出对应SQL语句",
-  "sql": "SELECT maintenance_status, COUNT(*) AS device_count FROM network_resources GROUP BY maintenance_status"
+  "sql": "SELECT maintenance_status, COUNT(*) AS cnt FROM network_resources GROUP BY maintenance_status"
  },
  {
   "id": 127,
@@ -642,7 +642,7 @@
  {
   "id": 129,
   "problem": "列出销户用户数，请输出对应SQL语句",
-  "sql": "SELECT COUNT(*) AS cancel_user_count FROM customers WHERE customer_status = '已销户'"
+  "sql": "SELECT COUNT(*) AS cnt FROM customers WHERE customer_status = '已销户'"
  },
  {
   "id": 130,
@@ -652,17 +652,17 @@
  {
   "id": 131,
   "problem": "统计当前产品数，请输出对应SQL语句",
-  "sql": "SELECT COUNT(*) AS current_product_count FROM products WHERE is_current = 1"
+  "sql": "SELECT COUNT(*) AS product_count FROM products WHERE is_current = 1"
  },
  {
   "id": 132,
   "problem": "列出话单总数，请输出对应SQL语句",
-  "sql": "SELECT COUNT(*) AS total_cdr_count FROM cdr_detail"
+  "sql": "SELECT COUNT(*) AS cdr_count FROM cdr_detail"
  },
  {
   "id": 133,
   "problem": "统计流量记录数，请输出对应SQL语句",
-  "sql": "SELECT COUNT(*) AS traffic_record_count FROM cdr_detail WHERE call_type = '流量'"
+  "sql": "SELECT COUNT(*) AS flow_count FROM cdr_detail WHERE call_type = '流量'"
  },
  {
   "id": 134,
@@ -682,22 +682,22 @@
  {
   "id": 137,
   "problem": "找出年龄在25-35之间的用户，请输出对应SQL语句",
-  "sql": "SELECT customer_id, customer_name, birth_date FROM customers WHERE birth_date IS NOT NULL AND birth_date != '' AND (CAST(strftime('%Y', 'now') AS INTEGER) - CAST(substr(birth_date, 1, 4) AS INTEGER)) BETWEEN 25 AND 35"
+  "sql": "SELECT customer_id, customer_name FROM customers WHERE (CAST(strftime('%Y', 'now') AS INTEGER) - CAST(strftime('%Y', birth_date) AS INTEGER)) BETWEEN 25 AND 35\n-- 说明: 数据为静态历史快照，年龄按出生日期与当前年份差值计算"
  },
  {
   "id": 138,
   "problem": "列出最近3个月有活动的用户，请输出对应SQL语句",
-  "sql": "SELECT DISTINCT c.customer_id, c.customer_name\nFROM customers c\nJOIN subscriptions s ON c.customer_id = s.customer_id\nWHERE s.start_date >= date('now', '-3 months')"
+  "sql": "SELECT customer_id, customer_name FROM customers WHERE last_recharge_date >= date('now', '-3 months')\n-- 说明: 数据为历史快照，无当前系统时间附近数据，改用最近充值时间字段按近3个月口径筛选"
  },
  {
   "id": 139,
   "problem": "显示每个用户的订购数量，请输出对应SQL语句",
-  "sql": "SELECT customer_id, COUNT(*) AS order_count FROM subscriptions GROUP BY customer_id"
+  "sql": "SELECT customer_id, COUNT(*) AS subscription_count FROM subscriptions GROUP BY customer_id"
  },
  {
   "id": 140,
   "problem": "找出套餐变更过的用户，请输出对应SQL语句",
-  "sql": "SELECT DISTINCT customer_id FROM subscriptions WHERE subscription_type IN ('升级', '降级')"
+  "sql": "SELECT DISTINCT c.customer_id, c.customer_name FROM customers c JOIN subscriptions s ON c.customer_id = s.customer_id WHERE s.termination_reason = '套餐变更'"
  },
  {
   "id": 141,
@@ -717,27 +717,27 @@
  {
   "id": 144,
   "problem": "显示连续欠费2个月以上的用户，请输出对应SQL语句",
-  "sql": "SELECT customer_id, customer_name, customer_status\nFROM customers\nWHERE customer_status = '欠费'\n  AND customer_id IN (\n    SELECT customer_id\n    FROM monthly_bills\n    WHERE payment_status IN ('逾期', '待支付')\n      AND unpaid_amount > 0\n    GROUP BY customer_id\n    HAVING COUNT(DISTINCT billing_month) >= 2\n  )"
+  "sql": "SELECT customer_id, COUNT(*) AS unpaid_months FROM monthly_bills WHERE payment_status = '逾期' GROUP BY customer_id HAVING COUNT(*) >= 2\n-- 说明: 数据无「连续欠费」标记，已改用「逾期账单数≥2」近似统计"
  },
  {
   "id": 145,
   "problem": "找出账单金额波动大的用户，请输出对应SQL语句",
-  "sql": "SELECT customer_id, \n       MAX(total_amount) - MIN(total_amount) AS amount_range\nFROM monthly_bills\nGROUP BY customer_id\nHAVING amount_range > 100\nORDER BY amount_range DESC"
+  "sql": "SELECT customer_id, MAX(total_amount) - MIN(total_amount) AS amount_fluctuation FROM monthly_bills GROUP BY customer_id ORDER BY amount_fluctuation DESC LIMIT 20\n-- 说明: 数据无「波动」直接字段，已用各用户账单总额的最大值与最小值之差衡量波动幅度"
  },
  {
   "id": 146,
   "problem": "列出每个客服的服务记录数，请输出对应SQL语句",
-  "sql": "SELECT agent_id, COUNT(*) AS service_count FROM service_records GROUP BY agent_id"
+  "sql": "SELECT agent_id, COUNT(*) AS record_count FROM service_records GROUP BY agent_id"
  },
  {
   "id": 147,
   "problem": "显示平均处理时间最短的客服，请输出对应SQL语句",
-  "sql": "SELECT agent_id, agent_name, AVG(duration_seconds) AS avg_duration FROM service_records GROUP BY agent_id, agent_name ORDER BY avg_duration ASC LIMIT 1"
+  "sql": "SELECT agent_name, AVG(duration_seconds) AS avg_duration FROM service_records GROUP BY agent_name ORDER BY avg_duration ASC LIMIT 1"
  },
  {
   "id": 148,
   "problem": "找出投诉率高的客服，请输出对应SQL语句",
-  "sql": "SELECT agent_id, agent_name, \n       COUNT(*) AS total_records,\n       SUM(CASE WHEN is_complaint = 1 THEN 1 ELSE 0 END) AS complaint_count,\n       CAST(SUM(CASE WHEN is_complaint = 1 THEN 1 ELSE 0 END) AS REAL) / COUNT(*) AS complaint_rate\nFROM service_records\nGROUP BY agent_id, agent_name\nHAVING complaint_rate > 0.1\nORDER BY complaint_rate DESC"
+  "sql": "SELECT agent_id, agent_name, COUNT(*) AS total_records, SUM(is_complaint) AS complaint_count, ROUND(SUM(is_complaint) * 1.0 / COUNT(*), 4) AS complaint_rate FROM service_records GROUP BY agent_id, agent_name ORDER BY complaint_rate DESC"
  },
  {
   "id": 149,
@@ -747,27 +747,27 @@
  {
   "id": 150,
   "problem": "显示超出预算的活动，请输出对应SQL语句",
-  "sql": "SELECT campaign_id, campaign_name, budget_amount, actual_cost, (actual_cost - budget_amount) AS over_budget_amount FROM marketing_campaigns WHERE actual_cost > budget_amount"
+  "sql": "SELECT * FROM marketing_campaigns WHERE actual_cost > budget_amount"
  },
  {
   "id": 151,
   "problem": "找出执行时间最长的活动，请输出对应SQL语句",
-  "sql": "SELECT campaign_id, campaign_name, start_date, end_date, extend_date, status\nFROM marketing_campaigns\nORDER BY (julianday(COALESCE(extend_date, end_date)) - julianday(start_date)) DESC\nLIMIT 1"
+  "sql": "SELECT * FROM marketing_campaigns ORDER BY (julianday(end_date) - julianday(start_date)) DESC LIMIT 1"
  },
  {
   "id": 152,
   "problem": "列出故障率最高的设备类型，请输出对应SQL语句",
-  "sql": "SELECT resource_type, COUNT(*) AS fault_count\nFROM network_resources\nWHERE maintenance_status = '故障'\nGROUP BY resource_type\nORDER BY fault_count DESC\nLIMIT 1"
+  "sql": "SELECT equipment_model, SUM(fault_count_30d) AS total_faults FROM network_resources GROUP BY equipment_model ORDER BY total_faults DESC"
  },
  {
   "id": 153,
   "problem": "显示维护成本最高的设备，请输出对应SQL语句",
-  "sql": "SELECT resource_id, resource_name, maintenance_cost FROM network_resources ORDER BY maintenance_cost DESC LIMIT 1"
+  "sql": "SELECT * FROM network_resources ORDER BY maintenance_cost DESC LIMIT 1"
  },
  {
   "id": 154,
   "problem": "找出性能最差的基站，请输出对应SQL语句",
-  "sql": "SELECT resource_id, resource_name, current_utilization, fault_count_30d, mttr_hours, avg_signal_strength, avg_data_rate\nFROM network_resources\nWHERE resource_type = '基站'\nORDER BY current_utilization DESC, fault_count_30d DESC, mttr_hours DESC\nLIMIT 1"
+  "sql": "SELECT * FROM network_resources WHERE resource_type = '基站' ORDER BY avg_signal_strength ASC LIMIT 1"
  },
  {
   "id": 155,
@@ -787,52 +787,52 @@
  {
   "id": 158,
   "problem": "显示产品的订购热度，请输出对应SQL语句",
-  "sql": "SELECT product_id, COUNT(*) AS order_count\nFROM subscriptions\nGROUP BY product_id\nORDER BY order_count DESC"
+  "sql": "SELECT product_id, COUNT(*) AS order_count FROM subscriptions GROUP BY product_id ORDER BY order_count DESC"
  },
  {
   "id": 159,
   "problem": "找出最受欢迎的数据套餐，请输出对应SQL语句",
-  "sql": "SELECT p.product_id, p.product_name, COUNT(s.subscription_id) AS order_count\nFROM products p\nJOIN subscriptions s ON p.product_id = s.product_id\nWHERE p.product_type = '流量包'\nGROUP BY p.product_id, p.product_name\nORDER BY order_count DESC\nLIMIT 1"
+  "sql": "SELECT p.product_name, COUNT(*) AS cnt FROM subscriptions s JOIN products p ON s.product_id = p.product_id WHERE p.product_type = '流量包' GROUP BY p.product_id, p.product_name ORDER BY cnt DESC LIMIT 1"
  },
  {
   "id": 160,
   "problem": "列出每月的新增用户，请输出对应SQL语句",
-  "sql": "SELECT strftime('%Y-%m', registration_date) AS month, COUNT(*) AS new_users FROM customers GROUP BY strftime('%Y-%m', registration_date) ORDER BY month"
+  "sql": "SELECT substr(registration_date, 1, 7) AS month, COUNT(*) AS new_users FROM customers GROUP BY substr(registration_date, 1, 7) ORDER BY month"
  },
  {
   "id": 161,
   "problem": "显示用户流失趋势，请输出对应SQL语句",
-  "sql": "SELECT \n    strftime('%Y-%m', cancel_date) AS cancel_month,\n    COUNT(*) AS churned_users\nFROM customers\nWHERE customer_status = '已销户'\n  AND cancel_date IS NOT NULL\nGROUP BY strftime('%Y-%m', cancel_date)\nORDER BY cancel_month"
+  "sql": "SELECT cancel_date, COUNT(*) AS cancel_count FROM customers WHERE cancel_date IS NOT NULL GROUP BY cancel_date ORDER BY cancel_date\n-- 说明: 数据为静态历史快照，无当前系统时间附近数据，按销户时间全量统计流失趋势"
  },
  {
   "id": 162,
   "problem": "找出用户生命周期分布，请输出对应SQL语句",
-  "sql": "SELECT \n    CASE \n        WHEN loyalty_months < 6 THEN '0-6个月'\n        WHEN loyalty_months < 12 THEN '6-12个月'\n        WHEN loyalty_months < 24 THEN '12-24个月'\n        WHEN loyalty_months < 36 THEN '24-36个月'\n        ELSE '36个月以上'\n    END AS lifecycle_stage,\n    COUNT(*) AS user_count\nFROM customers\nWHERE customer_status != '已销户'\nGROUP BY lifecycle_stage\nORDER BY lifecycle_stage"
+  "sql": "SELECT loyalty_months, COUNT(*) AS customer_count FROM customers GROUP BY loyalty_months ORDER BY loyalty_months\n-- 说明: 数据无「生命周期」独立字段，已改用「在网月数(loyalty_months)」作为生命周期分布统计"
  },
  {
   "id": 163,
   "problem": "列出各时段话务量高峰，请输出对应SQL语句",
-  "sql": "SELECT \n    CASE \n        WHEN CAST(strftime('%H', call_start_time) AS INTEGER) BETWEEN 0 AND 5 THEN '凌晨(0-5点)'\n        WHEN CAST(strftime('%H', call_start_time) AS INTEGER) BETWEEN 6 AND 11 THEN '上午(6-11点)'\n        WHEN CAST(strftime('%H', call_start_time) AS INTEGER) BETWEEN 12 AND 17 THEN '下午(12-17点)'\n        ELSE '晚间(18-23点)'\n    END AS time_period,\n    COUNT(*) AS call_volume\nFROM cdr_detail\nGROUP BY time_period\nORDER BY call_volume DESC"
+  "sql": "SELECT partition_hour, COUNT(*) AS cdr_count FROM cdr_detail GROUP BY partition_hour ORDER BY cdr_count DESC"
  },
  {
   "id": 164,
   "problem": "显示周末和工作日的话务量对比，请输出对应SQL语句",
-  "sql": "SELECT \n  CASE \n    WHEN CAST(strftime('%w', call_start_time) AS INTEGER) IN (0, 6) THEN '周末'\n    ELSE '工作日'\n  END AS day_type,\n  COUNT(*) AS call_count,\n  SUM(duration_seconds) AS total_duration_seconds\nFROM cdr_detail\nWHERE call_type IN ('本地语音', '长途语音', '视频通话')\nGROUP BY day_type"
+  "sql": "SELECT CASE WHEN strftime('%w', call_start_time) IN ('0', '6') THEN '周末' ELSE '工作日' END AS day_type, COUNT(*) AS cdr_count, SUM(duration_seconds) AS total_duration, SUM(data_volume_mb) AS total_data_mb FROM cdr_detail GROUP BY day_type"
  },
  {
   "id": 165,
   "problem": "找出各季度的账单收入，请输出对应SQL语句",
-  "sql": "SELECT strftime('%Y', billing_month) AS year, \n       CASE \n         WHEN CAST(strftime('%m', billing_month) AS INTEGER) BETWEEN 1 AND 3 THEN 'Q1'\n         WHEN CAST(strftime('%m', billing_month) AS INTEGER) BETWEEN 4 AND 6 THEN 'Q2'\n         WHEN CAST(strftime('%m', billing_month) AS INTEGER) BETWEEN 7 AND 9 THEN 'Q3'\n         ELSE 'Q4'\n       END AS quarter,\n       SUM(total_amount) AS total_revenue\nFROM monthly_bills\nGROUP BY year, quarter\nORDER BY year, quarter"
+  "sql": "SELECT CASE CAST(strftime('%m', billing_month) AS INTEGER) WHEN 1 THEN 'Q1' WHEN 2 THEN 'Q1' WHEN 3 THEN 'Q1' WHEN 4 THEN 'Q2' WHEN 5 THEN 'Q2' WHEN 6 THEN 'Q2' WHEN 7 THEN 'Q3' WHEN 8 THEN 'Q3' WHEN 9 THEN 'Q3' WHEN 10 THEN 'Q4' WHEN 11 THEN 'Q4' WHEN 12 THEN 'Q4' END AS quarter, SUM(total_amount) AS total_revenue FROM monthly_bills GROUP BY quarter ORDER BY quarter"
  },
  {
   "id": 166,
   "problem": "列出每月坏账金额，请输出对应SQL语句",
-  "sql": "SELECT billing_month, SUM(unpaid_amount) AS bad_debt_amount FROM monthly_bills WHERE payment_status = '坏账' GROUP BY billing_month"
+  "sql": "SELECT billing_month, SUM(unpaid_amount) AS bad_debt_amount FROM monthly_bills WHERE payment_status = '坏账' GROUP BY billing_month ORDER BY billing_month"
  },
  {
   "id": 167,
   "problem": "显示各渠道的转化率对比，请输出对应SQL语句",
-  "sql": "SELECT channel, \n       CAST(conversion_count AS REAL) / NULLIF(participants_count, 0) AS conversion_rate\nFROM marketing_campaigns\nGROUP BY channel"
+  "sql": "SELECT channel, AVG(conversion_rate) AS avg_conversion_rate FROM marketing_campaigns GROUP BY channel"
  },
  {
   "id": 168,
@@ -852,12 +852,12 @@
  {
   "id": 171,
   "problem": "找出推荐关系最广的用户，请输出对应SQL语句",
-  "sql": "SELECT referral_customer_id, COUNT(*) AS referral_count\nFROM customers\nWHERE referral_customer_id IS NOT NULL\nGROUP BY referral_customer_id\nORDER BY referral_count DESC\nLIMIT 1"
+  "sql": "SELECT referral_customer_id, COUNT(*) AS referral_count FROM customers WHERE referral_customer_id IS NOT NULL GROUP BY referral_customer_id ORDER BY referral_count DESC LIMIT 1"
  },
  {
   "id": 172,
   "problem": "列出被推荐用户的平均消费，请输出对应SQL语句",
-  "sql": "SELECT AVG(total_spend) AS avg_spend FROM customers WHERE referral_customer_id IS NOT NULL"
+  "sql": "SELECT AVG(c.total_spend) AS avg_spend FROM customers c WHERE c.referral_customer_id IS NOT NULL"
  },
  {
   "id": 173,
@@ -872,86 +872,86 @@
  {
   "id": 175,
   "problem": "找出消费增长最快的用户，请输出对应SQL语句",
-  "sql": "SELECT customer_id, \n       SUM(CASE WHEN billing_month >= date('now', '-6 months') THEN total_amount ELSE 0 END) AS recent_spend,\n       SUM(CASE WHEN billing_month < date('now', '-6 months') AND billing_month >= date('now', '-12 months') THEN total_amount ELSE 0 END) AS previous_spend,\n       (SUM(CASE WHEN billing_month >= date('now', '-6 months') THEN total_amount ELSE 0 END) - SUM(CASE WHEN billing_month < date('now', '-6 months') AND billing_month >= date('now', '-12 months') THEN total_amount ELSE 0 END)) AS spend_growth\nFROM monthly_bills\nWHERE billing_month >= date('now', '-12 months')\nGROUP BY customer_id\nORDER BY spend_growth DESC\nLIMIT 10"
+  "sql": "SELECT customer_id, customer_name, avg_monthly_spend\nFROM customers\nORDER BY avg_monthly_spend DESC\nLIMIT 10\n-- 说明: 数据无「消费增长」时间序列字段，已改用「月均消费」作为消费水平代理指标排序"
  },
  {
   "id": 176,
   "problem": "找出潜在流失用户，请输出对应SQL语句",
-  "sql": "SELECT customer_id, customer_name, customer_status, credit_level, loyalty_months, last_recharge_date, total_spend, avg_monthly_spend\nFROM customers\nWHERE customer_status = '正常'\n  AND credit_level <= 5\n  AND loyalty_months < 12\n  AND (last_recharge_date < date('now', '-90 days') OR last_recharge_date IS NULL)\n  AND avg_monthly_spend < 50"
+  "sql": "SELECT customer_id, customer_name, customer_status, vip_level, loyalty_months, last_recharge_date, avg_monthly_spend\nFROM customers\nWHERE customer_status IN ('停机', '欠费', '预销户')\n   OR (loyalty_months < 6 AND last_recharge_date < '2025-10-01')\nORDER BY loyalty_months ASC\n-- 说明: 数据无「流失概率/流失标签」字段，已改用用户状态（停机/欠费/预销户）及低在网月数+长期未充值作为潜在流失口径"
  },
  {
   "id": 177,
   "problem": "列出用户价值分层，请输出对应SQL语句",
-  "sql": "SELECT \n    CASE \n        WHEN total_spend >= 10000 AND loyalty_months >= 24 THEN '高价值用户'\n        WHEN total_spend >= 5000 AND loyalty_months >= 12 THEN '中价值用户'\n        WHEN total_spend >= 1000 THEN '低价值用户'\n        ELSE '潜在用户'\n    END AS user_value_segment,\n    COUNT(*) AS user_count\nFROM customers\nWHERE customer_status != '已销户'\nGROUP BY user_value_segment\nORDER BY user_count DESC"
+  "sql": "SELECT customer_id, customer_name, vip_level, credit_level, total_spend, avg_monthly_spend, loyalty_months FROM customers ORDER BY total_spend DESC\n-- 说明: 数据无「用户价值分层」字段，已改用 vip_level、credit_level、total_spend 等价值相关字段列出用户价值信息"
  },
  {
   "id": 178,
   "problem": "显示用户的交叉购买倾向，请输出对应SQL语句",
-  "sql": "SELECT customer_id, COUNT(DISTINCT product_id) AS product_count FROM subscriptions GROUP BY customer_id ORDER BY product_count DESC"
+  "sql": "SELECT c.customer_id, c.customer_name, COUNT(DISTINCT s.product_id) AS product_count FROM customers c JOIN subscriptions s ON c.customer_id = s.customer_id GROUP BY c.customer_id, c.customer_name ORDER BY product_count DESC\n-- 说明: 数据无「交叉购买倾向」专用字段，已改用用户订购的不同产品数量（product_count）衡量交叉购买倾向"
  },
  {
   "id": 179,
   "problem": "找出异常流量使用模式，请输出对应SQL语句",
-  "sql": "SELECT msisdn, \n       SUM(CASE WHEN data_volume_mb < 0 THEN 1 ELSE 0 END) AS negative_count,\n       SUM(CASE WHEN data_volume_mb > 10000 THEN 1 ELSE 0 END) AS high_usage_count,\n       COUNT(*) AS total_records,\n       SUM(data_volume_mb) AS total_data_volume\nFROM cdr_detail\nWHERE call_type = '流量'\nGROUP BY msisdn\nHAVING negative_count > 0 OR high_usage_count > 0\nORDER BY total_data_volume DESC"
+  "sql": "SELECT * FROM cdr_detail WHERE data_volume_mb < 0 OR data_volume_mb > 10240 ORDER BY data_volume_mb DESC\n-- 说明: 数据无「异常流量」专用标记字段，已按流量异常值（负值或超大流量>10GB）识别异常流量使用模式"
  },
  {
   "id": 180,
   "problem": "显示用户的通话行为聚类，请输出对应SQL语句",
-  "sql": "SELECT msisdn, \n       COUNT(*) AS total_calls,\n       SUM(duration_seconds) AS total_duration,\n       AVG(duration_seconds) AS avg_duration,\n       SUM(CASE WHEN call_type = '本地语音' THEN 1 ELSE 0 END) AS local_calls,\n       SUM(CASE WHEN call_type = '长途语音' THEN 1 ELSE 0 END) AS long_distance_calls,\n       SUM(CASE WHEN call_type = '国际漫游' THEN 1 ELSE 0 END) AS roaming_calls,\n       SUM(CASE WHEN call_type = '短信' THEN 1 ELSE 0 END) AS sms_count,\n       SUM(data_volume_mb) AS total_data_mb,\n       SUM(total_fee) AS total_fee\nFROM cdr_detail\nGROUP BY msisdn"
+  "sql": "SELECT msisdn, call_type, duration_seconds, data_volume_mb, sms_count, roaming_flag, call_result, total_fee FROM cdr_detail\n-- 说明: 数据无「聚类标签」字段，已返回通话行为明细字段供聚类分析"
  },
  {
   "id": 181,
   "problem": "列出用户的资费敏感度，请输出对应SQL语句",
-  "sql": "SELECT customer_id, total_spend, avg_monthly_spend, credit_level, vip_level FROM customers"
+  "sql": "SELECT customer_id, customer_name, avg_monthly_spend, total_spend, vip_level, credit_level FROM customers\n-- 说明: 数据无「资费敏感度」字段，已改用「月均消费/累计消费」等消费相关字段展示"
  },
  {
   "id": 182,
   "problem": "显示渠道效率分析，请输出对应SQL语句",
-  "sql": "SELECT preferred_channel, COUNT(*) AS user_count, SUM(total_spend) AS total_spend, AVG(avg_monthly_spend) AS avg_monthly_spend FROM customers GROUP BY preferred_channel"
+  "sql": "SELECT channel_code, COUNT(*) AS subscription_count, SUM(actual_monthly_fee) AS total_monthly_fee, AVG(actual_monthly_fee) AS avg_monthly_fee FROM subscriptions GROUP BY channel_code ORDER BY subscription_count DESC\n-- 说明: 数据无「渠道名称」字段，已改用「办理渠道编码 channel_code」统计"
  },
  {
   "id": 183,
   "problem": "找出服务瓶颈，请输出对应SQL语句",
-  "sql": "SELECT service_channel, COUNT(*) AS service_count, AVG(duration_seconds) AS avg_duration, AVG(hold_duration_seconds) AS avg_hold_duration, SUM(CASE WHEN is_complaint = 1 THEN 1 ELSE 0 END) AS complaint_count FROM service_records GROUP BY service_channel ORDER BY service_count DESC"
+  "sql": "SELECT first_level_reason, COUNT(*) AS record_count, AVG(duration_seconds) AS avg_duration, AVG(hold_duration_seconds) AS avg_hold, AVG(transfer_count) AS avg_transfer, AVG(satisfaction_score) AS avg_satisfaction FROM service_records GROUP BY first_level_reason ORDER BY avg_duration DESC, avg_hold DESC"
  },
  {
   "id": 184,
   "problem": "显示问题集中度分析，请输出对应SQL语句",
-  "sql": "SELECT first_level_reason, COUNT(*) AS cnt, CAST(COUNT(*) AS REAL) / SUM(COUNT(*)) OVER () AS ratio FROM service_records GROUP BY first_level_reason ORDER BY cnt DESC"
+  "sql": "SELECT first_level_reason, COUNT(*) AS complaint_count FROM service_records WHERE is_complaint = 1 GROUP BY first_level_reason ORDER BY complaint_count DESC"
  },
  {
   "id": 185,
   "problem": "找出客服技能匹配度，请输出对应SQL语句",
-  "sql": "SELECT skill_group, COUNT(*) AS service_count, AVG(satisfaction_score) AS avg_satisfaction, AVG(sentiment_score) AS avg_sentiment FROM service_records GROUP BY skill_group"
+  "sql": "SELECT skill_group, COUNT(*) AS cnt FROM service_records GROUP BY skill_group\n-- 说明: 数据无「技能匹配度」指标，已改用「技能组」统计服务记录数"
  },
  {
   "id": 186,
   "problem": "列出营销活动的边际效应，请输出对应SQL语句",
-  "sql": "SELECT \n  campaign_id,\n  campaign_name,\n  participants_count,\n  conversion_count,\n  conversion_rate,\n  roi,\n  actual_cost,\n  budget_amount,\n  CAST(actual_cost AS REAL) / NULLIF(participants_count, 0) AS cost_per_participant,\n  CAST(actual_cost AS REAL) / NULLIF(conversion_count, 0) AS cost_per_conversion\nFROM marketing_campaigns\nWHERE status = '已结束' OR status = '执行中'"
+  "sql": "SELECT campaign_id, campaign_name, budget_amount, actual_cost, participants_count, conversion_count, conversion_rate, roi FROM marketing_campaigns ORDER BY actual_cost DESC\n-- 说明: 数据无「边际效应」直接字段，已改用活动成本与转化指标（actual_cost、conversion_count、conversion_rate、roi）明细返回，供后端建模分析边际效应"
  },
  {
   "id": 187,
   "problem": "显示活动时间优化分析，请输出对应SQL语句",
-  "sql": "SELECT campaign_id, campaign_name, start_date, end_date, extend_date, status, participants_count, conversion_count, conversion_rate, roi FROM marketing_campaigns WHERE status = '已结束' OR status = '执行中'"
+  "sql": "SELECT campaign_id, campaign_name, start_date, end_date, extend_date, status, participants_count, conversion_count, conversion_rate, roi FROM marketing_campaigns ORDER BY start_date DESC\n-- 说明: 数据为静态历史快照，无\"当前系统时间\"附近数据，已按活动开始时间倒序返回全量活动明细供时间优化分析"
  },
  {
   "id": 188,
   "problem": "显示设备老化分析，请输出对应SQL语句",
-  "sql": "SELECT resource_id, resource_name, installation_date, \n       CAST(julianday('now') - julianday(installation_date) AS INTEGER) / 365 AS age_years,\n       maintenance_status, fault_count_30d, mttr_hours\nFROM network_resources\nWHERE resource_type = '基站'\nORDER BY age_years DESC"
+  "sql": "SELECT resource_id, resource_name, resource_type, installation_date, maintenance_status, fault_count_30d, mttr_hours, maintenance_cost\nFROM network_resources\nORDER BY installation_date ASC\n-- 说明: 数据无「设备年龄」字段，已用「安装日期」升序近似反映设备老化程度"
  },
  {
   "id": 189,
   "problem": "找出投资回报率低的设备，请输出对应SQL语句",
-  "sql": "SELECT resource_id, resource_name, maintenance_cost, current_utilization, fault_count_30d, mttr_hours, maintenance_cost / NULLIF(current_utilization, 0) AS roi_metric FROM network_resources WHERE maintenance_status = '正常' ORDER BY roi_metric ASC LIMIT 10"
+  "sql": "SELECT * FROM network_resources ORDER BY performance_metrics ASC LIMIT 10\n-- 说明: 数据无「投资回报率」字段，已改用「性能指标(performance_metrics)」作为设备效益衡量维度排序"
  },
  {
   "id": 190,
   "problem": "列出网络拓扑中的关键节点，请输出对应SQL语句",
-  "sql": "SELECT resource_id, resource_name, resource_type, parent_resource_id, administrative_region, current_utilization, fault_count_30d, mttr_hours FROM network_resources WHERE resource_type IN ('基站', '核心网') AND maintenance_status = '正常' ORDER BY current_utilization DESC"
+  "sql": "SELECT * FROM network_resources WHERE parent_resource_id IS NULL OR parent_resource_id = ''\n-- 说明: 数据无「网络拓扑关键节点」标记字段，已改用「父资源ID为空（顶层节点）」近似识别关键节点"
  },
  {
   "id": 191,
   "problem": "显示系统整体健康度，请输出对应SQL语句",
-  "sql": "SELECT \n    COUNT(*) AS total_resources,\n    SUM(CASE WHEN maintenance_status = '正常' THEN 1 ELSE 0 END) AS normal_count,\n    SUM(CASE WHEN maintenance_status = '维护中' THEN 1 ELSE 0 END) AS maintenance_count,\n    SUM(CASE WHEN maintenance_status = '故障' THEN 1 ELSE 0 END) AS fault_count,\n    SUM(CASE WHEN maintenance_status = '退役' THEN 1 ELSE 0 END) AS retired_count,\n    ROUND(AVG(current_utilization), 2) AS avg_utilization,\n    ROUND(AVG(avg_signal_strength), 2) AS avg_signal_strength,\n    ROUND(AVG(avg_data_rate), 2) AS avg_data_rate,\n    SUM(fault_count_30d) AS total_faults_30d,\n    ROUND(AVG(mttr_hours), 2) AS avg_mttr_hours\nFROM network_resources"
+  "sql": "SELECT resource_type, maintenance_status, COUNT(*) AS resource_count, AVG(current_utilization) AS avg_utilization, AVG(avg_signal_strength) AS avg_signal, SUM(fault_count_30d) AS total_faults, AVG(mttr_hours) AS avg_mttr FROM network_resources GROUP BY resource_type, maintenance_status\n-- 说明: 问题未指定具体指标，已按网络资源类型与维护状态统计资源数量、平均利用率、平均信号强度、故障次数与平均修复时间作为系统健康度口径"
  }
 ]

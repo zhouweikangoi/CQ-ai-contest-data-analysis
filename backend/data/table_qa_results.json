@@ -4200,7 +4200,7 @@
    "route": "sql",
    "sql": "",
    "result_rows": 0,
-   "error": "SQL 执行失败: no such table: t2"
+   "error": "SQL 执行失败: no such column: t.JobRole"
   },
   "34982f4d211c4b5": {
    "question": "哪些品牌的笔记本同时满足游戏本类型、主存储≥512GB、价格在1000-2000欧元，并根据屏幕尺寸和重量自动生成其细分类型标签（轻薄/高性能）？",
@@ -4232,7 +4232,7 @@
    "route": "sql",
    "sql": "",
    "result_rows": 0,
-   "error": "LLM 未生成有效 SQL"
+   "error": "SQL 执行失败: unrecognized token: \"\"电力、热\""
   },
   "1bdbcc51a42a436": {
    "question": "在哪些制造业和建筑类行业中，性别就业结构偏移指数（EGII）在多个地区均超过0.4，且总从业人数超过100万，说明该行业在全国范围内存在系统性性别结构失衡？",
@@ -4328,7 +4328,7 @@
    "route": "sql",
    "sql": "",
    "result_rows": 0,
-   "error": "LLM 未生成有效 SQL"
+   "error": "SQL 执行失败: LLM 修正后未返回有效 SQL"
   },
   "0de64951b1a14ae": {
    "question": "哪些细分行业类别同时满足：与GDP增长率高度相关（r≥0.7），且其在改革开放初期与经济转型期的年均增速存在显著统计学差异（p<0.05）？",

@@ -216,8 +216,9 @@ curl http://127.0.0.1:8000/api/metrics
 ├── scripts/                        # 工具脚本（见下表）
 ├── 赛题1：智能数据分析系统/          # 赛题原始数据（结构化 xlsx / 非结构化 md+json）
 ├── datasets/                       # 补充数据集：bank_marketing 源数据（本地保留不入库）
-├── output/                         # 提交文件与运行产物（.gitignore）
-│   ├── 题一_结构化/                 #   680 题 SQL 提交文件（金融/医疗/通信）
+├── output/                         # 提交文件与运行产物（除 submission/ 外均不入库）
+│   ├── submission/                 #   ★ 结构化 680 题 SQL 提交文件（金融/医疗/通信，已入库）
+│   ├── 题一_结构化/                 #   batch_test.py 导出目录（历史批次产物，勿当提交文件用）
 │   ├── 题一_非结构化/               #   787 题答案提交文件（三个任务）
 │   └── slow_sql_report.json        #   慢 SQL 巡检报告
 ├── archive/                        # 本地归档：历史评审报告等（不入库，可整目录删）
@@ -233,7 +234,8 @@ curl http://127.0.0.1:8000/api/metrics
 | `import_data.py` | 赛题数据导入 → 生成 finance / healthcare / telecom 三个 SQLite 库 |
 | `build_schema_cn.py` | 中文表结构元数据构建（提升 Text2SQL 对表名/列名的理解） |
 | `build_rag_index.py` | RAG 向量索引重建（换 embedding 模型或清库后用） |
-| `batch_test.py` | **结构化 680 题**：批量生成 → 可执行性验证 → 样例比对 → 导出提交文件（`--resume` 断点续跑） |
+| `batch_test.py` | **结构化 680 题**：批量生成 → 可执行性验证 → 样例比对 → 导出到 `output/题一_结构化/`（`--resume` 断点续跑） |
+| `prep_submission_check.py` | 提交前打包自查清单（PASS/WARN/FAIL，只读） |
 | `batch_table_qa.py` | **非结构化 787 题**：批量生成答案到 `backend/data/table_qa_results.json`（断点续跑） |
 | `export_table_qa_submit.py` | 非结构化结果 → 提交格式（`output/题一_非结构化/`） |
 | `scan_slow_sql.py` | **慢 SQL 巡检**：提交文件里的 SQL 逐条实测，找出超时/慢查询（含相关子查询识别） |
@@ -246,7 +248,7 @@ curl http://127.0.0.1:8000/api/metrics
 
 | 指标 | 结果 |
 |------|------|
-| 结构化 680 题 SQL 可执行率 | **100%**（逐条实测；执行超时 0，最慢 2.83s） |
+| 结构化 680 题 SQL 可执行率 | **100%**（当前提交文件逐条实测；超时 0、报错 0，最慢 1.20s） |
 | 非结构化 787 题答案生成率 | **99.4%**（782/787，multi_step 剩余 5 题为超复杂多条件题） |
 | 金标准评测（45 题）逻辑正确率 | **100%** |
 | 金标准 SQL 完全匹配率 | **53.3%** |

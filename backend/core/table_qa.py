@@ -309,14 +309,15 @@ _SMALL_SYSTEM = """你是一个数据分析专家。根据提供的表格内容�
 
 _LARGE_SYSTEM = """你是一个数据分析专家。根据提供的表名、表结构和示例数据，生成 SQLite 查询语句来回答问题。
 规则：
-1. 只输出 SQL 语句，不要解释
+1. 只输出一条可执行的 SQL 语句，不要解释、不要问候语、不要"我可以帮你…"等任何文字；SQL 必须以 SELECT 开头
 2. 只生成 SELECT 语句
-3. 必须使用提供的表名（如 t），禁止自行编造表名
+3. **整个问题只基于一张表 t 计算**：FROM 只能引用 t；**禁止写 FROM t1/t2/任何未定义的别名**。多条件、多步、跨步骤比较一律用 (SELECT ... FROM t) 子查询或 WITH 定义的 CTE 表达，且 FROM 引用的每个名称都必须在语句中真实定义过
 4. 使用表格提供的列名，列名含特殊字符（空格、%、日期数字等）时用双引号引用，如 "Status"、\"20240930\"
-5. 聚合计算（求和、均值、百分比变化等）用 SQL 完成
+5. 聚合计算（求和、均值、百分比变化等）用 SQL 完成；需要子计算（如基准/平均/排名）就写子查询或在 SELECT 里嵌套标量子查询
 6. 注意：数值列可能需要类型转换（如 CAST(col AS REAL)）
-7. SQLite 没有 MEDIAN 函数，计算中位数用：ORDER BY + LIMIT 1 OFFSET 或子查询
-8. 百分比值若存储为文本（如 \"12.5%\"），用 CAST(REPLACE(col, '%', '') AS REAL) 转换"""
+7. SQLite 没有 MEDIAN，计算中位数用子查询对排序结果取中间索引（行数为偶时取两个中间值平均或取较小索引近似），保证可执行
+8. 百分比值若存储为文本（如 \"12.5%\"），用 CAST(REPLACE(col, '%', '') AS REAL) 转换
+9. SQL 必须能被 SQLite 直接 execute：括号成对、逗号/引号齐全，无半截子句（例如 FROM 后漏子查询、WHERE 后漏条件）"""
 
 _ANSWER_SYSTEM = """你是一个数据分析专家。根据查询结果回答原始问题。
 规则：
@@ -369,6 +370,19 @@ async def _answer_large(question: str, df: pd.DataFrame) -> dict:
         ]
         raw_sql = await call_deepseek(messages, temperature=0.1, max_tokens=1024)
         sql = _extract_sql(raw_sql)
+        if not sql:
+            # 模型输出解释而非 SQL → 二次强调"只输出一条 SELECT"，再生成一次
+            messages = [
+                {"role": "system", "content": _LARGE_SYSTEM},
+                {"role": "user", "content": (
+                    f"{schema_prompt}\n\n问题: {question}\nSQL:\n"
+                    f"[你的上一轮回复没有包含可执行的 SQL：{raw_sql[:200]}]。\n"
+                    f"请重试：只输出一条以 SELECT 开头、可被 SQLite 直接执行的 SQL 语句，"
+                    f"基于单表 t 用子查询/CTE 逐步计算，不要输出任何解释文字。"
+                )},
+            ]
+            raw_sql = await call_deepseek(messages, temperature=0.1, max_tokens=1024)
+            sql = _extract_sql(raw_sql)
         if not sql:
             return {"answer": "", "route": "sql", "error": "LLM 未生成有效 SQL"}
 

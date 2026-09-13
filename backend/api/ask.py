@@ -476,9 +476,10 @@ async def ask(req: AskRequest):
         if rows and not summary:
             notice = _overview_notice(notice, columns, rows)
 
-        # RAG 持久 few-shot 积累（质量门禁：仅"执行成功且非 0 行且非
-        # date('now') 时间过滤"的 SQL 入库，防止错误答案污染索引）
-        if rows and "date('now'" not in sql.lower() and not conv_history:
+        # RAG 持久 few-shot 积累（质量门禁：仅"执行成功且非 0 行、非
+        # date('now') 时间过滤、且未经语义修复（fix_attempts==0）"的 SQL 入库，
+        # 防止"错了但能跑"的 SQL 污染索引——需要语义修复的 SQL 语义漂移风险更高，不入库）
+        if rows and "date('now'" not in sql.lower() and not conv_history and fix_attempts == 0:
             try:
                 from core import rag
                 # 积累是锦上添花，绝不能拖慢主链路：embedding 冷启动可达数十秒，
@@ -751,9 +752,9 @@ async def ask_stream(req: AskRequest):
             if rows and not summary:
                 notice = _overview_notice(notice, columns, rows)
 
-            # RAG 持久 few-shot 积累（质量门禁：仅执行成功且非 0 行、
-            # 非 date('now')、非多轮追问的 SQL 入库）
-            if rows and "date('now'" not in sql.lower() and not conv_history:
+            # RAG 持久 few-shot 积累（质量门禁：仅执行成功且非 0 行、非
+            # date('now')、非多轮追问、且未经语义修复（fix_attempts==0）的 SQL 入库）
+            if rows and "date('now'" not in sql.lower() and not conv_history and fix_attempts == 0:
                 try:
                     from core import rag
                     # 同上：积累不能拖慢主链路，超时即跳过

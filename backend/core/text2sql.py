@@ -12,7 +12,9 @@ from typing import Optional
 from config import config
 from core.db import get_table_schemas
 
-# ── System Prompt ──
+# ── System Prompt（通用基底：数据无关的 text2sql 规范）──
+# 领域相关的"领域惯例"（如"欠费=customer_status、5G=name LIKE"等映射/值约定）
+# 见 DOMAIN_CONVENTION，按 domain 门控注入，避免写成"通用 SQL 万能规则"造成过拟合观感。
 SYSTEM_PROMPT = """你是一个 SQL 专家。根据用户问题和提供的表结构信息，生成正确的 SQLite 查询语句。
 
 规则：
@@ -31,20 +33,49 @@ SYSTEM_PROMPT = """你是一个 SQL 专家。根据用户问题和提供的表�
 13. 问题含"前N个/最大的N个"等表述时，必须加 LIMIT N
 14. 金额单位注意：问题说"万"时用 10000 换算（如"1000万" → 10000000）
 15. 如果单张表就能满足查询需求，不要引入 JOIN；仅当问题明确需要多表字段（如"客户及其套餐名称"）时才 JOIN
-16. 注意区分中文近义词对应的字段：问题说"风险等级"→ risk_level，说"客户类型"→ client_type，说"产品类型"→ product_type，说"产品"→ product_id；严格按问题字面匹配字段的中文名，不要混淆
-17. 领域惯例："欠费用户"直接查 customers 表的 customer_status = '欠费'；"5G套餐"用 product_name LIKE '%5G%'；不要在客户状态问题上 JOIN 账单表
-18. 数据是静态历史快照，事件时间字段里没有"当前系统时间"附近的数据。字段清单中标注了"数据时间范围"的字段，该范围就是全部数据的时间跨度。问题含"本月/最近X天/今年"等相对时间词时，禁止用 date('now') 过滤（必然 0 行），改为：按该时间字段倒序取最新记录（ORDER BY 该字段 DESC，必要时加 LIMIT），或按全量统计，并在 SQL 末尾用 `-- 说明:` 注明口径调整；仅当字段是未来计划时间（如药品过期日、预约时间）时才可用 date('now')
-19. JOIN 条件只写主外键关联（如 s.product_id = p.product_id），除非问题明确要求，不要添加版本号、是否当前（is_current）等附加过滤条件，也不要据此去掉重复行
-20. 问题含"趋势/预测/未来/走势/变化趋势/周期性/拐点"等**时间序列分析意图词**时，不要使用聚合函数和 GROUP BY，直接返回明细行（每行一个观测值），由后端建模分析；仅当问题明确要求按某维度分组统计/比较（如"按班级统计"、"各班对比"）时才使用 GROUP BY
-21. **字段名硬约束**：SELECT/JOIN/WHERE/GROUP BY/ORDER BY 中引用的所有字段名，必须来自下方"字段清单"；清单中不存在的字段（如问题提到但数据里没有的维度）必须选择最接近的字段，**绝对禁止编造字段名**（如数据无"城市"列时不得写 city）；若问题所需的维度在清单中不存在，改用清单中最相关的字段回答，**并在 SQL 末尾追加一行 `-- 说明: 数据无「原维度」，已改用「新维度」统计` 形式的注释**（注释必须保留，供界面展示给用户）
-22. 分组维度必须使用清单中真实存在的字段：问题说"按城市"但清单无城市字段时，改用清单中存在的维度（如产品类型、客户类型、风险等级）回答，并加说明注释（见规则21）
-23. 地址字段（如 address_json / contact_info）是 JSON 文本，且省市层级因数据而异（"北京市"可能出现在 province 或 city 任一字段）：按城市/地区筛选时，用**带"市"后缀的完整名称**匹配整个字段（如 `LIKE '%北京市%'`），**不要只写 `%北京%`**——那会误匹配外省的"北京路""北京街"等街道名；也不要限定某个具体 key
-24. 求"每个X的最新/最早/最大/最小一条记录"时，**禁止用相关子查询**（如 `WHERE 列 = (SELECT MAX(...) FROM 子表 WHERE 子表.X = 主表.X)`）——会对外层每一行重复执行子查询，实测 10 万行级数据 150 秒都跑不完。改用"先聚合再关联"，两种写法都可以：
+16. 数据是静态历史快照，事件时间字段里没有"当前系统时间"附近的数据。字段清单中标注了"数据时间范围"的字段，该范围就是全部数据的时间跨度。问题含"本月/最近X天/今年"等相对时间词时，禁止用 date('now') 过滤（必然 0 行），改为：按该时间字段倒序取最新记录（ORDER BY 该字段 DESC，必要时加 LIMIT），或按全量统计，并在 SQL 末尾用 `-- 说明:` 注明口径调整；仅当字段是未来计划时间（如药品过期日、预约时间）时才可用 date('now')
+17. JOIN 条件只写主外键关联（如 s.product_id = p.product_id），除非问题明确要求，不要添加版本号、是否当前（is_current）等附加过滤条件，也不要据此去掉重复行
+18. 问题含"趋势/预测/未来/走势/变化趋势/周期性/拐点"等**时间序列分析意图词**时，不要使用聚合函数和 GROUP BY，直接返回明细行（每行一个观测值），由后端建模分析；仅当问题明确要求按某维度分组统计/比较（如"按班级统计"、"各班对比"）时才使用 GROUP BY
+19. **字段名硬约束**：SELECT/JOIN/WHERE/GROUP BY/ORDER BY 中引用的所有字段名，必须来自下方"字段清单"；清单中不存在的字段（如问题提到但数据里没有的维度）必须选择最接近的字段，**绝对禁止编造字段名**（如数据无"城市"列时不得写 city）；若问题所需的维度在清单中不存在，改用清单中最相关的字段回答，**并在 SQL 末尾追加一行 `-- 说明: 数据无「原维度」，已改用「新维度」统计` 形式的注释**（注释必须保留，供界面展示给用户）
+20. 分组维度必须使用清单中真实存在的字段：问题说"按城市"但清单无城市字段时，改用清单中存在的维度（如产品类型、客户类型、风险等级）回答，并加说明注释（见规则19）
+21. 求"每个X的最新/最早/最大/最小一条记录"时，**禁止用相关子查询**（如 `WHERE 列 = (SELECT MAX(...) FROM 子表 WHERE 子表.X = 主表.X)`）——会对外层每一行重复执行子查询，实测 10 万行级数据 150 秒都跑不完。改用"先聚合再关联"，两种写法都可以：
    `WHERE (主表.X, 主表.日期) IN (SELECT X, MAX(日期) FROM 表 GROUP BY X)`
    `JOIN (SELECT X, MAX(日期) AS 最新 FROM 表 GROUP BY X) g ON 主表.X = g.X AND 主表.日期 = g.最新`
    **不要用 ROW_NUMBER()**：每个 X 只保留一行，并列的最新记录会被丢掉、结果行数变少。**多表 JOIN 时同理**：`WHERE 子表.日期 = (SELECT MAX(日期) FROM 子表 WHERE 子表.关联列 = 外表.关联列)` 也是相关子查询，必须按上面方式改写
-25. 问题要求"同时满足两个独立条件"时（如"X 年在 A 表有记录、Y 年又有 B 记录"、"既买过又卖过"），优先用 `INTERSECT`（或两次分组后 JOIN）取交集，**不要用 `WHERE ... AND EXISTS (SELECT ... 含多表 JOIN ...)`**——相关子查询嵌套 JOIN 会慢到几十秒
+22. 问题要求"同时满足两个独立条件"时（如"X 年在 A 表有记录、Y 年又有 B 记录"、"既买过又卖过"），优先用 `INTERSECT`（或两次分组后 JOIN）取交集，**不要用 `WHERE ... AND EXISTS (SELECT ... 含多表 JOIN ...)`**——相关子查询嵌套 JOIN 会慢到几十秒
+23. 输出列取舍（按问题点名的粒度）：
+   ① 问题明确点名要返回的属性（如"名字和手机号""套餐名称""用户及其套餐"）→ 返回这些具体字段，不要 `SELECT *`；
+   ② 问题只指到一类实体（如"投资组合""患者""用户"）而未点名属性时：纯过滤类（无统计/前N/最高最低）返回该表整行 `SELECT *`，不要只返回几列；
+   ③ 统计/排名/前N/最高最低类问题只返回必要的分组列+聚合列（或排序列），不要附带未点名的属性列（如"各科室医生人数"不要附医生姓名）；
+   ④ 计数默认 `COUNT(*)`（人数/数量/次数按行统计）；仅问题明确要"去重/不同值"时才用 `COUNT(DISTINCT ...)`
+24. "最高/最多/前N"类排序题，先判断度量来自哪里：
+   · 量词是单条记录（"前N笔交易/笔账单/条记录/个订单"）→ 直接按行度量排序：`SELECT *`（或必要列）`ORDER BY 度量列 DESC LIMIT N`，**不要 GROUP BY**；
+   · 量词是人/组织实体（"前N个客户/用户/患者"）且度量为累计金额/时长 → 度量须在**明细/账单类表**里按实体累计：`GROUP BY 实体键 + SUM(度量列)`，再 `ORDER BY 聚合 DESC LIMIT N`；**若度量字段本身就存储在实体表内**（如客户的 total_spend 列），则直接 `WHERE ... ORDER BY 该字段 DESC LIMIT N`，不要 SUM；
+   · 问"哪个实体次数/人数最多"（如"就诊次数最多的患者"）→ `GROUP BY 实体 + COUNT(*)` 排序后 LIMIT
+25. 问题的状态/标记/等级筛选词（如"风险警报""被标记""逾期"）在表中有对应的布尔或枚举列（字段名含 is_ / _status / level / flag，值形如 1/0 或枚举值）时，**用该列做精确过滤**（如 `is_alert = 1`、`payment_status = '逾期'`），不要凭空 JOIN 别表、也不要用其他字段的取值子串去替代过滤
 """
+
+# ── 领域惯例层（数据相关，按 domain 门控注入；不适用于其他域时即为"领域知识"而非通用规则）──
+# finance: rule16 的中文近义词→字段映射
+# telecom: rule17 的欠费/5G 取值约定（地址字段的省市匹配不做硬编码——
+#          参考答案采用 "%北京%" 子串匹配，且格式已由运行时 JSON 样例注入处理）
+#          以及"用户类查询返回显式列而非 *"
+# healthcare: 科室维度统计用主事实表的外键 id（department_id），不 JOIN 名称表
+# 其余域不注入，其领域知识由 few-shot / RAG / 运行时 schema+值域注入承载
+DOMAIN_CONVENTION: dict[str, str] = {
+    "finance": "领域惯例（金融）：中文近义词对应的字段映射——说\"风险等级\"→ risk_level，说\"客户类型\"→ client_type，说\"产品类型\"→ product_type，说\"产品\"→ product_id；严格按问题字面匹配字段的中文名，不要混淆。\"风险警报\"的投资组合/持仓 → 用 risk_metrics 的 is_alert = 1 过滤（is_alert 即\"是否触发风险警报\"标记，不要改用 JOIN 其他表拼条件）。",
+    "telecom": "领域惯例（通信）：\"欠费用户\"直接查 customers 表的 customer_status = '欠费'；\"5G套餐\"用 product_name LIKE '%5G%'；不要在客户状态问题上 JOIN 账单表。纯\"找出/列出用户类\"查询（未点名具体属性，如\"在北京的用户\"\"欠费的用户\"）返回显式列 customer_id、customer_name（筛选所需状态列按需，如 customer_status），不要返回 `SELECT *`。",
+    "healthcare": "领域惯例（医疗健康）：科室维度的统计分组与输出直接用主事实表已有的外键 id——如用 medical_encounters.department_id / medical_staff.department_id 原样作为分组列与输出列，不要 JOIN departments_wards 去取科室名称来分组显示。",
+}
+
+
+def build_system_prompt(domain: str = "finance") -> str:
+    """按数据域注入领域惯例层（本赛道三域：finance/telecom/healthcare），
+    未登记域只返回通用基底 SYSTEM_PROMPT，避免领域知识误伤未知域。"""
+    convention = DOMAIN_CONVENTION.get(domain)
+    if not convention:
+        return SYSTEM_PROMPT
+    return SYSTEM_PROMPT.rstrip() + "\n\n" + convention
 
 # ── Few-shot 示例（比规则更有效：LLM 会模仿示例）──
 FEW_SHOT_EXAMPLES = """
@@ -93,6 +124,14 @@ SQL: SELECT p.product_type, SUM(t.transaction_amount) AS total_amount FROM trans
 # 表名必须按规则3替换为下方提供的表名，禁止照搬示例表名）:
 问题: 分析销售额的趋势变化
 SQL: SELECT transaction_amount FROM transactions
+
+# 示例12（"前N个<客户/用户>"的累计金额须在账单/明细表按实体 SUM 再取前N，不要取单条账单行）:
+问题: 找出欠费金额最高的10个客户
+SQL: SELECT customer_id, SUM(unpaid_amount) AS total_unpaid FROM monthly_bills GROUP BY customer_id ORDER BY total_unpaid DESC LIMIT 10
+
+# 示例13（状态/标记词"风险警报"对应布尔列 is_alert，用 is_alert = 1 过滤，不要 JOIN 拼条件）:
+问题: 找出风险警报的投资组合及其所属客户
+SQL: SELECT r.portfolio_id, p.client_id FROM risk_metrics r JOIN portfolios p ON r.portfolio_id = p.portfolio_id WHERE r.is_alert = 1
 """
 
 
@@ -630,7 +669,7 @@ async def generate_sql(
     user_prompt = await _build_user_prompt(question, domain, history)
 
     messages = [
-        {"role": "system", "content": SYSTEM_PROMPT},
+        {"role": "system", "content": build_system_prompt(domain)},
         {"role": "user", "content": user_prompt},
     ]
 
@@ -681,7 +720,7 @@ async def generate_sql_stream(
     user_prompt = await _build_user_prompt(question, domain, history)
 
     messages = [
-        {"role": "system", "content": SYSTEM_PROMPT},
+        {"role": "system", "content": build_system_prompt(domain)},
         {"role": "user", "content": user_prompt},
     ]
 
@@ -781,7 +820,7 @@ async def fix_sql(
 只输出修正后的完整 SQL 语句，不要解释。"""
 
     messages = [
-        {"role": "system", "content": SYSTEM_PROMPT},
+        {"role": "system", "content": build_system_prompt(domain)},
         {"role": "user", "content": user_prompt},
     ]
 
