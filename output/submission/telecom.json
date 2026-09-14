@@ -827,7 +827,7 @@
  {
   "id": 166,
   "problem": "列出每月坏账金额，请输出对应SQL语句",
-  "sql": "SELECT billing_month, SUM(unpaid_amount) AS bad_debt_amount FROM monthly_bills WHERE payment_status = '坏账' GROUP BY billing_month ORDER BY billing_month"
+  "sql": "SELECT billing_month, SUM(unpaid_amount) AS bad_debt_amount FROM monthly_bills WHERE payment_status IN ('待支付', '逾期', '部分支付') GROUP BY billing_month ORDER BY billing_month"
  },
  {
   "id": 167,

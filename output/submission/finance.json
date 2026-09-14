@@ -977,7 +977,7 @@
  {
   "id": 196,
   "problem": "找出所有客户风险等级为'稳健'且其投资组合目标收益率高于8%的组合代码，请输出对应SQL语句",
-  "sql": "SELECT p.portfolio_code FROM portfolios p JOIN clients c ON p.client_id = c.client_id WHERE c.risk_level = '稳健' AND p.target_return > 8"
+  "sql": "SELECT p.portfolio_code FROM portfolios p JOIN clients c ON p.client_id = c.client_id WHERE c.risk_level = '稳健' AND p.target_return > 0.08"
  },
  {
   "id": 197,
