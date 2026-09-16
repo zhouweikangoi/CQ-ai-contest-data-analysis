@@ -810,6 +810,7 @@ export default function FloatingAssistant({
   const handleDomainChange = (d: string) => {
     setDomain(d);
     if (!desktop) onDomainChange(d);
+    document.documentElement.dataset.domain = d;
     setMessages([]);
     setExpandedIds(new Set());
     sessionIdRef.current = newSessionId();
