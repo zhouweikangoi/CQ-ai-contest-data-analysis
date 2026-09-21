@@ -358,6 +358,24 @@ def _merge_ambiguity_notice(notice: str, question: str, domain: str, sql: str) -
     return f"{notice}；{extra}" if notice else extra
 
 
+def _merge_relative_time_notice(notice: str, question: str, domain: str, sql: str) -> str:
+    """不变量⑤：相对时间口径必须显式告知。
+
+    用户问"最近30天"时脑中的锚点通常是提问时刻，历史快照数据下系统按数据内
+    最新日期锚定——窗口不同，不说明口径用户无从发现答案按哪个"今天"算的。
+    触发条件见 core.text2sql.relative_time_notice（新鲜数据/绝对日期/无日期
+    锚点均不提示，防噪音）。
+    """
+    try:
+        from core.text2sql import relative_time_notice
+        extra = relative_time_notice(question, domain, sql)
+    except Exception:
+        return notice
+    if not extra:
+        return notice
+    return f"{notice}；{extra}" if notice else extra
+
+
 @router.post("/ask", response_model=AskResponse)
 # ─── 回答层不变量（与通道无关，挡住整类不一致） ─────────────────
 
@@ -807,6 +825,7 @@ async def ask_stream(req: AskRequest):
             if rows and not summary and not direct_answer:
                 notice = _overview_notice(notice, columns, rows)
             notice = _merge_ambiguity_notice(notice, req.question, req.domain, sql)
+            notice = _merge_relative_time_notice(notice, req.question, req.domain, sql)
 
             # RAG 持久 few-shot 积累（质量门禁：仅执行成功且非 0 行、非
             # date('now')、非多轮追问、且未经语义修复（fix_attempts==0）的 SQL 入库）

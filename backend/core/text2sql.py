@@ -28,12 +28,12 @@ SYSTEM_PROMPT = """你是一个 SQL 专家。根据用户问题和提供的表�
 8. 问题含"列出所有/显示所有/找出所有"等表述时，允许 SELECT *；否则只 SELECT 问题明确提到的字段
 9. WHERE 条件要精准匹配用户意图，不要添加多余的过滤条件
 10. JOIN 默认使用 INNER JOIN；仅当问题明确要求保留无匹配记录时才用 LEFT JOIN
-11. 时间范围表达规范："3个月内" → date('now', '+3 months')；"最近30天" → date('now', '-30 days')；日期列是 TEXT 格式可直接字符串比较
+11. 时间范围表达规范：相对时间一律以"数据快照基准日"或所用字段的数据时间范围最大值为锚（见规则16），禁止 date('now')；日期列是 TEXT 格式可直接字符串比较
 12. 分组粒度严格按问题字面："产品" → 按 product_id 分组；只有明确说"产品类型"才按 product_type 分组
 13. 问题含"前N个/最大的N个"等表述时，必须加 LIMIT N
 14. 金额单位注意：问题说"万"时用 10000 换算（如"1000万" → 10000000）
 15. 如果单张表就能满足查询需求，不要引入 JOIN；仅当问题明确需要多表字段（如"客户及其套餐名称"）时才 JOIN
-16. 数据是静态历史快照，事件时间字段里没有"当前系统时间"附近的数据。字段清单中标注了"数据时间范围"的字段，该范围就是全部数据的时间跨度。问题含"本月/最近X天/今年"等相对时间词时，禁止用 date('now') 过滤（必然 0 行），改为：按该时间字段倒序取最新记录（ORDER BY 该字段 DESC，必要时加 LIMIT），或按全量统计，并在 SQL 末尾用 `-- 说明:` 注明口径调整；仅当字段是未来计划时间（如药品过期日、预约时间）时才可用 date('now')
+16. 数据是静态历史快照，事件时间字段里没有"当前系统时间"附近的数据；字段清单中标注了"数据时间范围"的字段，该范围就是全部数据的时间跨度，其最大值就是该字段的"今天"。所有相对时间一律锚定在数据内，**任何情况禁止 date('now')/datetime('now')**：①回看窗口（"最近N天/本月/近一年"）→ 以所用时间字段自身范围的最大值为锚，如 date('字段最大日', '-30 days')、date('字段最大日', 'start of month')；②年龄阈值（"距今/注册/成立/入职超过N年"）→ 列 <= date('数据快照基准日', '-N years')；③未来计划时间（"N天内到期/需维护/预约"）→ date('数据快照基准日') ~ date('数据快照基准日', '+N months') 区间；④字段无范围标注且无基准日时，按该时间字段倒序取最新记录（ORDER BY 该字段 DESC，必要时加 LIMIT）或按全量统计，并在 SQL 末尾用 `-- 说明:` 注明口径调整
 17. JOIN 条件只写主外键关联（如 s.product_id = p.product_id），除非问题明确要求，不要添加版本号、是否当前（is_current）等附加过滤条件，也不要据此去掉重复行
 18. 问题含"趋势/预测/未来/走势/变化趋势/周期性/拐点"等**时间序列分析意图词**时，不要使用聚合函数和 GROUP BY，直接返回明细行（每行一个观测值），由后端建模分析；仅当问题明确要求按某维度分组统计/比较（如"按班级统计"、"各班对比"）时才使用 GROUP BY
 19. **字段名硬约束**：SELECT/JOIN/WHERE/GROUP BY/ORDER BY 中引用的所有字段名，必须来自下方"字段清单"；清单中不存在的字段（如问题提到但数据里没有的维度）必须选择最接近的字段，**绝对禁止编造字段名**（如数据无"城市"列时不得写 city）；若问题所需的维度在清单中不存在，改用清单中最相关的字段回答，**并在 SQL 末尾追加一行 `-- 说明: 数据无「原维度」，已改用「新维度」统计` 形式的注释**（注释必须保留，供界面展示给用户）
@@ -69,6 +69,17 @@ DOMAIN_CONVENTION: dict[str, str] = {
     "healthcare": "领域惯例（医疗健康）：科室维度的统计分组与输出直接用主事实表已有的外键 id——如用 medical_encounters.department_id / medical_staff.department_id 原样作为分组列与输出列，不要 JOIN departments_wards 去取科室名称来分组显示。",
 }
 
+# ── 数据快照基准日（历史快照数据集的"今天"，相对时间的锚点）──
+# 赛题三域为固定数据集，基准日取各域运营事实表日期列最大值：
+#   finance=transactions.trade_date、healthcare=medical_orders.executed_datetime、
+#   telecom=customers.last_recharge_date 的最大值
+# 未登记的自定义/上传域由 get_domain_asof 按"排除未来计划列后的日期列最大值"推定
+DOMAIN_ASOF: dict[str, str] = {
+    "finance": "2025-11-28",
+    "healthcare": "2025-11-30",
+    "telecom": "2025-12-16",
+}
+
 
 def build_system_prompt(domain: str = "finance") -> str:
     """按数据域注入领域惯例层（本赛道三域：finance/telecom/healthcare），
@@ -85,9 +96,9 @@ FEW_SHOT_EXAMPLES = """
 问题: 统计各科室的医生人数
 SQL: SELECT d.name, COUNT(*) AS cnt FROM medical_staff s JOIN departments_wards d ON s.department_id = d.dept_ward_id WHERE s.job_title LIKE '%医师%' GROUP BY d.name
 
-# 示例2（日期窗口用 SQLite date 函数）:
+# 示例2（相对时间以数据快照基准日为锚，禁止 date('now')）:
 问题: 找出库存将在3个月内过期的药品
-SQL: SELECT * FROM pharmacy_inventory WHERE expiration_date >= date('now') AND expiration_date <= date('now', '+3 months')
+SQL: SELECT * FROM pharmacy_inventory WHERE expiration_date >= date('2025-11-30') AND expiration_date <= date('2025-11-30', '+3 months')
 
 # 示例3（"各类产品"按产品 id 分组，不是按类型）:
 问题: 统计各类产品的订购数量
@@ -109,9 +120,9 @@ SQL: SELECT name, available_beds, total_beds, CAST(available_beds AS REAL) / tot
 问题: 找出用户及其订购的套餐名称
 SQL: SELECT c.customer_name, p.product_name FROM customers c JOIN subscriptions s ON c.customer_id = s.customer_id JOIN products p ON s.product_id = p.product_id
 
-# 示例8（静态历史快照：事件时间上"本月/最近"不加 date('now') 过滤，按全量统计）:
+# 示例8（静态历史快照："本月"以所用字段数据范围最大日所在月为锚，不用 date('now')）:
 问题: 找出本月通话时长前10的用户
-SQL: SELECT msisdn, SUM(duration_seconds) AS total_duration FROM cdr_detail GROUP BY msisdn ORDER BY total_duration DESC LIMIT 10
+SQL: SELECT msisdn, SUM(duration_seconds) AS total_duration FROM cdr_detail WHERE call_start_time >= date('2025-11-30', 'start of month') GROUP BY msisdn ORDER BY total_duration DESC LIMIT 10
 
 # 示例9（"月度账单"是表名属性；"每位客户的月度账单总额"= 按客户对账单金额求和，不要按月份分组）:
 问题: 统计每位客户的月度账单总额并排序
@@ -236,6 +247,12 @@ _values_cache: dict[str, dict] = {}
 #   结构化文本（JSON）列 → 样例片段，让模型看到真实格式（如 {"股票": 0.8}）
 _ranges_cache: dict[tuple[str, str], dict] = {}
 
+# 数据快照基准日缓存（domain -> 'YYYY-MM-DD' | None；上传/删除域后需 clear）
+_asof_cache: dict[str, Optional[str]] = {}
+# 被重新上传/导入过数据的登记域：手调基准日不再可信（对应的是原始赛题数据），
+# 降级为动态扫描。进程内状态：重启后恢复手调值（重传进登记域属边缘场景）。
+_asof_demoted: set[str] = set()
+
 # 可能是枚举/状态/类型的列名特征（英文列名或中文注释含这些词才查值域）
 _EXCLUDE_COL_KW = (
     "date", "time", "amount", "price", "fee", "count", "id", "code",
@@ -255,14 +272,175 @@ _RANGE_SKIP_KW = ("name", "url", "email", "phone", "desc", "comment")
 
 
 def clear_column_values_cache(domain: str | None = None) -> None:
-    """上传/删除域后调用，使新数据的值域/范围提示即时生效"""
+    """上传/删除域后调用，使新数据的值域/范围提示/基准日即时生效。
+
+    对登记域（finance 等）同时标记"数据已被覆盖"：手调基准日对应的是原始
+    赛题数据，混入/替换新数据后不再可信，get_domain_asof 改走动态扫描。
+    """
     if domain:
         _values_cache.pop(domain, None)
+        _asof_cache.pop(domain, None)
+        _asof_demoted.add(domain)
         for key in [k for k in _ranges_cache if k[0] == domain]:
             _ranges_cache.pop(key, None)
     else:
         _values_cache.clear()
+        _asof_cache.clear()
         _ranges_cache.clear()
+        _asof_demoted.update(DOMAIN_ASOF)
+
+
+# 推定基准日时排除的未来计划/排期类日期列（最大值可延伸到数据"现在"之后）
+_ASOF_EXCLUDE_KW = (
+    "expir", "next_", "due", "end_", "cancel", "extend", "follow_up",
+    "update", "termination", "discharge",
+)
+
+
+def _scan_asof(domain: str, tables: list[str] | None = None) -> Optional[str]:
+    """动态扫描基准日：指定表（默认全部表）的"非未来计划日期列"最大值。
+
+    用于未登记域（用户上传）与被重传降级的登记域——这些域没有手调值，
+    只能以数据自身的时间上界为"今天"。
+    """
+    try:
+        from core.db import get_connection
+        best = ""
+        conn = get_connection(domain, readonly=True)
+        try:
+            for s in get_table_schemas(domain):
+                if tables and s["table_name"] not in tables:
+                    continue
+                for c in s["columns"]:
+                    low = c["name"].lower()
+                    if not _DATE_COL_RE.search(low):
+                        continue
+                    if any(k in low for k in _ASOF_EXCLUDE_KW):
+                        continue
+                    try:
+                        row = conn.execute(
+                            f'SELECT MAX("{c["name"]}") FROM "{s["table_name"]}" '
+                            f'WHERE "{c["name"]}" IS NOT NULL'
+                        ).fetchone()
+                    except Exception:
+                        continue
+                    if row and row[0] is not None:
+                        v = str(row[0])[:10]
+                        if _DATE_VALUE_RE.match(v) and v > best:
+                            best = v
+        finally:
+            conn.close()
+        return best or None
+    except Exception:
+        return None
+
+
+def get_domain_asof(domain: str) -> Optional[str]:
+    """返回数据域的快照基准日（YYYY-MM-DD）；无法推定时返回 None。
+
+    登记域（赛题三域）未被重传时直接返回手调值（已人工验证，比扫描可靠——
+    实测 healthcare 扫描会命中 pharmacy_inventory 的超范围脏日期）；被重传
+    降级或未登记域走动态扫描。基准日是历史快照数据里"距今/未来N月"类
+    相对时间的锚点。
+    """
+    if domain in _asof_cache:
+        return _asof_cache[domain]
+    asof: Optional[str] = DOMAIN_ASOF.get(domain)
+    if domain in _asof_demoted:
+        asof = None  # 数据已被重传：手调值对应的是原始数据，不再可信
+    if not asof:
+        asof = _scan_asof(domain)
+    _asof_cache[domain] = asof
+    return asof
+
+
+def _sql_tables(sql: str, domain: str) -> list[str]:
+    """提取 SQL 实际引用的表名（FROM/JOIN 后的标识符，与该域已知表求交集）"""
+    schemas = get_table_schemas(domain)
+    known = {s["table_name"].lower(): s["table_name"] for s in schemas}
+    found: set[str] = set()
+    for m in re.finditer(r"(?:FROM|JOIN)\s+[\"'`\[]?(\w+)", sql or "", re.I):
+        t = m.group(1).lower()
+        if t in known:
+            found.add(known[t])
+    return sorted(found)
+
+
+def get_query_asof(sql: str, domain: str) -> Optional[str]:
+    """查询级基准日：优先按 SQL 实际引用的表推定。
+
+    场景：登记域被重传后新旧数据共存于一个库，全库扫描会拿到旧赛题数据的
+    上界；按查询涉及的表扫描才能锚定到用户真正问的那份数据。登记域未被
+    重传时手调值优先（已验证）；解析不出表名退回域级。
+    """
+    if domain in DOMAIN_ASOF and domain not in _asof_demoted:
+        return DOMAIN_ASOF[domain]
+    tables = _sql_tables(sql, domain)
+    if tables:
+        a = _scan_asof(domain, tables)
+        if a:
+            return a
+    return get_domain_asof(domain)
+
+
+_DATE_NOW_RE = re.compile(r"(date|datetime)\(\s*(['\"])now\2", re.IGNORECASE)
+
+
+def rewrite_date_now(sql: str, domain: str) -> tuple[str, int]:
+    """把 date('now', ...) 的墙钟锚点确定性替换为数据快照基准日。
+
+    历史快照数据里没有 wall-clock"今天"附近的数据，date('now') 的相对窗口
+    必然整体漂移（评测机时间 ≠ 数据冻结时间），"最近N天"窗口常整体落在数据
+    范围之外而返回 0 行。基准日按查询实际引用的表推定（get_query_asof），
+    混合数据下锚定到用户真正问的那份数据。基准日未知的域不改写。
+    Returns: (改写后 SQL, 替换处数)
+    """
+    asof = get_query_asof(sql, domain)
+    if not asof:
+        return sql, 0
+    return _DATE_NOW_RE.subn(lambda m: f"{m.group(1).lower()}('{asof}'", sql)
+
+
+# 相对时间表达（触发口径披露）：回看窗口 / 自然周期 / 时点指示 / 未来计划
+_RELATIVE_TIME_RE = re.compile(
+    r"最近|近\s*\d+\s*[天日周月年个]|[过去未来]\s*\d+\s*[天日周月年个]|"
+    r"\d+\s*[天日周月年](?:之?内|以[内来])|"
+    r"本月|当月|上月|上个月|下个月|本季度|上季度|下季度|今年|去年|明年|上半年|下半年|"
+    r"今天|今日|当天|距今|当前时|目前|现在|未来|接下来|即将"
+)
+
+
+def relative_time_notice(question: str, domain: str, sql: str = "") -> str:
+    """相对时间口径披露文本；不满足条件返回 ""。
+
+    用户问"最近30天"时默认锚点可能是提问时刻（wall-clock），而历史快照数据
+    下系统按数据内日期锚定，两者窗口不同——必须显式告知基准，否则用户拿到
+    的答案口径与其预期错位且无声。触发条件（全部满足）：
+    1. 问题含相对时间表达（"最近/本月/距今…"），且用户未自带绝对日期
+       （问题里有"2024年3月"这类明确时间则无歧义）；
+    2. 可推定出数据基准日，且数据明显滞后于当前日期（新鲜数据的两种解释
+       重合，提示属噪音）；
+    3. 传了 sql 时，SQL 确实落到日期锚点上（date(...) 算术或日期字面量）——
+       "现在有多少客户"这类无时间过滤的问题不提示。
+    """
+    q = question or ""
+    if not _RELATIVE_TIME_RE.search(q):
+        return ""
+    if re.search(r"(19|20)\d{2}\s*[年.\-/]", q):
+        return ""  # 用户已指定绝对时间，无歧义
+    asof = get_query_asof(sql or "", domain) if sql else get_domain_asof(domain)
+    if not asof:
+        return ""
+    try:
+        from datetime import date as _date
+        if abs((_date.today() - _date.fromisoformat(asof)).days) <= 7:
+            return ""  # 数据新鲜（≤7 天）：wall-clock 与数据锚定解释重合
+    except ValueError:
+        return ""
+    if sql and not re.search(r"date\s*\(\s*[\"']|(?<!\d)(?:19|20)\d{2}[-/]\d{1,2}", sql, re.I):
+        return ""  # SQL 无日期锚点（如纯 COUNT），口径披露无意义
+    return (f"数据为历史快照，最新数据截至 {asof}；问题中的相对时间（如\u201c最近/本月\u201d）"
+            f"已按数据内日期、以 {asof} 为基准计算")
 
 
 def _load_column_values(domain: str) -> dict:
@@ -466,6 +644,17 @@ def build_table_context(domain: str = "finance", question: str = "") -> str:
         col_names = ", ".join(c["name"] for c in schema["columns"])
         inventory_lines.append(f"表 {schema['table_name']}: {col_names}")
     parts.append("\n".join(inventory_lines))
+
+    # 数据快照基准日：历史快照数据集的"今天"，相对时间的锚点（防 date('now') 漂移）
+    asof = get_domain_asof(domain)
+    if asof:
+        parts.append(
+            f"## 数据快照基准日: {asof}\n"
+            f"本数据集是历史快照，{asof} 就是数据中的\"今天\"。"
+            f"\"距今/超过N年\"阈值与\"未来N月到期/需维护\"类问题以它为锚；"
+            f"\"最近N天/本月\"等回看窗口优先以所用字段\"数据时间范围\"的最大值为锚；"
+            f"一律禁止 date('now')"
+        )
 
     return "\n\n".join(parts)
 
@@ -693,6 +882,9 @@ async def generate_sql(
             # 清理常见问题
             sql = sql.rstrip(";").strip()
 
+            # 确定性改写：date('now') 墙钟锚点 → 数据快照基准日（防相对窗口漂移出数据范围）
+            sql, _ = rewrite_date_now(sql, domain)
+
             if sql:
                 # SQL 完整性检查：缺 FROM 时自动补全
                 if "FROM" not in sql.upper():
@@ -759,6 +951,8 @@ async def generate_sql_stream(
             yield ("token", token)
         raw_sql = "".join(collected)
         sql = extract_sql(raw_sql).rstrip(";").strip()
+        # 确定性改写：date('now') 墙钟锚点 → 数据快照基准日
+        sql, _ = rewrite_date_now(sql, domain)
         if sql:
             if "FROM" not in sql.upper():
                 sql = _auto_fix_missing_from(sql, domain)
@@ -843,6 +1037,8 @@ async def fix_sql(
     try:
         raw_sql = await _call_deepseek(messages)
         sql = extract_sql(raw_sql).rstrip(";").strip()
+        # 确定性改写：date('now') 墙钟锚点 → 数据快照基准日（修正链出口同样兜底）
+        sql, _ = rewrite_date_now(sql, domain)
 
         if sql and "FROM" not in sql.upper():
             sql = _auto_fix_missing_from(sql, domain)
