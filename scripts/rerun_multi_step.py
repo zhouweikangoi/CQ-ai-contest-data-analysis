@@ -67,6 +67,7 @@ async def main():
                 "answer": res.get("answer", ""),
                 "route": res.get("route", ""),
                 "sql": res.get("sql", ""),
+                "code": res.get("code", ""),
                 "result_rows": res.get("result_rows", 0),
                 "error": res.get("error"),
             }

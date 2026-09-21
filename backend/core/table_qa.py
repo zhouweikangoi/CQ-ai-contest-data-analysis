@@ -9,6 +9,8 @@
 策略：
 - 小表（< 12K 字符）→ 直接把表格文本给 LLM 推理
 - 大表（≥ 12K 字符）→ 转为 SQLite，LLM 生成 SQL → 执行 → LLM 转最终答案
+  - 执行失败先做确定性修复（列名护栏/引号规范化），再 LLM 修正，最后分解重写
+- 统计推断类（相关系数等 SQLite 无内置函数）→ pandas 代码路线
 """
 import json
 import logging
@@ -17,6 +19,7 @@ import sqlite3
 import tempfile
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 
 from core.llm import call_deepseek
@@ -38,6 +41,9 @@ TASK_FILES = {
 
 # 大表阈值：超过则走 SQL 路线
 LARGE_TABLE_THRESHOLD = 12_000
+
+# SQL 生成/修正的输出上限：宽表（80+ 列）多 CTE 语句 1024 不够会被截断（incomplete input）
+_SQL_MAX_TOKENS = 3072
 
 # 内存缓存：{task: {qid: table_text}}
 _CACHE: dict[str, dict[str, str]] = {}
@@ -227,7 +233,8 @@ def parse_table(text: str) -> pd.DataFrame:
     # 尝试 HTML
     if "<table" in text.lower():
         try:
-            dfs = pd.read_html(text)
+            from io import StringIO
+            dfs = pd.read_html(StringIO(text))
             if dfs:
                 df = dfs[0]
                 # 处理多级表头（两行表头的情况）
@@ -270,6 +277,14 @@ def parse_table(text: str) -> pd.DataFrame:
     return pd.DataFrame(rows, columns=headers)
 
 
+def _try_numeric(s: pd.Series) -> pd.Series:
+    """能整体转数值就转，否则整列原样返回（等价 to_numeric errors='ignore'，规避弃用告警）"""
+    try:
+        return pd.to_numeric(s)
+    except (ValueError, TypeError):
+        return s
+
+
 def _table_to_sqlite(df: pd.DataFrame, table_name: str) -> str:
     """将 DataFrame 写入临时 SQLite 数据库，返回 db 路径"""
     fd, db_path = tempfile.mkstemp(suffix=".db")
@@ -279,7 +294,7 @@ def _table_to_sqlite(df: pd.DataFrame, table_name: str) -> str:
     try:
         # 尝试数值类型转换
         for col in df.columns:
-            df[col] = pd.to_numeric(df[col], errors="ignore")
+            df[col] = _try_numeric(df[col])
         df.to_sql(table_name, conn, index=False, if_exists="replace")
     finally:
         conn.close()
@@ -309,7 +324,7 @@ _SMALL_SYSTEM = """你是一个数据分析专家。根据提供的表格内容�
 
 _LARGE_SYSTEM = """你是一个数据分析专家。根据提供的表名、表结构和示例数据，生成 SQLite 查询语句来回答问题。
 规则：
-1. 只输出一条可执行的 SQL 语句，不要解释、不要问候语、不要"我可以帮你…"等任何文字；SQL 必须以 SELECT 开头
+1. 只输出一条可执行的 SQL 语句，不要解释、不要问候语、不要"我可以帮你…"等任何文字；SQL 必须以 SELECT 或 WITH 开头
 2. 只生成 SELECT 语句
 3. **整个问题只基于一张表 t 计算**：FROM 只能引用 t；**禁止写 FROM t1/t2/任何未定义的别名**。多条件、多步、跨步骤比较一律用 (SELECT ... FROM t) 子查询或 WITH 定义的 CTE 表达，且 FROM 引用的每个名称都必须在语句中真实定义过
 4. 使用表格提供的列名，列名含特殊字符（空格、%、日期数字等）时用双引号引用，如 "Status"、\"20240930\"
@@ -317,13 +332,18 @@ _LARGE_SYSTEM = """你是一个数据分析专家。根据提供的表名、表�
 6. 注意：数值列可能需要类型转换（如 CAST(col AS REAL)）
 7. SQLite 没有 MEDIAN，计算中位数用子查询对排序结果取中间索引（行数为偶时取两个中间值平均或取较小索引近似），保证可执行
 8. 百分比值若存储为文本（如 \"12.5%\"），用 CAST(REPLACE(col, '%', '') AS REAL) 转换
-9. SQL 必须能被 SQLite 直接 execute：括号成对、逗号/引号齐全，无半截子句（例如 FROM 后漏子查询、WHERE 后漏条件）"""
+9. 字符串值一律用单引号（'电力'）；值内出现的单引号写成两个连续单引号（''）；**禁止使用中文全角引号**
+10. **列引用注意作用域**：CTE/子查询内部只能引用该层 FROM 出现的表；外层表 t 的列不得在 CTE 内以 t. 前缀引用——把所需列 SELECT 进 CTE，或直接用不带前缀的列名
+11. SQLite 没有相关系数函数，皮尔逊相关系数用公式：
+    (AVG(x*y) - AVG(x)*AVG(y)) / (SQRT(AVG(x*x) - AVG(x)*AVG(x)) * SQRT(AVG(y*y) - AVG(y)*AVG(y)))
+12. SQL 必须能被 SQLite 直接 execute：括号成对、逗号/引号齐全，无半截子句（例如 FROM 后漏子查询、WHERE 后漏条件）"""
 
 _ANSWER_SYSTEM = """你是一个数据分析专家。根据查询结果回答原始问题。
 规则：
 1. 只输出最终答案，不要解释过程
 2. 数字直接输出（如 2369.4），百分比带 %（如 -2.86%），名称直接输出
-3. 需要计算时（如百分比变化），根据查询结果自行计算"""
+3. 需要计算时（如百分比变化），根据查询结果自行计算
+4. 查询结果为空（0 行）时输出"无"（即没有满足条件的结果），禁止输出"无法确定"——空结果本身就是确定答案"""
 
 
 def _build_schema_prompt(df: pd.DataFrame, table_name: str = "t") -> str:
@@ -355,23 +375,113 @@ async def _answer_small(question: str, table_text: str) -> dict:
 
 # ─── 大表 SQL 路线 ────────────────────────────────────────────
 
+_FULLWIDTH_OPEN = "\u201c"
+_FULLWIDTH_CLOSE = "\u201d"
+
+
+def _norm_col(name: str) -> str:
+    return re.sub(r"[\s_\-]", "", str(name)).lower()
+
+
+def _repair_sql(sql: str, df: pd.DataFrame, err: str) -> tuple[str, str]:
+    """
+    SQL 执行失败后的确定性修复（不调 LLM，毫秒级），返回 (修复后 SQL, 修复说明)。
+
+    覆盖全量测评中 5 道 multi_step 失败题的 3 类机械错误：
+    - no such column: t.X（X 真实存在）→ CTE 作用域外引用，单表下去掉前缀即可解析
+    - no such column: X（X 不存在）→ 列名幻觉，按"去空格下划线小写"精确/前缀就近纠正
+    - unrecognized token / syntax error → 全角或混搭引号、双写双引号，规范化为单引号
+    """
+    note = ""
+
+    if "no such column" in err:
+        m = re.search(r"no such column: (.+)$", err, re.MULTILINE)
+        if not m:
+            return sql, note
+        raw_ref = m.group(1).strip()
+        ref = raw_ref.strip('"').strip(_FULLWIDTH_OPEN).strip(_FULLWIDTH_CLOSE)
+        prefix, _, col = ref.rpartition(".")
+        real_cols = [str(c) for c in df.columns]
+
+        if col in real_cols:
+            if prefix:
+                # 单表问题：t.col ≡ col；报错说明该前缀在当前作用域不可见，去掉前缀重试
+                fixed = re.sub(
+                    rf"(?<![\w\u4e00-\u9fff]){re.escape(prefix)}\.{re.escape(col)}(?![\w\u4e00-\u9fff])",
+                    col, sql)
+                if fixed != sql:
+                    sql, note = fixed, f"去掉作用域外前缀 {prefix}.{col}"
+            elif _FULLWIDTH_OPEN in raw_ref:
+                fixed = sql.replace(f"{_FULLWIDTH_OPEN}{col}{_FULLWIDTH_CLOSE}", f'"{col}"')
+                if fixed != sql:
+                    sql, note = fixed, f"全角引号列名 {col} → 双引号"
+        else:
+            if _FULLWIDTH_OPEN in raw_ref and _FULLWIDTH_CLOSE in raw_ref:
+                # 全角引号包裹的不是列名 → 本意是字符串值
+                fixed = sql.replace(f"{_FULLWIDTH_OPEN}{col}{_FULLWIDTH_CLOSE}", f"'{col}'")
+                if fixed != sql:
+                    return fixed, "全角引号字符串 → 单引号"
+            norm_map = {_norm_col(c): c for c in real_cols}
+            target = norm_map.get(_norm_col(col))
+            if not target and _norm_col(col):
+                cands = [c for c in real_cols if _norm_col(c).startswith(_norm_col(col))]
+                target = min(cands, key=len) if cands else None
+            if target:
+                fixed = sql.replace(f'"{col}"', f'"{target}"')
+                fixed = re.sub(
+                    rf"(?<![\w\u4e00-\u9fff]){re.escape(col)}(?![\w\u4e00-\u9fff])",
+                    f'"{target}"', fixed)
+                if fixed != sql:
+                    sql, note = fixed, f"列名纠正 {col} → {target}"
+        return sql, note
+
+    if "unrecognized token" in err or "syntax error" in err:
+        original = sql
+        # 混搭引号（半角开+全角闭 / 全角开+半角闭）→ 单引号字符串
+        sql = re.sub(rf'"([^"{_FULLWIDTH_OPEN}{_FULLWIDTH_CLOSE}]*){_FULLWIDTH_CLOSE}', r"'\1'", sql)
+        sql = re.sub(rf'{_FULLWIDTH_OPEN}([^"{_FULLWIDTH_OPEN}{_FULLWIDTH_CLOSE}]*)"', r"'\1'", sql)
+        # 剩余全角引号（成对或散落）→ 单引号
+        sql = sql.replace(_FULLWIDTH_OPEN, "'").replace(_FULLWIDTH_CLOSE, "'")
+        # 双写双引号（""列名""）→ 单个双引号
+        if '""' in sql:
+            sql = sql.replace('""', '"')
+        if sql != original:
+            note = "引号规范化"
+        return sql, note
+
+    return sql, note
+
+
 async def _answer_large(question: str, df: pd.DataFrame) -> dict:
-    """大表：转 SQLite → LLM 生成 SQL → 执行 → LLM 转答案"""
+    """大表：转 SQLite → LLM 生成 SQL → 执行（确定性修复 + LLM 修正 + 分解重写）→ LLM 转答案"""
     table_name = "t"
     db_path = _table_to_sqlite(df, table_name)
-    schema_prompt = _build_schema_prompt(df)
+
+    def exec_sql(sql: str, budget: float) -> tuple[tuple | None, str | None, str]:
+        # 确定性等价改写（幂等）："每组最新一条"相关子查询 → 行值 IN 聚合
+        sql, _ = rewrite_latest_per_group(sql)
+        conn = sqlite3.connect(db_path)
+        try:
+            _install_timeout(conn, budget)
+            cursor = conn.execute(sql)
+            columns = [d[0] for d in cursor.description] if cursor.description else []
+            rows = cursor.fetchall()
+            return (columns, rows), None, sql
+        except Exception as e:
+            return None, str(e), sql
+        finally:
+            conn.close()
 
     try:
-        # Step 1: 生成 SQL（失败时修正重试）
+        # Step 1: 生成 SQL（失败时二次强调"只输出一条 SELECT"，再生成一次）
         schema_prompt = _build_schema_prompt(df, table_name)
         messages = [
             {"role": "system", "content": _LARGE_SYSTEM},
             {"role": "user", "content": f"{schema_prompt}\n\n问题: {question}\nSQL:"},
         ]
-        raw_sql = await call_deepseek(messages, temperature=0.1, max_tokens=1024)
+        raw_sql = await call_deepseek(messages, temperature=0.1, max_tokens=_SQL_MAX_TOKENS)
         sql = _extract_sql(raw_sql)
         if not sql:
-            # 模型输出解释而非 SQL → 二次强调"只输出一条 SELECT"，再生成一次
             messages = [
                 {"role": "system", "content": _LARGE_SYSTEM},
                 {"role": "user", "content": (
@@ -381,54 +491,63 @@ async def _answer_large(question: str, df: pd.DataFrame) -> dict:
                     f"基于单表 t 用子查询/CTE 逐步计算，不要输出任何解释文字。"
                 )},
             ]
-            raw_sql = await call_deepseek(messages, temperature=0.1, max_tokens=1024)
+            raw_sql = await call_deepseek(messages, temperature=0.1, max_tokens=_SQL_MAX_TOKENS)
             sql = _extract_sql(raw_sql)
         if not sql:
             return {"answer": "", "route": "sql", "error": "LLM 未生成有效 SQL"}
 
-        # Step 2: 执行 SQL（失败时回传错误给 LLM 修正，最多 2 次）
+        # Step 2: 执行 + 修复循环
         # 每次执行装 progress-handler 超时：临时库没有索引，相关子查询极易卡死。
-        # 前两次用快速预算（超时信息进 fix prompt 促使改写），最后一次放宽预算兜底
-        # （正确但慢的查询仍能拿到结果）
+        # 前两轮用快速预算（超时信息进 fix prompt 促使改写），最后一轮放宽预算兜底
+        # （正确但慢的查询仍能拿到结果）。每轮先试确定性修复，再交 LLM：
+        # 第 1 轮常规修正，第 2 轮分解重写（多步问题拆成 CTE 链）。
         result = None
         exec_error = None
-        for fix_attempt in range(3):
-            # 确定性等价改写（幂等）："每组最新一条"相关子查询 → 行值 IN 聚合
-            sql, _ = rewrite_latest_per_group(sql)
-            budget = (Config.SQL_TIMEOUT_EXECUTE_SECONDS if fix_attempt >= 2
+        for fix_round in range(3):
+            budget = (Config.SQL_TIMEOUT_EXECUTE_SECONDS if fix_round >= 2
                       else Config.SQL_TIMEOUT_SECONDS)
-            conn = sqlite3.connect(db_path)
-            try:
-                _install_timeout(conn, budget)
-                cursor = conn.execute(sql)
-                columns = [d[0] for d in cursor.description] if cursor.description else []
-                rows = cursor.fetchall()
-                result = (columns, rows)
-            except Exception as e:
-                exec_error = str(e)
-                result = None
-            finally:
-                conn.close()
-
+            result, exec_error, sql = exec_sql(sql, budget)
             if result is not None:
-                break  # 执行成功
-            if fix_attempt >= 2:
-                break  # 最后一次尝试后不再修正
-            fix_messages = [
-                {"role": "system", "content": _LARGE_SYSTEM},
-                {"role": "user", "content": (
+                break
+
+            repaired, repair_note = _repair_sql(sql, df, exec_error)
+            if repaired != sql:
+                logger.debug("SQL 确定性修复[%s]，原错误: %s", repair_note, exec_error)
+                result, exec_error, sql = exec_sql(repaired, budget)
+                if result is not None:
+                    break
+
+            if fix_round >= 2:
+                break
+
+            if fix_round == 0:
+                fix_prompt = (
                     f"{schema_prompt}\n\n问题: {question}\n"
                     f"你之前生成的 SQL 执行报错:\n{sql}\n\n错误信息: {exec_error}\n"
-                    f"请修正 SQL（注意列名加双引号、SQLite 函数限制）；若错误是执行超时，"
-                    f"请消除相关子查询（先按分组聚合再 JOIN 回主表）并保持语义等价。"
+                    f"请修正 SQL。注意：列名加双引号；字符串值用单引号且值内单引号写成两个连续单引号；"
+                    f"禁止中文全角引号；CTE/子查询内不能以外层别名（如 t.）引用列；"
+                    f"若错误是执行超时，请消除相关子查询（先按分组聚合再 JOIN 回主表）并保持语义等价；"
+                    f"若错误是 incomplete input（SQL 被截断），请重新输出完整 SQL。"
                     f"只输出修正后的 SQL。"
-                )},
-            ]
-            raw_fix = await call_deepseek(fix_messages, temperature=0.1, max_tokens=1024)
-            sql = _extract_sql(raw_fix)
-            if not sql:
-                exec_error = "LLM 修正后未返回有效 SQL"
-                break
+                )
+            else:
+                fix_prompt = (
+                    f"{schema_prompt}\n\n问题: {question}\n"
+                    f"此前生成的 SQL 多次执行失败:\n{sql}\n\n最后的错误信息: {exec_error}\n"
+                    f"请换一种思路重写：把问题分解为多个简单步骤，写成 CTE 链 "
+                    f"(WITH step1 AS (...), step2 AS (...), ...)，每个 CTE 只做一个聚合或筛选动作，"
+                    f"最后的 SELECT 从最后一个 CTE 取答案。每个 CTE 只能引用 t 或更早定义的 CTE，"
+                    f"禁止引用外层别名。只输出一条完整可执行的 SQL。"
+                )
+            raw_fix = await call_deepseek(
+                [{"role": "system", "content": _LARGE_SYSTEM},
+                 {"role": "user", "content": fix_prompt}],
+                temperature=0.1, max_tokens=_SQL_MAX_TOKENS,
+            )
+            new_sql = _extract_sql(raw_fix)
+            if new_sql:
+                sql = new_sql
+            # 修正未返回有效 SQL 时保留原 SQL，交给下一轮（分解/兜底执行）
 
         if result is None:
             return {"answer": "", "route": "sql", "error": f"SQL 执行失败: {exec_error}"}
@@ -460,16 +579,90 @@ async def _answer_large(question: str, df: pd.DataFrame) -> dict:
 
 
 def _extract_sql(text: str) -> str:
-    """从 LLM 输出提取 SQL"""
+    """从 LLM 输出提取 SQL（支持截断的代码块与 WITH 开头）"""
     text = text.strip()
-    # 代码块
+    # 完整代码块
     m = re.search(r"```(?:sql)?\s*(.*?)```", text, re.DOTALL)
     if m:
         return m.group(1).strip().rstrip(";")
-    # 直接以 SELECT 开头
-    if text.upper().startswith("SELECT"):
+    # 截断的代码块（结尾 ``` 被 max_tokens 截掉）→ 取围栏后全部内容
+    m = re.search(r"```(?:sql)?\s*(.+)$", text, re.DOTALL)
+    if m:
+        return m.group(1).strip().rstrip(";")
+    # 直接以 SELECT / WITH 开头
+    if re.match(r"(?is)^\s*(SELECT|WITH|VALUES)\b", text):
         return text.rstrip(";")
     return ""
+
+
+# ─── 统计推断类：pandas 代码路线 ───────────────────────────────
+
+_STATS_RE = re.compile(r"相关系数|相关性|皮尔逊|pearson|spearman|斯皮尔曼|协方差")
+
+_STATS_SYSTEM = """你是一个数据分析专家。给你一个 pandas DataFrame 变量 df 和一个问题，写一段 Python 代码算出答案。
+规则：
+1. 只输出 Python 代码，不要 markdown 围栏、不要解释、不要 print
+2. 只能使用已提供的 df、pd、np 三个变量；禁止 import、读写文件、网络请求、input
+3. 最终答案必须赋值给变量 result（字符串或数值；多个对象拼接成一个字符串）
+4. 引用列一律 df["列名"]；数值列先 pd.to_numeric(df["列名"], errors="coerce") 清洗
+5. 相关系数用 df["x"].corr(df["y"])；分组相关用 df.groupby("g").apply(lambda g: g["x"].corr(g["y"]))
+6. 逐年增长率等时序计算可用 pct_change()；注意除零与 NaN，必要时 dropna()/过滤
+7. 代码执行不能超过几十行，直接给出计算 result 的最短路径"""
+
+
+def _extract_code(text: str) -> str:
+    """从 LLM 输出提取 Python 代码（支持截断的代码块）"""
+    text = text.strip()
+    m = re.search(r"```(?:python)?\s*(.*?)```", text, re.DOTALL)
+    if m:
+        return m.group(1).strip()
+    m = re.search(r"```(?:python)?\s*(.+)$", text, re.DOTALL)
+    if m:
+        return m.group(1).strip()
+    if re.match(r"^\s*(df|pd|np|result|#)", text):
+        return text
+    return ""
+
+
+async def _answer_stats_pandas(question: str, df: pd.DataFrame) -> dict:
+    """统计推断类问题（相关系数/协方差等 SQLite 无内置函数）→ LLM 写 pandas 代码本地执行"""
+    # 与 SQL 路线同口径：能转数值的列先转数值，降低代码出错面
+    dfn = df.copy()
+    for c in dfn.columns:
+        dfn[c] = _try_numeric(dfn[c])
+
+    cols_desc = "\n".join(
+        f'  {c} ({"数值" if pd.api.types.is_numeric_dtype(dfn[c]) else "文本"})'
+        for c in dfn.columns)
+    messages = [
+        {"role": "system", "content": _STATS_SYSTEM},
+        {"role": "user", "content": f"df 的列:\n{cols_desc}\n\n问题: {question}\n代码:"},
+    ]
+    raw = await call_deepseek(messages, temperature=0.1, max_tokens=1536)
+    code = _extract_code(raw)
+    if not code:
+        return {"answer": "", "route": "stats", "error": "LLM 未生成分析代码"}
+
+    ns = {"df": dfn, "pd": pd, "np": np, "result": None}
+    try:
+        exec(code, ns)  # noqa: S102 - 仅执行自家 LLM 针对本地题目生成的分析代码
+    except Exception as e:
+        return {"answer": "", "route": "stats", "error": f"分析代码执行失败: {e}", "code": code}
+    result = ns.get("result")
+    if result is None:
+        return {"answer": "", "route": "stats", "error": "分析代码未产出 result 变量", "code": code}
+
+    result_str = result.to_string() if isinstance(result, (pd.DataFrame, pd.Series)) else str(result)
+    if len(result_str) > 3000:
+        result_str = result_str[:3000] + "\n...(截断)"
+
+    # 与 SQL 路线一致：LLM 把分析结果转成贴合问题的最终答案
+    messages = [
+        {"role": "system", "content": _ANSWER_SYSTEM},
+        {"role": "user", "content": f"原始问题: {question}\n\n分析结果:\n{result_str}\n\n最终答案:"},
+    ]
+    answer = await call_deepseek(messages, temperature=0.1, max_tokens=256)
+    return {"answer": answer.strip(), "route": "stats", "error": None, "code": code}
 
 
 # ─── 表格定位类问题：确定性解析（列名查找 / 按内容定位单元格取邻格） ──
@@ -719,11 +912,35 @@ async def answer_question(task: str, qid: str, question: str) -> dict:
     if len(table_text) < LARGE_TABLE_THRESHOLD:
         return await _answer_small(question, table_text)
 
-    # 大表 → SQL 路线
+    # 大表 → 统计推断类（相关系数等无 SQL 内置函数）优先走 pandas 代码路线，失败回退 SQL
+    if _STATS_RE.search(question or ""):
+        try:
+            df_stats = parse_table(table_text)
+            if not df_stats.empty:
+                stats = await _answer_stats_pandas(question, df_stats)
+                if stats.get("answer"):
+                    return stats
+                logger.debug("stats 路线未产出答案，回退 SQL 路线: %s", stats.get("error"))
+        except Exception as e:  # noqa: BLE001 - 统计路线失败退回 SQL 路线
+            logger.debug("stats 路线异常，回退 SQL 路线: %s", e)
+
+    # 大表 → SQL 路线（彻底失败时用 pandas 代码路线兜底）
+    stats_tried = _STATS_RE.search(question or "") is not None
     try:
         df = parse_table(table_text)
         if df.empty:
             return {"answer": "", "route": "sql", "error": "表格解析失败"}
-        return await _answer_large(question, df)
+        res = await _answer_large(question, df)
     except Exception as e:
         return {"answer": "", "route": "sql", "error": f"表格解析失败: {str(e)}"}
+
+    if not res.get("answer") and not stats_tried:
+        # SQL 生成/执行反复失败（如宽表透视、连续N期增长率等 SQL 难表达的题）→ pandas 代码兜底
+        try:
+            fallback = await _answer_stats_pandas(question, df)
+            if fallback.get("answer"):
+                return fallback
+            logger.debug("pandas 兜底未产出答案: %s", fallback.get("error"))
+        except Exception as e:  # noqa: BLE001 - 兜底也失败则返回 SQL 路线的原始结果
+            logger.debug("pandas 兜底异常: %s", e)
+    return res
