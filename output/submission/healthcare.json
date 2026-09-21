@@ -62,7 +62,7 @@
  {
   "id": 13,
   "problem": "看看哪些药品快过期了（3个月内），请输出对应SQL语句",
-  "sql": "SELECT * FROM pharmacy_inventory WHERE expiration_date >= date('now') AND expiration_date <= date('now', '+3 months')"
+  "sql": "SELECT * FROM pharmacy_inventory WHERE expiration_date >= date('2025-11-30') AND expiration_date <= date('2025-11-30', '+3 months')\n-- 说明: 数据为历史快照（快照基准日2025-11-30），快过期（3个月内）按基准日计算"
  },
  {
   "id": 14,
@@ -77,7 +77,7 @@
  {
   "id": 16,
   "problem": "哪些设备需要维护了？，请输出对应SQL语句",
-  "sql": "SELECT * FROM medical_equipment_usage WHERE next_maintenance_date <= date('now', '+30 days') ORDER BY next_maintenance_date ASC\n-- 说明: 数据为历史快照，next_maintenance_date 为计划维护时间，按未来30天内需维护筛选"
+  "sql": "SELECT * FROM medical_equipment_usage WHERE next_maintenance_date <= date('2025-11-30', '+30 days') ORDER BY next_maintenance_date ASC\n-- 说明: 数据为历史快照（快照基准日2025-11-30），未来30天需维护按基准日计算"
  },
  {
   "id": 17,
@@ -102,7 +102,7 @@
  {
   "id": 21,
   "problem": "看看上个月药品采购花了多少钱，请输出对应SQL语句",
-  "sql": "SELECT SUM(total_cost) AS total_purchase_cost FROM pharmacy_inventory WHERE purchase_date >= date('now', 'start of month', '-1 month') AND purchase_date < date('now', 'start of month')\n-- 说明: 数据为历史快照，无当前系统时间附近数据，已按 purchase_date 最近一个月口径统计"
+  "sql": "SELECT SUM(total_cost) AS total_purchase_cost FROM pharmacy_inventory WHERE purchase_date >= date('2025-11-30', 'start of month', '-1 month') AND purchase_date < date('2025-11-30', 'start of month')\n-- 说明: 数据为历史快照（快照基准日2025-11-30），上个月=基准日所在月的上一个月（2025年10月）"
  },
  {
   "id": 22,
@@ -262,7 +262,7 @@
  {
   "id": 53,
   "problem": "哪些药品快过期了（3个月内）？，请输出对应SQL语句",
-  "sql": "SELECT * FROM pharmacy_inventory WHERE expiration_date >= date('now') AND expiration_date <= date('now', '+3 months')"
+  "sql": "SELECT * FROM pharmacy_inventory WHERE expiration_date >= date('2025-11-30') AND expiration_date <= date('2025-11-30', '+3 months')\n-- 说明: 数据为历史快照（快照基准日2025-11-30），快过期（3个月内）按基准日计算"
  },
  {
   "id": 54,
@@ -422,7 +422,7 @@
  {
   "id": 85,
   "problem": "有多少台医疗设备的下次维护日期已经过了今天？，请输出对应SQL语句",
-  "sql": "SELECT COUNT(DISTINCT equipment_id) FROM medical_equipment_usage WHERE next_maintenance_date < date('now')"
+  "sql": "SELECT COUNT(DISTINCT equipment_id) FROM medical_equipment_usage WHERE next_maintenance_date < date('2025-11-30')\n-- 说明: 数据为历史快照（快照基准日2025-11-30），已经过了今天以基准日为今天"
  },
  {
   "id": 86,
@@ -617,7 +617,7 @@
  {
   "id": 124,
   "problem": "列出所有已经过期的药品批次，请输出对应SQL语句",
-  "sql": "SELECT * FROM pharmacy_inventory WHERE expiration_date < date('now')"
+  "sql": "SELECT * FROM pharmacy_inventory WHERE expiration_date < date('2025-11-30')\n-- 说明: 数据为历史快照（快照基准日2025-11-30），已过期以基准日判定"
  },
  {
   "id": 125,
@@ -827,7 +827,7 @@
  {
   "id": 166,
   "problem": "找出超过90天未使用的设备，请输出对应SQL语句",
-  "sql": "SELECT equipment_id, MAX(end_time) AS last_used_time FROM medical_equipment_usage GROUP BY equipment_id HAVING MAX(end_time) < date('now', '-90 days')\n-- 说明: 数据为历史快照，无当前系统时间附近记录，改用各设备最近一次使用时间与当前日期比较判断超90天未使用"
+  "sql": "SELECT equipment_id, MAX(end_time) AS last_used_time FROM medical_equipment_usage GROUP BY equipment_id HAVING MAX(end_time) < date('2025-11-30', '-90 days')\n-- 说明: 数据为历史快照（快照基准日2025-11-30），超90天未使用按基准日计算"
  },
  {
   "id": 167,
@@ -852,7 +852,7 @@
  {
   "id": 171,
   "problem": "列出所有过期药品的名称、批次号和过期日期，请输出对应SQL语句",
-  "sql": "SELECT drug_id, batch_number, expiration_date FROM pharmacy_inventory WHERE expiration_date < date('now')\n-- 说明: 药品库存表无药品名称列，已改用药品ID（drug_id）标识药品"
+  "sql": "SELECT drug_id, batch_number, expiration_date FROM pharmacy_inventory WHERE expiration_date < date('2025-11-30')\n-- 说明: 数据为历史快照（快照基准日2025-11-30）已过期；药品库存表无药品名称列，用药品ID标识"
  },
  {
   "id": 172,
@@ -912,7 +912,7 @@
  {
   "id": 183,
   "problem": "列出所有在2023年采购、且将在未来6个月内过期的药品批次号和过期日期，请输出对应SQL语句",
-  "sql": "SELECT batch_number, expiration_date FROM pharmacy_inventory WHERE purchase_date >= '2023-01-01' AND purchase_date < '2024-01-01' AND expiration_date >= date('now') AND expiration_date <= date('now', '+6 months')"
+  "sql": "SELECT batch_number, expiration_date FROM pharmacy_inventory WHERE purchase_date >= '2023-01-01' AND purchase_date < '2024-01-01' AND expiration_date >= date('2025-11-30') AND expiration_date <= date('2025-11-30', '+6 months')\n-- 说明: 数据为历史快照（快照基准日2025-11-30），未来6个月内过期按基准日计算"
  },
  {
   "id": 184,

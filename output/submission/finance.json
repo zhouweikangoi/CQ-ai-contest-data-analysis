@@ -87,7 +87,7 @@
  {
   "id": 18,
   "problem": "找出成立时间超过10年的对手方，请输出对应SQL语句",
-  "sql": "SELECT * FROM counterparties WHERE establish_date <= date('now', '-10 years')\n-- 说明: 数据为历史快照，establish_date 范围 1990-02-25 ~ 2014-12-24，按成立日期早于10年前筛选"
+  "sql": "SELECT * FROM counterparties WHERE establish_date <= date('2025-11-28', '-10 years')\n-- 说明: 数据为历史快照（快照基准日2025-11-28），成立超10年按基准日计算"
  },
  {
   "id": 19,
@@ -212,7 +212,7 @@
  {
   "id": 43,
   "problem": "列出所有入职超过5年的客户经理，请输出对应SQL语句",
-  "sql": "SELECT * FROM managers WHERE hire_date <= date('now', '-5 years')\n-- 说明: 数据为历史快照，hire_date 范围为 2020-01-09 ~ 2025-11-26，此处按当前日期计算入职满5年"
+  "sql": "SELECT * FROM managers WHERE hire_date <= date('2025-11-28', '-5 years')\n-- 说明: 数据为历史快照（快照基准日2025-11-28），入职满5年按基准日计算"
  },
  {
   "id": 44,
@@ -322,7 +322,7 @@
  {
   "id": 65,
   "problem": "找出所有成立时间在春节前后一个月的组合，请输出对应SQL语句",
-  "sql": "SELECT * FROM portfolios WHERE inception_date BETWEEN date('2025-01-29', '-1 month') AND date('2025-01-29', '+1 month')\n-- 说明: 数据中无「春节」字段，按 2025 年春节（2025-01-29）前后一个月对组合成立日 inception_date 过滤"
+  "sql": "SELECT * FROM portfolios WHERE inception_date BETWEEN date('2024-02-10', '-1 month') AND date('2024-02-10', '+1 month')\n-- 说明: 数据为历史快照（inception_date 止于 2024-11-30），取数据内最近一个春节 2024-02-10 前后一个月"
  },
  {
   "id": 66,
@@ -387,7 +387,7 @@
  {
   "id": 78,
   "problem": "显示所有客户经理姓名以'张'开头且入职超过3年，请输出对应SQL语句",
-  "sql": "SELECT * FROM managers WHERE manager_name LIKE '张%' AND hire_date <= date('now', '-3 years')\n-- 说明: 数据为静态历史快照，hire_date 范围为 2020-01-09 ~ 2025-11-26，此处按入职日期早于当前日期3年筛选"
+  "sql": "SELECT * FROM managers WHERE manager_name LIKE '张%' AND hire_date <= date('2025-11-28', '-3 years')\n-- 说明: 数据为历史快照（快照基准日2025-11-28），入职超3年按基准日计算"
  },
  {
   "id": 79,
@@ -597,7 +597,7 @@
  {
   "id": 120,
   "problem": "找出最近30天内有交易的客户，请输出对应SQL语句",
-  "sql": "SELECT DISTINCT c.* FROM clients c JOIN portfolios p ON c.client_id = p.client_id JOIN transactions t ON p.portfolio_id = t.portfolio_id WHERE t.trade_date >= date('now', '-30 days')\n-- 说明: 数据为历史快照，trade_date 最新至 2025-11-28，无当前系统时间附近数据，按 date('now','-30 days') 过滤可能返回空；如需最新30天口径，可改为按 trade_date 倒序取最新记录"
+  "sql": "SELECT DISTINCT c.* FROM clients c JOIN portfolios p ON c.client_id = p.client_id JOIN transactions t ON p.portfolio_id = t.portfolio_id WHERE t.trade_date >= date('2025-11-28', '-30 days')\n-- 说明: 数据为历史快照，以最新交易日期2025-11-28为锚取最近30天"
  },
  {
   "id": 121,
@@ -637,7 +637,7 @@
  {
   "id": 128,
   "problem": "统计每类产品在过去一年的交易总额，请输出对应SQL语句",
-  "sql": "SELECT p.product_type, SUM(t.transaction_amount) AS total_amount FROM transactions t JOIN products p ON t.product_id = p.product_id WHERE t.trade_date >= date('now', '-1 year') GROUP BY p.product_type\n-- 说明: 数据为静态历史快照（trade_date 范围 2020-01-01 ~ 2025-11-28），无当前系统时间附近数据，已改为按最新交易日期倒推一年统计"
+  "sql": "SELECT p.product_type, SUM(t.transaction_amount) AS total_amount FROM transactions t JOIN products p ON t.product_id = p.product_id WHERE t.trade_date >= date('2025-11-28', '-1 year') GROUP BY p.product_type\n-- 说明: 数据为历史快照，以最新交易日期2025-11-28为锚统计过去一年"
  },
  {
   "id": 129,
@@ -852,7 +852,7 @@
  {
   "id": 171,
   "problem": "查出所有产品成立日期距今超过5年的产品，请输出对应SQL语句",
-  "sql": "SELECT * FROM products WHERE inception_date <= date('now', '-5 years')\n-- 说明: 数据为历史快照，inception_date 范围为 2020-01-03 ~ 2022-12-27，按当前系统时间计算距今超过5年"
+  "sql": "SELECT * FROM products WHERE inception_date <= date('2025-11-28', '-5 years')\n-- 说明: 数据为历史快照（快照基准日2025-11-28），成立超5年按基准日计算"
  },
  {
   "id": 172,
@@ -992,12 +992,12 @@
  {
   "id": 199,
   "problem": "找出所有客户经理管理的客户总数超过50人的经理姓名，请输出对应SQL语句",
-  "sql": "SELECT manager_name FROM managers WHERE client_count > 50"
+  "sql": "SELECT m.manager_name FROM managers m JOIN clients c ON c.manager_id = m.manager_id GROUP BY m.manager_id, m.manager_name HAVING COUNT(*) > 50\n-- 说明: client_count 存量列与明细不同步（虚高），按 f06 官方口径改为 JOIN clients 按 manager_id 计数"
  },
  {
   "id": 200,
   "problem": "列出所有成立时间超过5年且仍处于激活状态的对手方名称和类型，请输出对应SQL语句",
-  "sql": "SELECT counterparty_name, counterparty_type FROM counterparties WHERE establish_date <= date('now', '-5 years') AND is_active = 1"
+  "sql": "SELECT counterparty_name, counterparty_type FROM counterparties WHERE establish_date <= date('2025-11-28', '-5 years') AND is_active = 1\n-- 说明: 数据为历史快照（快照基准日2025-11-28），成立超5年按基准日计算"
  },
  {
   "id": 201,

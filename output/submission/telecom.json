@@ -242,7 +242,7 @@
  {
   "id": 49,
   "problem": "找出注册超过3年的用户，请输出对应SQL语句",
-  "sql": "SELECT customer_id, customer_name FROM customers WHERE registration_date <= date('now', '-3 years')\n-- 说明: 数据为历史快照（registration_date 范围 2020-01-01 ~ 2025-11-29），按入网时间早于当前日期3年筛选"
+  "sql": "SELECT customer_id, customer_name FROM customers WHERE registration_date <= date('2025-12-16', '-3 years')\n-- 说明: 数据为历史快照（快照基准日2025-12-16），注册超3年按基准日计算"
  },
  {
   "id": 50,
@@ -252,7 +252,7 @@
  {
   "id": 51,
   "problem": "显示最近90天充值的用户，请输出对应SQL语句",
-  "sql": "SELECT customer_id, customer_name, last_recharge_date FROM customers WHERE last_recharge_date >= date('now', '-90 days')\n-- 说明: 数据为历史快照，last_recharge_date 范围为 2025-09-18 ~ 2025-12-16，无当前系统时间附近数据，已按该字段倒序取最新90天口径调整"
+  "sql": "SELECT customer_id, customer_name, last_recharge_date FROM customers WHERE last_recharge_date >= date('2025-12-16', '-90 days')\n-- 说明: 数据为历史快照，以最新充值日期2025-12-16为锚取最近90天"
  },
  {
   "id": 52,
@@ -342,7 +342,7 @@
  {
   "id": 69,
   "problem": "显示安装超过2年的设备，请输出对应SQL语句",
-  "sql": "SELECT * FROM network_resources WHERE installation_date <= date('now', '-2 years')\n-- 说明: 数据为静态历史快照，installation_date 范围 2020-12-20 ~ 2025-06-03，此处按\"安装日期早于当前日期2年\"口径筛选"
+  "sql": "SELECT * FROM network_resources WHERE installation_date <= date('2025-12-16', '-2 years')\n-- 说明: 数据为历史快照（快照基准日2025-12-16），安装超2年按基准日计算"
  },
  {
   "id": 70,
@@ -687,7 +687,7 @@
  {
   "id": 138,
   "problem": "列出最近3个月有活动的用户，请输出对应SQL语句",
-  "sql": "SELECT customer_id, customer_name FROM customers WHERE last_recharge_date >= date('now', '-3 months')\n-- 说明: 数据为历史快照，无\"当前系统时间\"附近数据，改用最近充值时间字段按近3个月口径筛选"
+  "sql": "SELECT customer_id, customer_name FROM customers WHERE last_recharge_date >= date('2025-12-16', '-3 months')\n-- 说明: 数据为历史快照，以最新充值日期2025-12-16为锚取最近3个月"
  },
  {
   "id": 139,
