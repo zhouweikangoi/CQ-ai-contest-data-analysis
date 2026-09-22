@@ -42,7 +42,7 @@
  {
   "id": 9,
   "problem": "找出管理资产最多的前10位客户经理，请输出对应SQL语句",
-  "sql": "SELECT * FROM managers ORDER BY manage_assets_total DESC LIMIT 10"
+  "sql": "SELECT m.* FROM managers m JOIN clients c ON c.manager_id = m.manager_id GROUP BY m.manager_id, m.manager_code, m.manager_name, m.department_id, m.department_name, m.position_level, m.hire_date, m.manage_assets_total, m.client_count, m.performance_score, m.superior_id ORDER BY SUM(c.total_assets) DESC LIMIT 10\n-- 口径B: 管理资产=名下客户资产明细求和, 见风险清单第三节"
  },
  {
   "id": 10,
@@ -227,7 +227,7 @@
  {
   "id": 46,
   "problem": "统计各职位级别的平均管理资产，请输出对应SQL语句",
-  "sql": "SELECT position_level, AVG(manage_assets_total) AS avg_manage_assets FROM managers GROUP BY position_level"
+  "sql": "SELECT m.position_level, AVG(ass.assets) AS avg_manage_assets FROM (SELECT manager_id, SUM(total_assets) AS assets       FROM clients GROUP BY manager_id) ass JOIN managers m ON m.manager_id = ass.manager_id GROUP BY m.position_level\n-- 口径B: 先每位经理名下客户资产求和, 再按职位级别平均, 见风险清单第三节"
  },
  {
   "id": 47,
@@ -502,7 +502,7 @@
  {
   "id": 101,
   "problem": "找出所有管理资产总额超过1亿的客户经理ID，请输出对应SQL语句",
-  "sql": "SELECT manager_id FROM managers WHERE manage_assets_total > 100000000"
+  "sql": "SELECT m.manager_id FROM managers m JOIN clients c ON c.manager_id = m.manager_id GROUP BY m.manager_id HAVING SUM(c.total_assets) > 100000000\n-- 口径B: 管理资产=名下客户资产明细求和, 见风险清单第三节"
  },
  {
   "id": 102,
@@ -572,7 +572,7 @@
  {
   "id": 115,
   "problem": "查找客户经理表中管理资产总额最高的前5位经理的工号和姓名，请输出对应SQL语句",
-  "sql": "SELECT manager_code, manager_name FROM managers ORDER BY manage_assets_total DESC LIMIT 5"
+  "sql": "SELECT m.manager_code, m.manager_name FROM managers m JOIN clients c ON c.manager_id = m.manager_id GROUP BY m.manager_id, m.manager_code, m.manager_name ORDER BY SUM(c.total_assets) DESC LIMIT 5\n-- 口径B: 管理资产=名下客户资产明细求和, 见风险清单第三节"
  },
  {
   "id": 116,
@@ -857,7 +857,7 @@
  {
   "id": 172,
   "problem": "列出所有客户经理管理资产总额超过10亿的记录，请输出对应SQL语句",
-  "sql": "SELECT * FROM managers WHERE manage_assets_total > 1000000000"
+  "sql": "SELECT m.* FROM managers m JOIN clients c ON c.manager_id = m.manager_id GROUP BY m.manager_id, m.manager_code, m.manager_name, m.department_id, m.department_name, m.position_level, m.hire_date, m.manage_assets_total, m.client_count, m.performance_score, m.superior_id HAVING SUM(c.total_assets) > 1000000000\n-- 口径B: 管理资产=名下客户资产明细求和, 见风险清单第三节"
  },
  {
   "id": 173,
@@ -1082,7 +1082,7 @@
  {
   "id": 217,
   "problem": "找出所有客户经理管理资产总额排名前10%的经理ID和姓名，请输出对应SQL语句",
-  "sql": "SELECT manager_id, manager_name FROM managers ORDER BY manage_assets_total DESC LIMIT (SELECT CAST(COUNT(*) * 0.1 AS INTEGER) FROM managers)"
+  "sql": "SELECT m.manager_id, m.manager_name FROM managers m JOIN clients c ON c.manager_id = m.manager_id GROUP BY m.manager_id, m.manager_name ORDER BY SUM(c.total_assets) DESC LIMIT (SELECT CAST(COUNT(DISTINCT manager_id) * 0.1 AS INTEGER) FROM clients)\n-- 口径B: 管理资产=名下客户资产明细求和, 见风险清单第三节"
  },
  {
   "id": 218,
@@ -1182,7 +1182,7 @@
  {
   "id": 237,
   "problem": "找出所有客户经理管理资产总额排名前10%的经理ID和姓名。 (变体 98)，请输出对应SQL语句",
-  "sql": "SELECT manager_id, manager_name\nFROM managers\nORDER BY manage_assets_total DESC\nLIMIT (SELECT CAST(COUNT(*) * 0.1 AS INTEGER) FROM managers)"
+  "sql": "SELECT m.manager_id, m.manager_name FROM managers m JOIN clients c ON c.manager_id = m.manager_id GROUP BY m.manager_id, m.manager_name ORDER BY SUM(c.total_assets) DESC LIMIT (SELECT CAST(COUNT(DISTINCT manager_id) * 0.1 AS INTEGER) FROM clients)\n-- 口径B: 管理资产=名下客户资产明细求和(变体98), 见风险清单第三节"
  },
  {
   "id": 238,
