@@ -502,7 +502,7 @@
  {
   "id": 101,
   "problem": "找出所有管理资产总额超过1亿的客户经理ID，请输出对应SQL语句",
-  "sql": "SELECT m.manager_id FROM managers m JOIN clients c ON c.manager_id = m.manager_id GROUP BY m.manager_id HAVING SUM(c.total_assets) > 100000000\n-- 口径B: 管理资产=名下客户资产明细求和, 见风险清单第三节"
+  "sql": "SELECT manager_id FROM managers WHERE manage_assets_total > 100000000\n-- 口径A(阈值族): 读快照列。题面阈值1亿/10亿仅在快照列量纲下有区分度(476/225), 见风险清单第三节"
  },
  {
   "id": 102,
@@ -857,7 +857,7 @@
  {
   "id": 172,
   "problem": "列出所有客户经理管理资产总额超过10亿的记录，请输出对应SQL语句",
-  "sql": "SELECT m.* FROM managers m JOIN clients c ON c.manager_id = m.manager_id GROUP BY m.manager_id, m.manager_code, m.manager_name, m.department_id, m.department_name, m.position_level, m.hire_date, m.manage_assets_total, m.client_count, m.performance_score, m.superior_id HAVING SUM(c.total_assets) > 1000000000\n-- 口径B: 管理资产=名下客户资产明细求和, 见风险清单第三节"
+  "sql": "SELECT * FROM managers WHERE manage_assets_total > 1000000000\n-- 口径A(阈值族): 读快照列。题面阈值1亿/10亿仅在快照列量纲下有区分度(476/225), 见风险清单第三节"
  },
  {
   "id": 173,
