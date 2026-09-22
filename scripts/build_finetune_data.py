@@ -53,6 +53,54 @@ OFFICIAL_DOMAINS = {"finance": "金融", "healthcare": "医疗", "telecom": "通
 SENSITIVE_DOMAINS = {"lmcc"}          # 含明文口令，绝不入训练集
 TABLE_QA_TASKS = ("table_query", "domain_ops")
 MAX_TABLE_CHARS = 6000
+TEACHER_OUT_DIR = ROOT / "backend" / "data" / "teacher_output"
+
+
+def collect_teacher_output() -> tuple[list[dict], dict]:
+    """
+    合并 teacher_output/{domain}_rewrite.jsonl + _newgen.jsonl。
+    已在生成时通过 6 道闸门（validate_sql / execute / enum / columns /
+    empty_result / date('now') trap），这里只做格式转换与去重。
+
+    Returns: (samples, stats)
+    samples: [{domain, question, sql, reasoning, source}, ...]
+    """
+    samples: list[dict] = []
+    stats = {"rewrite": 0, "newgen": 0, "skip_no_reasoning": 0,
+             "skip_duplicate": 0}
+    if not TEACHER_OUT_DIR.exists():
+        return samples, stats
+    seen: set[tuple[str, str]] = set()
+    for path in sorted(TEACHER_OUT_DIR.glob("*.jsonl")):
+        kind = "rewrite" if path.name.endswith("_rewrite.jsonl") else "newgen"
+        for ln in path.read_text(encoding="utf-8").splitlines():
+            try:
+                rec = json.loads(ln)
+            except Exception:
+                continue
+            domain = rec.get("domain", "")
+            question = (rec.get("question") or "").strip()
+            sql = (rec.get("sql") or "").strip()
+            reasoning = (rec.get("reasoning") or "").strip()
+            if not domain or not question or not sql:
+                continue
+            if domain not in OFFICIAL_DOMAINS:
+                continue
+            key = (domain, question)
+            if key in seen:
+                stats["skip_duplicate"] += 1
+                continue
+            seen.add(key)
+            if not reasoning:
+                stats["skip_no_reasoning"] += 1
+                # 无 reasoning 的样本仍以 raw-SQL 形式收录（与旧数据保持一致）
+            samples.append({
+                "domain": domain, "question": question, "sql": sql,
+                "reasoning": reasoning,
+                "source": f"teacher_{kind}",
+            })
+            stats[kind] += 1
+    return samples, stats
 
 TEXT2SQL_SYSTEM = """你是企业数据分析助手，负责把中文业务问题转成 SQLite 查询。
 要求：
@@ -230,26 +278,37 @@ def _load_table_text(task: str, qid: str) -> str:
     return _table_cache[task].get(qid, "")
 
 
+def _format_assistant(sample: dict) -> str:
+    """带 CoT 的 assistant 输出；无 reasoning 时退回 raw SQL"""
+    reasoning = (sample.get("reasoning") or "").strip()
+    sql = sample["sql"]
+    if reasoning:
+        return f"[THOUGHT]\n{reasoning}\n[/THOUGHT]\n[SQL]\n{sql}\n[/SQL]"
+    return sql
+
+
 def write_datasets(out_dir: Path, t2s: list[dict], tqa: list[dict],
-                   stats: dict, tqa_stats: dict, full_context: bool) -> None:
+                   stats: dict, tqa_stats: dict, full_context: bool,
+                   teacher_stats: dict | None = None) -> None:
     out_dir.mkdir(parents=True, exist_ok=True)
 
     # ── Text2SQL：chat(JSONL) + alpaca(JSONL) ──
     chat_lines, alpaca_lines = [], []
     for s in t2s:
         system = TEXT2SQL_SYSTEM.format(schema=_schema_text(s["domain"], s["question"], full_context))
+        assistant = _format_assistant(s)
         chat_lines.append(json.dumps({
             "messages": [
                 {"role": "system", "content": system},
                 {"role": "user", "content": s["question"]},
-                {"role": "assistant", "content": s["sql"]},
+                {"role": "assistant", "content": assistant},
             ],
             "domain": s["domain"], "source": s["source"],
         }, ensure_ascii=False))
         alpaca_lines.append(json.dumps({
             "instruction": s["question"],
             "input": system,
-            "output": s["sql"],
+            "output": assistant,
             "domain": s["domain"], "source": s["source"],
         }, ensure_ascii=False))
     (out_dir / "text2sql_chat.jsonl").write_text("\n".join(chat_lines) + "\n", encoding="utf-8")
@@ -305,7 +364,10 @@ def write_datasets(out_dir: Path, t2s: list[dict], tqa: list[dict],
   - `official`：大赛官方样例答案（4 条）
   - `fewshot`：few-shot 库启用条目（入库前已过语义校验）
   - `rag`：线上问答自积累（质量门禁：执行成功且非 0 行、未经语义修复）
+  - `teacher_rewrite` / `teacher_newgen`：Claude Opus 5 教师重写/新生成（仅当
+    --include-teacher-output；assistant 输出含 [THOUGHT]…[/SQL] CoT 结构）
 - 过滤统计：{json.dumps(stats, ensure_ascii=False)}
+{("- 教师样本统计：" + json.dumps(teacher_stats, ensure_ascii=False)) if teacher_stats else ""}
 
 ## 表格问答数据
 
@@ -337,6 +399,8 @@ def main():
     default_out = Path(os.environ.get("USERPROFILE", str(Path.home()))) / "Desktop" / "CQ微调数据"
     ap.add_argument("--out", type=str, default=str(default_out))
     ap.add_argument("--full-context", action="store_true")
+    ap.add_argument("--include-teacher-output", action="store_true",
+                    help="合并 backend/data/teacher_output/*.jsonl 的教师样本")
     args = ap.parse_args()
 
     print("收集 Text2SQL 数据（执行过滤中，请稍候）…")
@@ -344,14 +408,25 @@ def main():
     print("收集表格问答数据…")
     tqa, tqa_stats = collect_table_qa()
 
+    teacher_stats: dict = {}
+    if args.include_teacher_output:
+        print("合并教师模型样本…")
+        teacher_samples, teacher_stats = collect_teacher_output()
+        # 优先级：旧权威来源占位在前；教师样本作为补充来源
+        t2s = t2s + teacher_samples
+        print(f"   教师样本：{teacher_stats}")
+
     out_dir = Path(args.out)
-    write_datasets(out_dir, t2s, tqa, stats, tqa_stats, args.full_context)
+    write_datasets(out_dir, t2s, tqa, stats, tqa_stats, args.full_context,
+                   teacher_stats=teacher_stats)
 
     print(f"\n✅ 输出目录: {out_dir}")
     print(f"   text2sql_chat.jsonl   {len(t2s)} 条")
     print(f"   table_qa_chat.jsonl   {len(tqa)} 条")
     print(f"   README.md / alpaca 版本已一并生成")
     print(f"   Text2SQL 过滤统计: {json.dumps(stats, ensure_ascii=False)}")
+    if teacher_stats:
+        print(f"   教师样本统计: {json.dumps(teacher_stats, ensure_ascii=False)}")
 
 
 if __name__ == "__main__":

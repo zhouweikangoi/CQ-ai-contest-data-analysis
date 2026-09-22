@@ -29,6 +29,16 @@ class Config:
     # 例：主 deepseek + 备 platform（九天）→ 公网抖动/额度用尽时仍能出结果
     LLM_FALLBACK_PROVIDER: str = os.getenv("LLM_FALLBACK_PROVIDER", "")
 
+    # —— 数据生成专用 provider（与 LLM_PROVIDER 完全独立，只在 scripts/ 路径生效）——
+    # 用于 SFT 教师样本生成（如 Claude Opus 5），不影响在线推理链路
+    LLM_GENERATOR_PROVIDER: str = os.getenv("LLM_GENERATOR_PROVIDER", "anthropic")
+    LLM_GENERATOR_MODEL: str = os.getenv("LLM_GENERATOR_MODEL", "claude-opus-5")
+    LLM_GENERATOR_CONCURRENCY: int = int(os.getenv("LLM_GENERATOR_CONCURRENCY", "4"))
+
+    # Anthropic API（教师模型专用；不在 LLM_PROVIDER 调度链内）
+    ANTHROPIC_API_KEY: str = os.getenv("ANTHROPIC_API_KEY", "")
+    ANTHROPIC_BASE_URL: str = os.getenv("ANTHROPIC_BASE_URL", "https://api.anthropic.com")
+
     # —— platform 提供商配置（在"推理服务-调用"弹窗里取互联网调用地址）——
     # 形如 https://aihuanxin.cn/kunlun/ingress/api-safe/<pool>/<instance>/<service-xxx>/
     PLATFORM_BASE_URL: str = os.getenv("PLATFORM_BASE_URL", "")
@@ -113,6 +123,15 @@ class Config:
         "NONSTRUCTURED_DATA_DIR",
         str(Path(__file__).parent.parent / "赛题1：智能数据分析系统" / "非结构化数据"),
     )
+
+    # —— 多跳检索开关（默认 OFF；开启后首轮 SQL 失败/0 行触发二次 RAG 检索）——
+    ENABLE_MULTI_HOP: bool = os.getenv("ENABLE_MULTI_HOP", "0") == "1"
+
+    # —— RAG 升级相关开关 ——
+    # 重排序（bge-reranker-base）默认开（纯增益）
+    RERANK_ENABLED: bool = os.getenv("RERANK_ENABLED", "1") == "1"
+    # 启动时不预热 RAG（避免 2.3GB bge-m3 拖慢启动）；显式设为 1 才预热
+    RAG_PRELOAD_ON_START: bool = os.getenv("RAG_PRELOAD_ON_START", "0") == "1"
 
     @classmethod
     def validate(cls) -> None:

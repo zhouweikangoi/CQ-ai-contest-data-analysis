@@ -5,11 +5,16 @@ RAG 索引构建脚本
   python scripts/build_rag_index.py              # 构建所有索引
   python scripts/build_rag_index.py --table-qa   # 仅构建题目匹配索引
   python scripts/build_rag_index.py --sql        # 仅构建 SQL few-shot 索引
+  python scripts/build_rag_index.py --force      # 强制重建（删除旧索引）
+  python scripts/build_rag_index.py --download-models   # 预下载 bge-m3 + reranker
 
-功能:
-  1. 读取 787 道非结构化题目 → embedding → 存入 ChromaDB
-  2. 读取 benchmark.json 的 SQL 示例 → embedding → 存入 ChromaDB
-  3. 支持增量更新（索引已存在时跳过）
+Phase 2 升级：
+  - Embedding 模型切换为 BAAI/bge-m3（1024 维，更好的中文召回）
+  - 末尾构建 BM25 索引 pickle（用于 RRF 混合检索）
+  - 写入 _model_marker.json 用于索引版本检测
+
+⚠️ 升级到 bge-m3 后必须运行 `--force` 重建（维度不兼容）；bge-m3 模型 ~2.3GB，
+   首次加载较慢；国内可用 HF_ENDPOINT=https://hf-mirror.com 加速下载。
 """
 import argparse
 import json
@@ -83,17 +88,64 @@ def build_sql_fewshot():
     return count
 
 
+def build_bm25_for_collection(collection: str, text_field: str = "question",
+                              id_field: str = "id") -> int:
+    """
+    从 ChromaDB 拉出所有文档，构建 BM25 pickle。
+    text_field: 取哪个字段做 BM25 文本（table_qa / sql_fewshot 都用 question）
+    """
+    print(f"📐 构建 BM25 索引 ({collection})...")
+    try:
+        client = rag._get_client()
+        if client is None:
+            print("  ❌ ChromaDB 不可用")
+            return 0
+        coll = client.get_collection(collection)
+        data = coll.get(include=["metadatas", "documents"])
+        ids = data.get("ids") or []
+        metas = data.get("metadatas") or []
+        if not ids:
+            print("  ⚠️ collection 为空，跳过 BM25")
+            return 0
+        # 构造 (id, text) 列表
+        from core.rag_hybrid import save_bm25_corpus, bm25_path
+        records = []
+        for cid, meta in zip(ids, metas):
+            meta = meta or {}
+            txt = meta.get(text_field) or cid
+            records.append((cid, txt))
+        save_bm25_corpus(
+            corpus_ids=[r[0] for r in records],
+            texts=[r[1] for r in records],
+            path=bm25_path(collection),
+        )
+        print(f"  ✅ BM25 pickle 已写入: {bm25_path(collection)} ({len(records)} 条)")
+        return len(records)
+    except Exception as e:
+        print(f"  ❌ BM25 构建失败: {e}")
+        return 0
+
+
+def write_marker():
+    """写入 _model_marker.json 记录当前使用的 embedding / rerank 模型"""
+    rag.write_marker(rerank_model="BAAI/bge-reranker-base", bm25_version=1)
+    print("✅ 模型 marker 已写入")
+
+
 def main():
     parser = argparse.ArgumentParser(description="RAG 索引构建")
     parser.add_argument("--table-qa", action="store_true", help="仅构建题目匹配索引")
     parser.add_argument("--sql", action="store_true", help="仅构建 SQL few-shot 索引")
     parser.add_argument("--force", action="store_true", help="强制重建（删除旧索引）")
+    parser.add_argument("--download-models", action="store_true",
+                        help="预下载 bge-m3 + bge-reranker-base 到本地缓存")
+    parser.add_argument("--skip-bm25", action="store_true", help="跳过 BM25 索引构建")
     args = parser.parse_args()
 
     # 检查依赖
     try:
         import chromadb  # noqa: F401
-        from sentence_transformers import SentenceTransformer  # noqa: F401
+        from sentence_transformers import SentenceTransformer, CrossEncoder  # noqa: F401
     except ImportError as e:
         print(f"❌ 缺少依赖: {e}")
         print("请先安装: pip install chromadb sentence-transformers")
@@ -105,7 +157,22 @@ def main():
     print("RAG 索引构建工具")
     print("=" * 50)
 
-    # 强制重建时清除旧 collection
+    # 预下载模型（避免后续 embedding/rerank 阻塞）
+    if args.download_models:
+        print("📥 预下载模型（首次可能较慢）...")
+        try:
+            SentenceTransformer(rag._EMBED_MODEL)
+            print(f"  ✅ {rag._EMBED_MODEL}")
+        except Exception as e:
+            print(f"  ❌ {rag._EMBED_MODEL}: {e}")
+        try:
+            from core import rag_rerank
+            CrossEncoder(rag_rerank.DEFAULT_MODEL)
+            print(f"  ✅ {rag_rerank.DEFAULT_MODEL}")
+        except Exception as e:
+            print(f"  ❌ bge-reranker-base: {e}")
+
+    # 强制重建时清除旧 collection + 旧 BM25 + 旧 marker
     if args.force:
         print("🗑️  强制重建模式：清除旧索引...")
         client = rag._get_client()
@@ -113,9 +180,16 @@ def main():
             for coll_name in [rag.COLL_TABLE_QA, rag.COLL_SQL_FEWSHOT]:
                 try:
                     client.delete_collection(coll_name)
-                    print(f"  已删除: {coll_name}")
+                    print(f"  已删除 collection: {coll_name}")
                 except Exception:
                     pass
+        # 删旧 BM25 pickle
+        from core.rag_hybrid import bm25_path
+        for coll_name in [rag.COLL_TABLE_QA, rag.COLL_SQL_FEWSHOT]:
+            p = bm25_path(coll_name)
+            if p.exists():
+                p.unlink()
+                print(f"  已删除 BM25: {p.name}")
 
     results = {}
 
@@ -124,6 +198,18 @@ def main():
 
     if build_all or args.sql:
         results["sql_fewshot"] = build_sql_fewshot()
+
+    # Phase 2：构建 BM25 索引
+    if not args.skip_bm25:
+        for coll_name in [rag.COLL_TABLE_QA, rag.COLL_SQL_FEWSHOT]:
+            if results.get(coll_name.replace("table_qa_questions", "table_qa").replace(
+                    "sql_few_shot", "sql_fewshot"), 0) > 0 or build_all:
+                count = build_bm25_for_collection(coll_name)
+                results[f"bm25_{coll_name}"] = count
+
+    # 写入 marker（仅当 ChromaDB 构建过）
+    if any(results.get(k, 0) > 0 for k in ["table_qa", "sql_fewshot"]):
+        write_marker()
 
     print("\n" + "=" * 50)
     print("构建结果汇总:")

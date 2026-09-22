@@ -14,6 +14,12 @@ RAG 向量检索模块 — 基于 ChromaDB + sentence-transformers
 - 持久化：索引存储在 backend/data/rag_index/；运行时成功的 question-SQL
   对持续写入 sql_few_shot（越用越准），重启无需重建
 - 预热：应用启动后后台线程预加载模型，首次提问不等待
+
+Phase 2 升级：
+- Embedding 模型切换到 BAAI/bge-m3（1024 维，更好的中文召回）
+- 检索链路：cosine top-N → BM25 RRF 融合 → cross-encoder 重排 → top-K
+- 模型版本标记 _model_marker.json：切换模型后必须重建索引
+- 公共 API 签名保持不变
 """
 import asyncio
 import json
@@ -27,9 +33,10 @@ logger = logging.getLogger(__name__)
 # 索引持久化目录
 _INDEX_DIR = Path(__file__).parent.parent / "data" / "rag_index"
 
-# Embedding 模型名（中文优化、轻量：bge-small-zh ~95MB）
+# Embedding 模型名（Phase 2：升级为 bge-m3，更好的中文召回；1024 维）
 # 国内网络下载：HF_ENDPOINT=https://hf-mirror.com 后运行 scripts/build_rag_index.py
-_EMBED_MODEL = "BAAI/bge-small-zh-v1.5"
+# 注意：切换模型后必须重建索引（维度不兼容）；由 _model_marker.json 检测
+_EMBED_MODEL = "BAAI/bge-m3"
 
 # Collection 名称
 COLL_TABLE_QA = "table_qa_questions"
@@ -40,6 +47,13 @@ _model = None
 _client = None
 _model_lock = threading.Lock()
 _client_lock = threading.Lock()
+
+# 模型版本标记文件（用于检测索引是否需要重建）
+_MARKER_PATH = _INDEX_DIR / "_model_marker.json"
+_STALE_INDEX = False  # 索引与当前 _EMBED_MODEL 不一致时为 True
+
+# BM25 索引缓存（collection → BM25Index）；懒加载
+_BM25_CACHE: dict[str, object] = {}
 
 
 def _get_model():
@@ -112,10 +126,84 @@ def warmup() -> None:
         try:
             _get_model()
             _get_client()
+            _check_marker()
+            # Phase 2：顺便预热 reranker
+            try:
+                from core import rag_rerank
+                rag_rerank.warmup_reranker()
+            except Exception:
+                pass
             logger.info("RAG warmup done: model + chroma ready")
         except Exception as e:
             logger.warning("RAG warmup failed: %s", e)
     threading.Thread(target=_load, daemon=True, name="rag-warmup").start()
+
+
+def _check_marker() -> None:
+    """
+    检测 _model_marker.json 是否与当前 _EMBED_MODEL 一致。
+    不一致 → _STALE_INDEX=True，日志告警。
+    无 marker → 首次构建，不报警（兼容空目录启动）。
+    """
+    global _STALE_INDEX
+    if not _MARKER_PATH.exists():
+        _STALE_INDEX = False
+        return
+    try:
+        data = json.loads(_MARKER_PATH.read_text(encoding="utf-8"))
+        marked = data.get("embed_model", "")
+        if marked and marked != _EMBED_MODEL:
+            logger.warning(
+                "RAG 索引标记的 embedding 模型 (%s) 与当前配置 (%s) 不一致；"
+                "查询结果可能不正确，请运行 `python scripts/build_rag_index.py --force` 重建",
+                marked, _EMBED_MODEL,
+            )
+            _STALE_INDEX = True
+        else:
+            _STALE_INDEX = False
+    except Exception as e:
+        logger.warning("读取 RAG marker 失败: %s", e)
+
+
+def is_stale() -> bool:
+    """索引 embedding 与当前配置不一致 → True"""
+    return _STALE_INDEX
+
+
+def write_marker(rerank_model: str = "", bm25_version: int = 1) -> None:
+    """build_rag_index.py 末尾调用：写入 marker"""
+    try:
+        _MARKER_PATH.parent.mkdir(parents=True, exist_ok=True)
+        _MARKER_PATH.write_text(json.dumps({
+            "embed_model": _EMBED_MODEL,
+            "rerank_model": rerank_model,
+            "bm25_version": bm25_version,
+            "built_at": __import__("time").strftime("%Y-%m-%dT%H:%M:%S"),
+        }, ensure_ascii=False), encoding="utf-8")
+    except Exception as e:
+        logger.warning("写入 RAG marker 失败: %s", e)
+
+
+def is_hybrid_ready(collection: str = COLL_SQL_FEWSHOT) -> bool:
+    """BM25 索引 pickle 是否存在"""
+    try:
+        from core.rag_hybrid import bm25_path
+        return bm25_path(collection).exists()
+    except Exception:
+        return False
+
+
+def _get_bm25(collection: str):
+    """懒加载 BM25Index（缓存）；不可用返回 None（graceful degrade）"""
+    if collection in _BM25_CACHE:
+        return _BM25_CACHE[collection]
+    try:
+        from core.rag_hybrid import load_bm25_index, bm25_path
+        idx = load_bm25_index(bm25_path(collection))
+        _BM25_CACHE[collection] = idx  # 即便 None 也缓存，避免反复尝试
+        return idx
+    except Exception:
+        return None
 
 
 # ─── 题目匹配 RAG ─────────────────────────────────────────────
@@ -188,6 +276,9 @@ async def search_similar_question(question: str, top_k: int = 3) -> list[dict]:
     """
     语义检索最相似的题目
 
+    Phase 2 升级链路：cosine top-N → BM25 RRF 融合 → cross-encoder 重排 → top-K
+    公共签名不变；中间失败时 graceful degrade 到原始 cosine。
+
     Args:
         question: 用户问题
         top_k: 返回前 K 个
@@ -206,23 +297,29 @@ async def search_similar_question(question: str, top_k: int = 3) -> list[dict]:
     if coll.count() == 0:
         return []
 
+    # 扩大 cosine 召回上限给融合留余地
+    cosine_top_n = max(top_k * 5, 15)
     query_emb = (await _embed([question]))[0]
     results = coll.query(
         query_embeddings=[query_emb],
-        n_results=top_k,
+        n_results=cosine_top_n,
         include=["metadatas", "distances"],
     )
 
-    matches = []
+    matches: list[dict] = []
     if results and results["metadatas"]:
         for meta, dist in zip(results["metadatas"][0], results["distances"][0]):
             matches.append({
                 "task": meta["task"],
                 "qid": meta["qid"],
                 "question": meta["question"],
-                "score": round(1 - dist, 4),  # cosine distance -> similarity
+                "id": f"{meta['task']}_{meta['qid']}",  # 给 BM25/融合用的稳定 id
+                "score": round(1 - dist, 4),
             })
-    return matches
+
+    # Phase 2：BM25 融合 + rerank（graceful degrade）
+    matches = await _hybrid_then_rerank(question, matches, COLL_TABLE_QA, fused_top_k=top_k)
+    return matches[:top_k]
 
 
 def search_similar_question_sync(question: str, top_k: int = 3) -> list[dict]:
@@ -325,6 +422,9 @@ async def search_similar_sql(question: str, domain: str = "", top_k: int = 3) ->
     """
     语义检索最相似的 SQL 示例（用于 few-shot 注入）
 
+    Phase 2 升级链路：cosine top-N → BM25 RRF 融合 → cross-encoder 重排 → top-K
+    domain 过滤在 cosine 与 BM25 双侧均生效（避免跨域污染）。
+
     Args:
         question: 用户问题
         domain: 数据域（可选过滤）
@@ -344,29 +444,80 @@ async def search_similar_sql(question: str, domain: str = "", top_k: int = 3) ->
     if coll.count() == 0:
         return []
 
+    cosine_top_n = max(top_k * 5, 15)
     query_emb = (await _embed([question]))[0]
 
     # 如果有 domain 过滤，使用 where 条件
-    where_filter = None
-    if domain:
-        where_filter = {"domain": domain}
+    where_filter = {"domain": domain} if domain else None
 
     results = coll.query(
         query_embeddings=[query_emb],
-        n_results=top_k,
+        n_results=cosine_top_n,
         include=["metadatas", "distances"],
         where=where_filter,
     )
 
-    matches = []
+    matches: list[dict] = []
     if results and results["metadatas"]:
         for meta, dist in zip(results["metadatas"][0], results["distances"][0]):
+            # 用 question 作为 BM25/融合用的稳定 id（同一问题在不同检索中稳定）
+            rid = meta.get("question", "")
             matches.append({
                 "question": meta["question"],
                 "sql": meta["sql"],
+                "domain": meta.get("domain", ""),
+                "id": rid,
                 "score": round(1 - dist, 4),
             })
-    return matches
+
+    # Phase 2：BM25 融合（仅同 domain 子集）+ rerank
+    matches = await _hybrid_then_rerank(question, matches, COLL_SQL_FEWSHOT,
+                                        fused_top_k=top_k, domain=domain)
+    return matches[:top_k]
+
+
+async def _hybrid_then_rerank(
+    question: str,
+    cosine_matches: list[dict],
+    collection: str,
+    *,
+    fused_top_k: int = 5,
+    domain: str = "",
+) -> list[dict]:
+    """
+    串联：cosine matches → BM25 RRF → cross-encoder rerank
+    任一阶段失败时 graceful degrade（沿用上一步结果）。
+    """
+    if not cosine_matches:
+        return cosine_matches
+
+    # BM25 融合
+    fused = cosine_matches
+    try:
+        bm25 = _get_bm25(collection)
+        if bm25 is not None and bm25.corpus_ids:
+            from core.rag_hybrid import hybrid_search_sync
+            # 构造 cosine_id_map（id → 整条记录）
+            id_map = {m.get("id") or m.get("question", ""): m for m in cosine_matches}
+            fused = hybrid_search_sync(
+                query=question,
+                cosine_results=cosine_matches,
+                bm25_index=bm25,
+                cosine_id_map=id_map,
+                fused_top_k=fused_top_k * 4,
+            )
+    except Exception as e:
+        logger.warning("BM25 融合失败（沿用 cosine 结果）: %s", e)
+
+    # Cross-encoder rerank
+    try:
+        from core import rag_rerank
+        if rag_rerank.is_rerank_enabled():
+            fused = await rag_rerank.rerank(question, fused, top_k=fused_top_k)
+    except Exception as e:
+        logger.warning("Rerank 失败（沿用融合结果）: %s", e)
+
+    return fused
 
 
 async def add_sql_example(question: str, sql: str, domain: str) -> bool:
@@ -448,4 +599,8 @@ def init_indexes(
 
 def is_available() -> bool:
     """检查 RAG 模块是否可用（模型+数据库都就绪；不触发加载，避免阻塞）"""
+    # 首次调用时检测 marker（不阻塞）
+    if not hasattr(is_available, "_marker_checked"):
+        _check_marker()
+        is_available._marker_checked = True
     return _model is not None and _client is not None

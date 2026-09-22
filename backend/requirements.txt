@@ -11,3 +11,8 @@ pymysql>=1.1
 psycopg2-binary>=2.9
 chromadb>=0.4
 sentence-transformers>=2.2
+# Phase 2: BM25 混合检索依赖（jieba 中文分词 + rank_bm25）
+jieba>=0.42
+rank-bm25>=0.2.2
+# Phase 1: 教师模型 SDK（可选；脚本路径使用，缺失时直接用裸 httpx）
+anthropic>=0.40

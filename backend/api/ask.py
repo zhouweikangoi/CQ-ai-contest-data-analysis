@@ -273,6 +273,31 @@ async def execute_query_with_retry(
         notice = ("筛选条件中的取值或时间口径在原数据中不存在，"
                   "已自动映射为实际存在的取值后重新查询。")
 
+    # Phase 3: hop-2 多跳——fix_sql 仍 0 行时，用错误信号做增强 RAG 检索
+    # 重新生成 SQL；上限 1 跳（开关 Config.ENABLE_MULTI_HOP）
+    if (not value_corrected and is_empty_result(rows)
+            and " WHERE " in f" {sql.upper()} "
+            and Config.ENABLE_MULTI_HOP):
+        try:
+            from core.text2sql import multi_hop_sql
+            hop2 = await multi_hop_sql(
+                question, sql, "0_rows", domain,
+                conv_history=conv_history if conv_history else None,
+            )
+            if hop2.get("sql"):
+                hop2_sql = hop2["sql"]
+                # 直接执行（已通过 fix_sql 风格的 prompt，假定基本合法；
+                # 若仍 invalid 由 execute_query 抛出）
+                try:
+                    columns2, rows2 = _exec(hop2_sql)
+                    if not is_empty_result(rows2):
+                        sql, columns, rows = hop2_sql, columns2, rows2
+                        value_corrected = True
+                except Exception:
+                    pass
+        except Exception:
+            pass
+
     if is_empty_result(rows) and " WHERE " in f" {sql.upper()} ":
         notice = ("没有找到匹配的数据：筛选条件可能过严或使用了不存在的取值，"
                   "可尝试放宽条件或换一种说法。")
@@ -502,6 +527,24 @@ async def ask(req: AskRequest):
         fix_history.append({"sql": sql, "error": err_msg})
         sql = fix_result["sql"]
         ok, err_msg = validate_sql(sql, domain=req.domain)
+
+    # Phase 3: hop-2 多跳——首轮 fix_sql 仍失败时，用错误信号做增强 RAG 检索
+    # 重新生成 SQL；上限 1 跳（开关 Config.ENABLE_MULTI_HOP）
+    if not ok and Config.ENABLE_MULTI_HOP:
+        try:
+            from core.text2sql import multi_hop_sql
+            hop2 = await multi_hop_sql(
+                req.question, sql, err_msg, req.domain,
+                conv_history=conv_history if conv_history else None,
+            )
+            if hop2.get("sql"):
+                hop2_sql = hop2["sql"]
+                hop2_ok, hop2_err = validate_sql(hop2_sql, domain=req.domain)
+                if hop2_ok:
+                    sql = hop2_sql
+                    ok, err_msg = True, ""
+        except Exception:
+            pass  # hop-2 失败不影响主流程（保持原 ok=False）
 
     if not ok:
         resp = AskResponse(intent="chat", sql=sql,
@@ -784,6 +827,24 @@ async def ask_stream(req: AskRequest):
             fix_history.append({"sql": sql, "error": err_msg})
             sql = fix_result["sql"]
             ok, err_msg = validate_sql(sql, domain=req.domain)
+
+        # Phase 3: hop-2 多跳（流式端点）；同 /ask 路径
+        if not ok and Config.ENABLE_MULTI_HOP:
+            try:
+                from core.text2sql import multi_hop_sql
+                hop2 = await multi_hop_sql(
+                    req.question, sql, err_msg, req.domain,
+                    conv_history=conv_history if conv_history else None,
+                )
+                if hop2.get("sql"):
+                    hop2_sql = hop2["sql"]
+                    hop2_ok, hop2_err = validate_sql(hop2_sql, domain=req.domain)
+                    if hop2_ok:
+                        sql = hop2_sql
+                        ok, err_msg = True, ""
+                        yield _sse_event("sql_done", {"sql": sql})
+            except Exception:
+                pass
 
         if not ok:
             # 校验失败也落库（与非流式 /ask 一致）

@@ -705,6 +705,12 @@ def extract_sql(text: str) -> str:
     """从 LLM 输出中提取纯 SQL（容错层 L1：正则提取）"""
     text = text.strip()
 
+    # [SQL]…[/SQL] 显式标签（与教师模型 CoT 格式约定；CoT 训练的 student
+    # 在推理时也会输出同样结构）
+    sql_tag = re.search(r"\[SQL\]\s*(.*?)\s*\[/SQL\]", text, re.DOTALL | re.IGNORECASE)
+    if sql_tag:
+        return sql_tag.group(1).strip()
+
     # 去掉 Markdown 代码块
     code_block_patterns = [
         r"```sql\s*(.*?)\s*```",
@@ -1054,3 +1060,49 @@ async def _call_deepseek(messages: list[dict]) -> str:
     """调用 DeepSeek API（复用共享模块）"""
     from core.llm import call_deepseek
     return await call_deepseek(messages)
+
+
+async def multi_hop_sql(
+    question: str,
+    first_sql: str,
+    reason: str,
+    domain: str,
+    *,
+    conv_history: list[dict] | None = None,
+) -> dict:
+    """
+    在线多跳 hop-2：用首轮错误信号做增强 RAG 检索 + 重构 prompt，再生成 SQL
+
+    Args:
+        question: 用户原始问题
+        first_sql: 首轮失败的 SQL
+        reason: 失败原因（如 "no such column: x"、"0 rows"、"enum mismatch" 等）
+        domain: 数据域
+        conv_history: 多轮对话历史（与 generate_sql 一致）
+
+    Returns: {"sql": str, "error": str | None}
+    """
+    try:
+        from core.multi_hop import retrieve_hop2_examples, build_hop2_messages
+        from core import rag as rag_lib
+
+        rag_examples = await retrieve_hop2_examples(
+            question, first_sql, reason, domain, top_k=5,
+        )
+        messages = build_hop2_messages(
+            question, first_sql, reason, domain,
+            rag_examples=rag_examples,
+        )
+
+        # 调用 LLM（与 generate_sql 同一 dispatcher；主通道 deepseek）
+        raw = await _call_deepseek(messages)
+        sql = extract_sql(raw).rstrip(";").strip()
+        if not sql:
+            return {"sql": "", "error": "multi_hop: LLM 未返回有效 SQL"}
+        if "FROM" not in sql.upper():
+            sql = _auto_fix_missing_from(sql, domain)
+        if sql:
+            return {"sql": sql, "error": None}
+        return {"sql": "", "error": "multi_hop: 修正后仍为空"}
+    except Exception as e:
+        return {"sql": "", "error": f"multi_hop: {e}"}
