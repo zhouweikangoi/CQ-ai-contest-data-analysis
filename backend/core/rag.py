@@ -604,3 +604,120 @@ def is_available() -> bool:
         _check_marker()
         is_available._marker_checked = True
     return _model is not None and _client is not None
+
+
+# ─── 健康自检（防止"升级了但静默失效"）──────────────────────────────
+
+# 已知 embedding 模型的向量维度（索引一致性自检用；未登记的模型记为"未校验"）
+_MODEL_DIMS = {
+    "BAAI/bge-m3": 1024,
+    "BAAI/bge-small-zh-v1.5": 512,
+    "shibing624/text2vec-base-chinese": 768,
+    "sentence-transformers/all-MiniLM-L6-v2": 384,
+}
+
+
+def _index_dims() -> dict[str, int]:
+    """直接读 Chroma 的 sqlite 取各 collection 的向量维度（不起 chroma、不加载模型）"""
+    db = _INDEX_DIR / "chroma.sqlite3"
+    if not db.exists():
+        return {}
+    import sqlite3
+    try:
+        conn = sqlite3.connect(f"file:{db}?mode=ro", uri=True)
+        try:
+            return {n: int(d) for n, d in conn.execute(
+                "SELECT name, dimension FROM collections")}
+        finally:
+            conn.close()
+    except Exception:
+        return {}
+
+
+def _cache_status(model: str) -> str:
+    """HF 本地缓存状态（cached / not_cached / unknown，均不触发下载）"""
+    try:
+        from huggingface_hub import try_to_load_from_cache
+        hit = try_to_load_from_cache(model, "config.json")
+        return "cached" if isinstance(hit, str) else "not_cached"
+    except Exception:
+        return "unknown"
+
+
+def _rerank_status() -> dict:
+    """重排模型状态（loaded / load_failed / cached / not_cached），不触发加载"""
+    try:
+        from core import rag_rerank
+        model = rag_rerank.DEFAULT_MODEL
+        if getattr(rag_rerank, "_reranker", None) is not None:
+            status = "loaded"
+        elif getattr(rag_rerank, "_load_failed", False):
+            status = "load_failed"          # 本进程内已放弃重排（静默降级）
+        else:
+            status = _cache_status(model)
+        return {"model": model, "status": status}
+    except Exception as e:
+        return {"model": "", "status": f"unavailable: {str(e)[:60]}"}
+
+
+def health_snapshot() -> dict:
+    """
+    RAG 组件健康快照：索引维度 vs 当前模型、BM25 索引与依赖、重排模型缓存。
+
+    动机：换 embedding 模型（维度不兼容）、BM25 未建索引、reranker 未下载这三类
+    问题都会**静默降级**（检索异常被 try/except 吞成空串），线上看不出"升级没生效"。
+    启动日志 + /api/metrics 暴露后即可一眼发现。
+    """
+    from config import Config
+
+    dims = _index_dims()
+    expected = _MODEL_DIMS.get(_EMBED_MODEL)
+    collections = {}
+    for coll in (COLL_TABLE_QA, COLL_SQL_FEWSHOT):
+        actual = dims.get(coll)
+        collections[coll] = {
+            "index_dim": actual,
+            "dim_ok": None if (actual is None or expected is None) else actual == expected,
+            "bm25_ready": is_hybrid_ready(coll),
+        }
+
+    try:
+        import rank_bm25  # noqa: F401
+        bm25_dep = True
+    except Exception:
+        bm25_dep = False
+
+    problems: list[str] = []
+    if expected is None:
+        problems.append(f"embedding 模型 {_EMBED_MODEL} 未登记维度，无法校验索引一致性")
+    else:
+        for name, info in collections.items():
+            if info["index_dim"] and info["index_dim"] != expected:
+                problems.append(
+                    f"{name} 索引 {info['index_dim']} 维 ≠ 当前模型 {expected} 维 → "
+                    "检索静默失效，请运行 python scripts/build_rag_index.py --force")
+    if not bm25_dep:
+        problems.append("rank_bm25 未安装 → 混合检索退化（pip install rank_bm25）")
+    else:
+        for name, info in collections.items():
+            if not info["bm25_ready"]:
+                problems.append(
+                    f"{name} 缺 BM25 索引 → 混合检索退化，请运行 scripts/build_rag_index.py")
+
+    rerank = _rerank_status()
+    if Config.RERANK_ENABLED and rerank["status"] == "not_cached":
+        problems.append(
+            f"重排模型 {rerank['model']} 未缓存 → 首次检索会联网下载"
+            "（失败则本进程静默关闭重排）")
+
+    return {
+        "embed_model": _EMBED_MODEL,
+        "expected_dim": expected,
+        "index_stale_marker": is_stale(),
+        "collections": collections,
+        "bm25_dependency": bm25_dep,
+        "rerank_enabled": Config.RERANK_ENABLED,
+        "rerank": rerank,
+        "healthy": not problems,
+        "problems": problems,
+    }

@@ -1,6 +1,7 @@
 """
 FastAPI 应用入口
 """
+import logging
 import time
 
 from fastapi import FastAPI
@@ -17,6 +18,8 @@ from api.conversations import router as conversations_router
 from api.admin import router as admin_router
 from core.metrics import record_request, get_metrics
 
+logger = logging.getLogger(__name__)
+
 app = FastAPI(
     title="智能数据分析系统",
     description="赛题一：自然语言 → SQL → 查询 → 可视化",
@@ -26,13 +29,35 @@ app = FastAPI(
 
 @app.on_event("startup")
 async def _startup():
-    """启动预热：后台线程加载 RAG embedding 模型（~75s 首次加载），
-    避免首次分析请求卡在模型加载上阻塞事件循环"""
+    """启动自检 + 预热。
+
+    自检（RAG 组件）：索引维度 vs 当前 embedding 模型、BM25 索引与依赖、重排模型
+    缓存——这些问题都会**静默降级**（异常被吞成空串），不主动暴露就查不出来。
+    预热：后台线程加载 embedding 模型（RAG_PRELOAD_ON_START=1 时启用；默认 0，
+    避免大模型拖慢启动，改由首个请求承担加载）。
+    """
     try:
+        from config import Config
         from core import rag
-        rag.warmup()
-    except Exception:
-        pass
+
+        snap = rag.health_snapshot()
+        for p in snap["problems"]:
+            logger.error("RAG 自检不通过: %s", p)
+        logger.info(
+            "RAG 自检: embed=%s(期望%s维) 索引=%s BM25=%s rerank=%s → %s",
+            snap["embed_model"], snap["expected_dim"],
+            {k: v["index_dim"] for k, v in snap["collections"].items()},
+            {k: v["bm25_ready"] for k, v in snap["collections"].items()},
+            snap["rerank"]["status"],
+            "OK" if snap["healthy"] else "有问题（见上）",
+        )
+
+        if Config.RAG_PRELOAD_ON_START:
+            rag.warmup()
+        else:
+            logger.info("RAG 预热已跳过（RAG_PRELOAD_ON_START=0，首个请求会承担模型加载）")
+    except Exception as e:
+        logger.warning("RAG 自检异常: %s", e)
     try:
         from core import fewshot
         fewshot.seed_from_builtin()  # 表空时入库内置示例（幂等）
@@ -81,8 +106,14 @@ async def health_check():
 
 @app.get("/api/metrics")
 async def api_metrics():
-    """性能监控：请求总数、p50/p95 耗时、慢请求列表、各端点统计"""
-    return get_metrics()
+    """性能监控：请求总数、p50/p95 耗时、慢请求列表、各端点统计 + RAG 组件自检"""
+    data = get_metrics()
+    try:
+        from core import rag
+        data["rag_health"] = rag.health_snapshot()
+    except Exception as e:
+        data["rag_health"] = {"error": str(e)[:120]}
+    return data
 
 
 # ── 网页版静态托管：http://127.0.0.1:8000 直接打开完整网页版 ──
