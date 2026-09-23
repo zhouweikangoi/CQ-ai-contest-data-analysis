@@ -53,7 +53,9 @@ echo.
 :: Step 4: 启动后端
 :: ────────────────────────────────────────────────────────────
 echo [4/5] 启动后端服务 (port 8000)...
-set "HF_ENDPOINT=https://hf-mirror.com"
+REM 不设置 HF_ENDPOINT：实测 hf-mirror 对 HEAD 请求返回 307 跳转到不可达的
+REM huggingface.co，会让 huggingface_hub 下载失败（模型已缓存在本地，启动无需下载；
+REM 若确需重新下载模型，走系统代理直连 huggingface.co 即可）
 start "Backend-8000" cmd /k "cd /d "%~dp0backend" && echo Backend starting on http://127.0.0.1:8000 && python -m uvicorn main:app --reload --port 8000"
 echo   后端已启动.
 echo.

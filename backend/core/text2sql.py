@@ -54,7 +54,18 @@ SYSTEM_PROMPT = """你是一个 SQL 专家。根据用户问题和提供的表�
    · 问"哪个实体次数/人数最多"（如"就诊次数最多的患者"）→ `GROUP BY 实体 + COUNT(*)` 排序后 LIMIT
 25. 问题的状态/标记/等级筛选词（如"风险警报""被标记""逾期"）在表中有对应的布尔或枚举列（字段名含 is_ / _status / level / flag，值形如 1/0 或枚举值）时，**用该列做精确过滤**（如 `is_alert = 1`、`payment_status = '逾期'`），不要凭空 JOIN 别表、也不要用其他字段的取值子串去替代过滤
 26. **存量计数列（字段名以 *_count 结尾，如 client_count）可能是未与业务明细表同步的冗余/快照列，数值不可全信**。当该计数可由明细/业务表按主外键关系实时求得时（如"某机构的客户数"可由客户表按机构外键 COUNT 得到），必须**按关系动态 COUNT(\*)**（必要时 JOIN 子表），**不要直接套用 *_count 存量列**——实测两者可能明显不一致（存量列虚高）。仅当该 *_count 列确为独立业务指标、且无更细粒度子表可推导时（存于明细表的指标如通话时长、参与人数、床位数），才可直接使用
+27. **字段名含特殊字符时必须加双引号**：字段清单里**已用双引号标出**的字段（名字含空格、括号、点号等），在 SELECT/WHERE/GROUP BY/ORDER BY 中引用时**必须保留双引号**，如 `"通用学术英语 1"`、`"emp.var.rate"`；否则会报语法错误（`near "1": syntax error`），或把 `emp.var.rate` 误解析成"表.列.列"。清单中有双引号的字段，照抄带引号形式
 """
+
+# 标识符合法性：中英文数字下划线可直接引用；空格/括号/点号等必须加双引号，
+# 否则 SQLite 报语法错误（`near "1": syntax error`）或把 a.b.c 解析成表.列.列
+_IDENT_OK_RE = re.compile(r"^[A-Za-z_\u4e00-\u9fff][\w\u4e00-\u9fff]*$")
+
+
+def _needs_quoting(name: str) -> bool:
+    """字段名是否需要双引号（含空格/括号/点号等特殊字符时为 True）"""
+    return not _IDENT_OK_RE.match(name or "")
+
 
 # ── 领域惯例层（数据相关，按 domain 门控注入；不适用于其他域时即为"领域知识"而非通用规则）──
 # finance: rule16 的中文近义词→字段映射
@@ -605,11 +616,18 @@ def build_table_context(domain: str = "finance", question: str = "") -> str:
             header += f" — {meta['description']}"
 
         # 字段：英文名 + 类型 + 中文名/注释
+        # 含空格/括号/点号等特殊字符的列名**用双引号标出**，让模型照抄带引号形式
+        # （实测：成绩域「通用学术英语 1」未加引号 → near "1": syntax error）
         col_lines = []
+        quoted_any = False
         for c in schema["columns"]:
             col_name = c["name"]
             col_meta = meta.get("columns", {}).get(col_name, {})
-            line = f"{col_name} ({c['type']})"
+            if _needs_quoting(col_name):
+                quoted_any = True
+                line = f'"{col_name}" ({c["type"]})'
+            else:
+                line = f"{col_name} ({c['type']})"
             if col_meta.get("cn"):
                 line += f" — {col_meta['cn']}"
             if col_meta.get("comment"):
@@ -617,11 +635,13 @@ def build_table_context(domain: str = "finance", question: str = "") -> str:
             col_lines.append(line)
 
         cols_desc = "\n".join(f"  {l}" for l in col_lines)
+        quote_note = ("\n注意: 上面带双引号的字段名含空格/括号等特殊字符，"
+                      "在 SQL 中引用时必须保留双引号" if quoted_any else "")
         parts.append(
             f"{header}\n"
             f"字段:\n{cols_desc}\n"
             f"行数: {schema['row_count']}\n"
-            f"注意: 必须使用完整表名 `{table_name}`"
+            f"注意: 必须使用完整表名 `{table_name}`{quote_note}"
         )
         # 值域提示：低基数列的常见取值（防 LLM 用不存在的值——如把"进取"
         # 写成"高风险"导致 0 行假结论）。仅 ≤15 个值的枚举列注入

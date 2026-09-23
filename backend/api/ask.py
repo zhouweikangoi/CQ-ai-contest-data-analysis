@@ -401,6 +401,23 @@ def _merge_relative_time_notice(notice: str, question: str, domain: str, sql: st
     return f"{notice}；{extra}" if notice else extra
 
 
+def _domain_missing(domain: str) -> bool:
+    """数据域不存在（DB 文件缺失）→ 提前友好报错。
+
+    不拦的话会从 build_table_context → get_connection 抛 FileNotFoundError，
+    最终变成空体 HTTP 500（前端只看到 Internal Server Error）。
+    """
+    try:
+        from pathlib import Path as _P
+        return not _P(Config.get_db_path(domain)).exists()
+    except Exception:
+        return False
+
+
+def _domain_error_msg(domain: str) -> str:
+    return f"数据域「{domain}」不存在或尚未导入数据，请在顶部重新选择数据域"
+
+
 @router.post("/ask", response_model=AskResponse)
 # ─── 回答层不变量（与通道无关，挡住整类不一致） ─────────────────
 
@@ -408,6 +425,8 @@ async def ask(req: AskRequest):
     """智能路由：自动分类并执行对应分析"""
     if not req.question.strip():
         return AskResponse(error="问题不能为空")
+    if _domain_missing(req.domain):
+        return AskResponse(error=_domain_error_msg(req.domain))
 
     # 多轮对话上下文：登录用户读落库历史，游客读内存会话
     user = auth_core.get_user_by_token(req.token) if req.token else None
@@ -657,9 +676,12 @@ def _sse_event(event: str, data: dict) -> str:
 @router.post("/ask/stream")
 async def ask_stream(req: AskRequest):
     """SSE 流式智能路由 — 前端打字机效果"""
-    if not req.question.strip():
+    if not req.question.strip() or _domain_missing(req.domain):
+        msg = ("问题不能为空" if not req.question.strip()
+               else _domain_error_msg(req.domain))
+
         async def _err():
-            yield _sse_event("error", {"message": "问题不能为空"})
+            yield _sse_event("error", {"message": msg})
         return StreamingResponse(_err(), media_type="text/event-stream")
 
     user = auth_core.get_user_by_token(req.token) if req.token else None

@@ -115,9 +115,33 @@ def validate_sql(sql: str, domain: str = "") -> Tuple[bool, str]:
             hint = _column_hint(domain, m.group(1))
             if hint:
                 err = f"{err}（{hint}）"
+        # 语法错误 → 常见根因是"字段名含空格/括号/点号却没加双引号"，
+        # 给出确定性提示（实测：成绩域「通用学术英语 1」→ near "1"）
+        elif re.search(r"syntax error|near \"", err, re.IGNORECASE):
+            qh = _quote_hint(domain, sql)
+            if qh:
+                err = f"{err}（{qh}）"
         return False, f"[S3] {err}"
 
     return True, ""
+
+
+def _quote_hint(domain: str, sql: str) -> str:
+    """SQL 里出现"需要双引号却没引用"的字段名 → 返回可执行提示（best-effort）"""
+    try:
+        from core.db import get_table_schemas
+        from core.text2sql import _needs_quoting
+        hits: list[str] = []
+        for s in get_table_schemas(domain):
+            for c in s["columns"]:
+                name = c["name"]
+                if _needs_quoting(name) and name in sql and f'"{name}"' not in sql:
+                    hits.append(f'"{name}"')
+        if hits:
+            return "字段名含空格/括号/点号，必须在 SQL 中加双引号：" + "、".join(hits[:3])
+    except Exception:
+        pass
+    return ""
 
 
 def _column_hint(domain: str, bad_col: str) -> str:

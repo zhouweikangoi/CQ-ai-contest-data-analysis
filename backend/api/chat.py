@@ -50,6 +50,12 @@ async def chat(req: ChatRequest):
     """
     if not req.question.strip():
         raise HTTPException(status_code=400, detail="问题不能为空")
+    # 数据域不存在（DB 缺失）→ 400 友好报错，避免后续 FileNotFoundError 变成 500
+    from pathlib import Path as _P
+    if not _P(Config.get_db_path(req.domain)).exists():
+        raise HTTPException(
+            status_code=400,
+            detail=f"数据域「{req.domain}」不存在或尚未导入数据，请重新选择数据域")
 
     # 登录态：校验 token，确定用户和会话
     user = auth_core.get_user_by_token(req.token) if req.token else None

@@ -14,7 +14,11 @@ Phase 2 升级：
   - 写入 _model_marker.json 用于索引版本检测
 
 ⚠️ 升级到 bge-m3 后必须运行 `--force` 重建（维度不兼容）；bge-m3 模型 ~2.3GB，
-   首次加载较慢；国内可用 HF_ENDPOINT=https://hf-mirror.com 加速下载。
+   首次加载较慢。模型现已缓存在 ~/.cache/huggingface（1024 维），日常无需重下。
+
+⚠️ 下载模型时**不要设 HF_ENDPOINT=https://hf-mirror.com**：实测该镜像对 HEAD 请求
+   返回 307 跳转到不可达的 huggingface.co，huggingface_hub 会失败。走系统代理直连
+   huggingface.co 即可（`pip install`/`SentenceTransformer(...)` 会读系统代理）。
 """
 import argparse
 import json

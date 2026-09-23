@@ -118,6 +118,19 @@ def test_direct_answer_single_value():
     assert _direct_answer([], []) == ""
 
 
+def test_ask_nonexistent_domain_friendly_error():
+    """不存在的域必须友好报错，不能是 HTTP 500（实测踩过：空体 Internal Server Error）"""
+    r = client.post("/api/ask", json={"question": "客户总数", "domain": "not_exist_domain_xyz"})
+    assert r.status_code == 200, r.status_code
+    body = r.json()
+    assert body.get("error") and "不存在" in body["error"], body
+    # 流式通道同样处理
+    with client.stream("POST", "/api/ask/stream",
+                       json={"question": "客户总数", "domain": "not_exist_domain_xyz"}) as s:
+        text = b"".join(s.iter_bytes()).decode("utf-8", "ignore")
+    assert "不存在" in text, text[:200]
+
+
 def test_meta_describe_the_original_case():
     """最初的真实案例：用户上传数据后问"这是什么数据？"→ 应给数据概览，不生成 SQL"""
     assert match_meta_kind("这是什么数据？") == "describe"

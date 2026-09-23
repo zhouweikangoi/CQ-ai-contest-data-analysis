@@ -34,7 +34,9 @@ logger = logging.getLogger(__name__)
 _INDEX_DIR = Path(__file__).parent.parent / "data" / "rag_index"
 
 # Embedding 模型名（Phase 2：升级为 bge-m3，更好的中文召回；1024 维）
-# 国内网络下载：HF_ENDPOINT=https://hf-mirror.com 后运行 scripts/build_rag_index.py
+# 模型已缓存在本地（~/.cache/huggingface），启动/查询不需要联网下载。
+# 若确需重新下载：**不要设 HF_ENDPOINT=hf-mirror**（实测其对 HEAD 请求返回 307
+# 跳转到不可达的 huggingface.co，huggingface_hub 会下载失败），直接走系统代理即可。
 # 注意：切换模型后必须重建索引（维度不兼容）；由 _model_marker.json 检测
 _EMBED_MODEL = "BAAI/bge-m3"
 
