@@ -43,7 +43,9 @@ async def _startup():
         snap = rag.health_snapshot()
         for p in snap["problems"]:
             logger.error("RAG 自检不通过: %s", p)
-        logger.info(
+        # 用 warning 级输出摘要：uvicorn 默认不显示应用 logger 的 INFO，
+        # 而这条自检结果必须一眼可见（否则又变成"静默失效"）
+        logger.warning(
             "RAG 自检: embed=%s(期望%s维) 索引=%s BM25=%s rerank=%s → %s",
             snap["embed_model"], snap["expected_dim"],
             {k: v["index_dim"] for k, v in snap["collections"].items()},
