@@ -188,7 +188,11 @@ def hybrid_search_sync(
 
     out = []
     for rid, fused_score in fused[:fused_top_k]:
-        rec = by_id.get(rid, {"question": rid, "score": 0.0})
+        rec = by_id.get(rid)
+        if rec is None:
+            # BM25 独有但 cosine 未召回：BM25 索引只存 (id, 分词)，无完整记录可回填，
+            # 跳过以免产出缺 task/qid、question=原始 id 的幽灵条目。
+            continue
         out.append({**rec, "score": round(fused_score, 4)})
     return out
 

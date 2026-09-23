@@ -131,6 +131,33 @@ def test_hybrid_search_no_bm25_falls_back():
     assert [r["id"] for r in out] == ["A", "B"]
 
 
+def test_hybrid_search_skips_bm25_only_without_record():
+    """BM25 召回了 cosine 未召回的 id → 应跳过，不产出缺字段的幽灵条目"""
+    from core.rag_hybrid import BM25Index, hybrid_search_sync
+    bm25 = BM25Index(
+        corpus_ids=["A", "B", "D"],
+        tokenized_corpus=[
+            ["风险", "等级", "高"],
+            ["医疗", "科室", "医生"],
+            ["幽灵", "文档", "无记录"],  # D 只存在于 BM25，cosine 未召回它
+        ],
+    )
+    cosine = [
+        {"id": "A", "question": "客户的风险等级", "score": 0.9},
+        {"id": "B", "question": "医疗科室的医生人数", "score": 0.7},
+    ]
+    out = hybrid_search_sync(
+        query="幽灵文档",
+        cosine_results=cosine,
+        bm25_index=bm25,
+        cosine_id_map={"A": cosine[0], "B": cosine[1]},
+        fused_top_k=3,
+    )
+    ids = [r["id"] for r in out]
+    assert "D" not in ids  # 幽灵条目被跳过
+    assert all(r.get("question") for r in out)  # 其余记录字段完整
+
+
 # ── is_stale / is_hybrid_ready marker ─────────────────────────────────────
 
 def test_is_stale_no_marker(tmp_path, monkeypatch):
