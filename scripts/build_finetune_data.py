@@ -55,6 +55,25 @@ TABLE_QA_TASKS = ("table_query", "domain_ops")
 MAX_TABLE_CHARS = 6000
 TEACHER_OUT_DIR = ROOT / "backend" / "data" / "teacher_output"
 
+# 教师口径与提交口径存在**真实分歧**的题（相对时间锚点 / 多余过滤 / 快照列口径），
+# 这些题的教师推理与其 SQL 绑定，放进 CoT 数据集会与我们的目标 SQL 冲突；
+# 逐条裁决与证据见 docs/教师口径分歧裁决清单.md
+DIVERGENT_QIDS = {"43", "78", "86", "171", "199", "217", "237"}
+
+
+def _submission_sql_map() -> dict[tuple[str, str], str]:
+    """(domain, qid) → 提交文件里的 SQL（CoT 数据集的目标 SQL 用我们自己的口径）"""
+    m: dict[tuple[str, str], str] = {}
+    for domain in OFFICIAL_DOMAINS:
+        p = SUBMIT_DIR / f"{domain}.json"
+        if not p.exists():
+            continue
+        for it in json.loads(p.read_text(encoding="utf-8")):
+            sql = (it.get("sql") or "").strip()
+            if sql:
+                m[(domain, str(it.get("id")))] = sql
+    return m
+
 
 def collect_teacher_output() -> tuple[list[dict], dict]:
     """
@@ -67,7 +86,7 @@ def collect_teacher_output() -> tuple[list[dict], dict]:
     """
     samples: list[dict] = []
     stats = {"rewrite": 0, "newgen": 0, "skip_no_reasoning": 0,
-             "skip_duplicate": 0}
+             "skip_duplicate": 0, "skip_divergent": 0}
     if not TEACHER_OUT_DIR.exists():
         return samples, stats
     seen: set[tuple[str, str]] = set()
@@ -79,12 +98,16 @@ def collect_teacher_output() -> tuple[list[dict], dict]:
             except Exception:
                 continue
             domain = rec.get("domain", "")
+            qid = str(rec.get("qid", ""))
             question = (rec.get("question") or "").strip()
             sql = (rec.get("sql") or "").strip()
             reasoning = (rec.get("reasoning") or "").strip()
             if not domain or not question or not sql:
                 continue
             if domain not in OFFICIAL_DOMAINS:
+                continue
+            if qid in DIVERGENT_QIDS:
+                stats["skip_divergent"] += 1     # 口径冲突，见裁决清单
                 continue
             key = (domain, question)
             if key in seen:
@@ -93,9 +116,8 @@ def collect_teacher_output() -> tuple[list[dict], dict]:
             seen.add(key)
             if not reasoning:
                 stats["skip_no_reasoning"] += 1
-                # 无 reasoning 的样本仍以 raw-SQL 形式收录（与旧数据保持一致）
             samples.append({
-                "domain": domain, "question": question, "sql": sql,
+                "domain": domain, "qid": qid, "question": question, "sql": sql,
                 "reasoning": reasoning,
                 "source": f"teacher_{kind}",
             })
@@ -165,7 +187,7 @@ def collect_text2sql(full_context: bool) -> tuple[list[dict], dict]:
                         "sql": sql.strip(), "source": source})
         return True
 
-    # 优先级顺序：官方样例 > 金标准参考 > few-shot > RAG 自积累 > 680 提交
+    # 优先级顺序：官方样例 > 金标准参考 > few-shot > 680 提交 > RAG 索引兜底
     # （同一问题只保留第一个来源的 SQL；权威来源在前，避免被 680 版本占位）
 
     # 1) 官方样例答案（大赛给出，权威口径优先）
@@ -199,23 +221,8 @@ def collect_text2sql(full_context: bool) -> tuple[list[dict], dict]:
                 stats["fewshot_收录"] += 1
         conn.close()
 
-    # 5) RAG 自积累（仅官方域）
-    try:
-        from core import rag
-        client = rag._get_client()
-        coll = client.get_or_create_collection(rag.COLL_SQL_FEWSHOT)
-        data = coll.get(include=["metadatas"])
-        for m in data.get("metadatas") or []:
-            d = (m or {}).get("domain", "")
-            if d not in OFFICIAL_DOMAINS:
-                continue
-            if _add(d, m.get("question", ""), m.get("sql", ""), "rag"):
-                stats["rag_收录"] += 1
-    except Exception as e:  # RAG 不可用不影响其它来源
-        stats["rag_跳过原因"] = str(e)[:80]
-
-    # 5) 680 提交 SQL（最后收录：逐条执行，**非空结果**才要，自动剔除假 0 行、
-    #    相对日期 0 行、报错题；与上游重复的问题已被权威来源占位）
+    # 4) 680 提交 SQL（逐条执行，**非空结果**才要，自动剔除假 0 行、相对日期 0 行、
+    #    报错题；与上游权威来源重复的问题已被占位）
     for domain in OFFICIAL_DOMAINS:
         path = SUBMIT_DIR / f"{domain}.json"
         if not path.exists():
@@ -233,6 +240,22 @@ def collect_text2sql(full_context: bool) -> tuple[list[dict], dict]:
                 continue
             if _add(domain, item.get("problem", ""), sql, "submit680"):
                 stats["680_收录"] += 1
+
+    # 5) RAG 索引兜底（仅官方域；放在最后，避免它把 680/权威来源"抢先占位"——
+    #    索引里已包含 680 与金标准，若先跑会让来源标注全部变成 rag）
+    try:
+        from core import rag
+        client = rag._get_client()
+        coll = client.get_or_create_collection(rag.COLL_SQL_FEWSHOT)
+        data = coll.get(include=["metadatas"])
+        for m in data.get("metadatas") or []:
+            d = (m or {}).get("domain", "")
+            if d not in OFFICIAL_DOMAINS:
+                continue
+            if _add(d, m.get("question", ""), m.get("sql", ""), "rag"):
+                stats["rag_收录"] += 1
+    except Exception as e:  # RAG 不可用不影响其它来源
+        stats["rag_跳过原因"] = str(e)[:80]
 
     return samples, stats
 
@@ -278,41 +301,77 @@ def _load_table_text(task: str, qid: str) -> str:
     return _table_cache[task].get(qid, "")
 
 
-def _format_assistant(sample: dict) -> str:
-    """带 CoT 的 assistant 输出；无 reasoning 时退回 raw SQL"""
-    reasoning = (sample.get("reasoning") or "").strip()
-    sql = sample["sql"]
-    if reasoning:
-        return f"[THOUGHT]\n{reasoning}\n[/THOUGHT]\n[SQL]\n{sql}\n[/SQL]"
-    return sql
+def _chat_line(sample: dict, system: str, assistant: str, extra: dict) -> str:
+    return json.dumps({
+        "messages": [
+            {"role": "system", "content": system},
+            {"role": "user", "content": sample["question"]},
+            {"role": "assistant", "content": assistant},
+        ], **extra,
+    }, ensure_ascii=False)
+
+
+def _alpaca_line(sample: dict, system: str, assistant: str, extra: dict) -> str:
+    return json.dumps({
+        "instruction": sample["question"], "input": system,
+        "output": assistant, **extra,
+    }, ensure_ascii=False)
+
+
+def _check_uniform_format(lines: list[str], fname: str) -> None:
+    """护栏：同一文件内不能混 CoT 与裸 SQL——混了学生会学到不一致的输出协议"""
+    if not lines:
+        return
+    tags = ["[THOUGHT]" in ln for ln in lines]
+    if any(tags) and not all(tags):
+        print(f"  ⚠️ 格式不统一：{fname} 含 CoT {sum(tags)} 条 / 裸 SQL "
+              f"{len(tags) - sum(tags)} 条（SFT 大忌，请拆成两个文件）")
 
 
 def write_datasets(out_dir: Path, t2s: list[dict], tqa: list[dict],
                    stats: dict, tqa_stats: dict, full_context: bool,
-                   teacher_stats: dict | None = None) -> None:
+                   teacher_stats: dict | None = None,
+                   teacher_samples: list[dict] | None = None) -> None:
     out_dir.mkdir(parents=True, exist_ok=True)
 
-    # ── Text2SQL：chat(JSONL) + alpaca(JSONL) ──
+    # ── Text2SQL 主数据集：**目标统一为裸 SQL**（与提交口径一致，格式不含 CoT）──
     chat_lines, alpaca_lines = [], []
     for s in t2s:
         system = TEXT2SQL_SYSTEM.format(schema=_schema_text(s["domain"], s["question"], full_context))
-        assistant = _format_assistant(s)
-        chat_lines.append(json.dumps({
-            "messages": [
-                {"role": "system", "content": system},
-                {"role": "user", "content": s["question"]},
-                {"role": "assistant", "content": assistant},
-            ],
-            "domain": s["domain"], "source": s["source"],
-        }, ensure_ascii=False))
-        alpaca_lines.append(json.dumps({
-            "instruction": s["question"],
-            "input": system,
-            "output": assistant,
-            "domain": s["domain"], "source": s["source"],
-        }, ensure_ascii=False))
+        extra = {"domain": s["domain"], "source": s["source"]}
+        chat_lines.append(_chat_line(s, system, s["sql"], extra))
+        alpaca_lines.append(_alpaca_line(s, system, s["sql"], extra))
     (out_dir / "text2sql_chat.jsonl").write_text("\n".join(chat_lines) + "\n", encoding="utf-8")
     (out_dir / "text2sql_alpaca.jsonl").write_text("\n".join(alpaca_lines) + "\n", encoding="utf-8")
+    _check_uniform_format(chat_lines, "text2sql_chat.jsonl")
+
+    # ── Text2SQL CoT 数据集（可选，独立文件）：教师思维链 + **我们的提交 SQL**
+    #    目的：教"怎么想"，但目标口径仍是我们自己的（避免学生学到另一套口径）。
+    #    口径存在真实分歧的题已在 collect_teacher_output 阶段排除。
+    cot_files: list[str] = []
+    teacher_samples = teacher_samples or []
+    if teacher_samples:
+        sub_map = _submission_sql_map()
+        cot_chat, cot_alpaca, miss = [], [], 0
+        for s in teacher_samples:
+            our_sql = sub_map.get((s["domain"], s.get("qid", "")))
+            if not our_sql:
+                miss += 1
+            sql = our_sql or s["sql"]
+            system = TEXT2SQL_SYSTEM.format(
+                schema=_schema_text(s["domain"], s["question"], full_context))
+            assistant = f"[THOUGHT]\n{s['reasoning']}\n[/THOUGHT]\n[SQL]\n{sql}\n[/SQL]"
+            extra = {"domain": s["domain"], "source": s["source"], "qid": s.get("qid", "")}
+            cot_chat.append(_chat_line(s, system, assistant, extra))
+            cot_alpaca.append(_alpaca_line(s, system, assistant, extra))
+        doms = "_".join(sorted({s["domain"] for s in teacher_samples}))
+        for lines, suffix in ((cot_chat, "chat"), (cot_alpaca, "alpaca")):
+            fname = f"text2sql_cot_{doms}_{suffix}.jsonl"
+            (out_dir / fname).write_text("\n".join(lines) + "\n", encoding="utf-8")
+            cot_files.append(f"{fname}（{len(lines)} 条）")
+            _check_uniform_format(lines, fname)
+        if miss:
+            print(f"  ℹ️ CoT 数据集中 {miss} 条未在提交文件里找到对应 SQL，已退回教师的 SQL")
 
     # ── 表格问答 ──
     qa_chat, qa_alpaca = [], []
@@ -409,19 +468,21 @@ def main():
     tqa, tqa_stats = collect_table_qa()
 
     teacher_stats: dict = {}
+    teacher_samples: list[dict] = []
     if args.include_teacher_output:
-        print("合并教师模型样本…")
+        print("收集教师模型样本（单独产出 CoT 数据集，不混进主数据集）…")
         teacher_samples, teacher_stats = collect_teacher_output()
-        # 优先级：旧权威来源占位在前；教师样本作为补充来源
-        t2s = t2s + teacher_samples
         print(f"   教师样本：{teacher_stats}")
 
     out_dir = Path(args.out)
     write_datasets(out_dir, t2s, tqa, stats, tqa_stats, args.full_context,
-                   teacher_stats=teacher_stats)
+                   teacher_stats=teacher_stats, teacher_samples=teacher_samples)
 
     print(f"\n✅ 输出目录: {out_dir}")
-    print(f"   text2sql_chat.jsonl   {len(t2s)} 条")
+    print(f"   text2sql_chat.jsonl   {len(t2s)} 条（目标 = 裸 SQL，口径与提交一致）")
+    if teacher_samples:
+        print(f"   text2sql_cot_*.jsonl  {len(teacher_samples)} 条"
+              f"（教师思维链 + 我们的 SQL，格式统一）")
     print(f"   table_qa_chat.jsonl   {len(tqa)} 条")
     print(f"   README.md / alpaca 版本已一并生成")
     print(f"   Text2SQL 过滤统计: {json.dumps(stats, ensure_ascii=False)}")

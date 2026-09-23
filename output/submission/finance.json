@@ -992,7 +992,7 @@
  {
   "id": 199,
   "problem": "找出所有客户经理管理的客户总数超过50人的经理姓名，请输出对应SQL语句",
-  "sql": "SELECT m.manager_name FROM managers m JOIN clients c ON c.manager_id = m.manager_id GROUP BY m.manager_id, m.manager_name HAVING COUNT(*) > 50\n-- 说明: client_count 存量列与明细不同步（虚高），按 f06 官方口径改为 JOIN clients 按 manager_id 计数"
+  "sql": "SELECT manager_name FROM managers WHERE client_count > 50\n-- 口径A(快照列): 客户数量按 managers.client_count 统计（明细关系口径下无人超过50，答案会变成空集，见 docs/教师口径分歧裁决清单.md）"
  },
  {
   "id": 200,
