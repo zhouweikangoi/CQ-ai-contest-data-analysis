@@ -55,10 +55,12 @@ TABLE_QA_TASKS = ("table_query", "domain_ops")
 MAX_TABLE_CHARS = 6000
 TEACHER_OUT_DIR = ROOT / "backend" / "data" / "teacher_output"
 
-# 教师口径与提交口径存在**真实分歧**的题（相对时间锚点 / 多余过滤 / 快照列口径），
-# 这些题的教师推理与其 SQL 绑定，放进 CoT 数据集会与我们的目标 SQL 冲突；
-# 逐条裁决与证据见 docs/教师口径分歧裁决清单.md
-DIVERGENT_QIDS = {"43", "78", "86", "171", "199", "217", "237"}
+# 教师口径与提交口径**仍然分歧**的题：这些题的教师推理与其 SQL 绑定，放进 CoT 数据集
+# 会与我们的目标 SQL 冲突，故排除。逐条裁决与证据见 docs/教师口径分歧裁决清单.md
+#   #43/#78/#171：教师用 date('now')（静态快照下结果随日期漂移）→ 保持我们的锚点口径
+#   #86：教师自行加了题面没要求的 c.status = 1 → 保持我们的无过滤口径
+# 已被采纳的教师口径（#199 快照列、#217/#237 快照列）不再分歧 → 允许进 CoT 数据集
+DIVERGENT_QIDS = {"43", "78", "86", "171"}
 
 
 def _submission_sql_map() -> dict[tuple[str, str], str]:
