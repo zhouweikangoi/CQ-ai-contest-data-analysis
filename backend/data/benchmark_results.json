@@ -65,7 +65,7 @@
   "difficulty": "medium",
   "question": "找出夏普比率大于1的投资组合",
   "expected_sql": "SELECT * FROM risk_metrics WHERE sharp_ratio > 1",
-  "generated_sql": "SELECT portfolio_id, sharp_ratio FROM risk_metrics WHERE sharp_ratio > 1",
+  "generated_sql": "SELECT portfolio_id FROM risk_metrics WHERE sharp_ratio > 1",
   "verdict": "rowcount",
   "reason": "行数一致(列选择差异)"
  },
@@ -95,9 +95,9 @@
   "difficulty": "hard",
   "question": "查询每个客户的总持仓市值",
   "expected_sql": "SELECT c.client_id, c.client_name, SUM(h.market_value) AS total_mv FROM clients c JOIN portfolios p ON c.client_id = p.client_id JOIN holdings h ON p.portfolio_id = h.portfolio_id GROUP BY c.client_id, c.client_name",
-  "generated_sql": "SELECT c.client_id, c.client_name, SUM(h.market_value) AS total_market_value FROM clients c JOIN portfolios p ON c.client_id = p.client_id JOIN holdings h ON p.portfolio_id = h.portfolio_id GROUP BY c.client_id, c.client_name",
-  "verdict": "result",
-  "reason": "结果一致"
+  "generated_sql": "SELECT p.client_id, SUM(h.market_value) AS total_market_value FROM holdings h JOIN portfolios p ON h.portfolio_id = p.portfolio_id GROUP BY p.client_id",
+  "verdict": "rowcount",
+  "reason": "行数一致(列选择差异)"
  },
  {
   "id": "f11",
@@ -215,7 +215,7 @@
   "difficulty": "medium",
   "question": "统计各科室的医生人数",
   "expected_sql": "SELECT department_id, COUNT(*) AS cnt FROM medical_staff GROUP BY department_id",
-  "generated_sql": "SELECT s.department_id, COUNT(*) AS cnt FROM medical_staff s WHERE s.job_title LIKE '%医师%' GROUP BY s.department_id",
+  "generated_sql": "SELECT d.name, COUNT(*) AS cnt FROM medical_staff s JOIN departments_wards d ON s.department_id = d.dept_ward_id WHERE s.job_title LIKE '%医师%' GROUP BY d.name",
   "verdict": "rowcount",
   "reason": "行数一致(列选择差异)"
  },
@@ -285,9 +285,9 @@
   "difficulty": "hard",
   "question": "找出库存将在3个月内过期的药品",
   "expected_sql": "SELECT * FROM pharmacy_inventory WHERE expiration_date >= date('now') AND expiration_date <= date('now', '+3 months')",
-  "generated_sql": "SELECT * FROM pharmacy_inventory WHERE expiration_date >= date('now') AND expiration_date <= date('now', '+3 months')",
-  "verdict": "exact",
-  "reason": "SQL 完全匹配"
+  "generated_sql": "SELECT * FROM pharmacy_inventory WHERE expiration_date >= '2025-11-30' AND expiration_date <= date('2025-11-30', '+3 months')",
+  "verdict": "fail",
+  "reason": "行数不同(生成1275 vs 预期1040)"
  },
  {
   "id": "h15",
@@ -355,9 +355,9 @@
   "difficulty": "medium",
   "question": "找出本月通话时长前10的用户",
   "expected_sql": "SELECT msisdn, SUM(duration_seconds) AS total_duration FROM cdr_detail GROUP BY msisdn ORDER BY total_duration DESC LIMIT 10",
-  "generated_sql": "SELECT msisdn, SUM(duration_seconds) AS total_duration FROM cdr_detail GROUP BY msisdn ORDER BY total_duration DESC LIMIT 10\n-- 说明: 数据为历史快照，无当前系统时间附近数据，已按全量统计通话时长前10用户",
-  "verdict": "result",
-  "reason": "结果一致"
+  "generated_sql": "SELECT msisdn, SUM(duration_seconds) AS total_duration FROM cdr_detail WHERE call_start_time >= date((SELECT MAX(call_start_time) FROM cdr_detail), 'start of month') GROUP BY msisdn ORDER BY total_duration DESC LIMIT 10",
+  "verdict": "rowcount",
+  "reason": "行数一致(列选择差异)"
  },
  {
   "id": "t07",
@@ -425,7 +425,7 @@
   "difficulty": "hard",
   "question": "找出高价值客户（忠诚度超过12个月且消费总额前100）",
   "expected_sql": "SELECT customer_id, customer_name, total_spend FROM customers WHERE loyalty_months > 12 ORDER BY total_spend DESC LIMIT 100",
-  "generated_sql": "SELECT customer_id, customer_name, loyalty_months, total_spend FROM customers WHERE loyalty_months > 12 ORDER BY total_spend DESC LIMIT 100",
+  "generated_sql": "SELECT * FROM customers WHERE loyalty_months > 12 ORDER BY total_spend DESC LIMIT 100",
   "verdict": "rowcount",
   "reason": "行数一致(列选择差异)"
  },
