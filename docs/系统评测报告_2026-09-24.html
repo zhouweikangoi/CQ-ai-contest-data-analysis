@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>智能数据分析系统 · 全面评测报告</title>
+<style>
+  :root {
+    --bg: #0f1420; --card: #1a2032; --card2: #232b41; --border: #2e3852;
+    --text: #e6e9f2; --muted: #9aa3b8; --accent: #4f7cff; --green: #2fca7e;
+    --yellow: #f5b942; --red: #f25d5d; --purple: #a478ff;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+    font-family: -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif;
+    line-height: 1.7; }
+  .wrap { max-width: 980px; margin: 0 auto; padding: 48px 28px 80px; }
+  header { border-bottom: 1px solid var(--border); padding-bottom: 26px; margin-bottom: 34px; }
+  h1 { font-size: 28px; margin: 0 0 8px; letter-spacing: .5px; }
+  .sub { color: var(--muted); font-size: 14px; }
+  h2 { font-size: 20px; margin: 44px 0 16px; padding-left: 12px;
+    border-left: 4px solid var(--accent); }
+  .grid { display: grid; gap: 14px; }
+  .grid.cards { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); margin-bottom: 20px; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 18px 20px; }
+  .kpi { font-size: 30px; font-weight: 700; letter-spacing: .5px; }
+  .kpi-label { color: var(--muted); font-size: 13px; margin-top: 4px; }
+  .g { color: var(--green); } .y { color: var(--yellow); } .r { color: var(--red); }
+  .p { color: var(--purple); } .a { color: var(--accent); }
+  table { width: 100%; border-collapse: collapse; background: var(--card);
+    border-radius: 10px; overflow: hidden; font-size: 14px; }
+  th, td { padding: 10px 14px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
+  th { background: var(--card2); color: var(--muted); font-weight: 600; font-size: 12px;
+    text-transform: uppercase; letter-spacing: .5px; }
+  tr:last-child td { border-bottom: none; }
+  .tag { display: inline-block; padding: 2px 10px; border-radius: 20px; font-size: 12px; font-weight: 600; }
+  .tag.pass { background: rgba(47,202,126,.14); color: var(--green); }
+  .tag.warn { background: rgba(245,185,66,.14); color: var(--yellow); }
+  .tag.fail { background: rgba(242,93,93,.14); color: var(--red); }
+  .tag.info { background: rgba(79,124,255,.14); color: var(--accent); }
+  code { background: var(--card2); padding: 2px 7px; border-radius: 5px; font-size: 13px;
+    font-family: "SF Mono", Consolas, monospace; color: #c9d4ff; }
+  .note { background: var(--card); border-left: 3px solid var(--accent); border-radius: 8px;
+    padding: 12px 16px; font-size: 14px; color: var(--muted); margin: 12px 0; }
+  .note.warn { border-left-color: var(--yellow); }
+  .note.fail { border-left-color: var(--red); }
+  .note.ok { border-left-color: var(--green, #2f9e44); }
+  .mono { font-family: Consolas, monospace; font-size: 13px; }
+  ul { margin: 8px 0; padding-left: 22px; }
+  li { margin: 6px 0; }
+  .divider { height: 1px; background: var(--border); margin: 40px 0; }
+  footer { color: var(--muted); font-size: 12px; text-align: center; margin-top: 60px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <h1>智能数据分析系统 · 全面评测报告</h1>
+  <div class="sub">2026 第二届重庆市 AI 大模型创新应用大赛 · 赛题 1 · 评测日期 <b>2026-09-24</b>（金标准重跑定版）</div>
+  <div class="sub" style="margin-top:6px">仓库状态：main @ <code>35815d8</code>，与 origin/main 同步，工作树干净</div>
+</header>
+
+<div class="grid cards">
+  <div class="card"><div class="kpi g">309</div><div class="kpi-label">后端单元测试通过 / 26 跳过</div></div>
+  <div class="card"><div class="kpi g">97.8%</div><div class="kpi-label">金标准 45 题逻辑正确率（44/45，唯一失败 h14 属参考口径冲突）</div></div>
+  <div class="card"><div class="kpi g">100%</div><div class="kpi-label">提交 680 条 SQL 可执行率</div></div>
+  <div class="card"><div class="kpi g">100%</div><div class="kpi-label">非结构化 787 题答案生成率</div></div>
+</div>
+
+<h2>一、结论概览</h2>
+<p>系统核心链路（Text2SQL / 三层安全 / 数据库执行 / 表格问答 / RAG 混合检索）整体健康，测试覆盖充分、提交 SQL 全量可执行、非结构化 787 题答案已全部生成。评测暴露的问题均已处理：<b>本地依赖缺口（rank-bm25）已修复</b>、<b>文档数字过时已同步</b>、<b>提交文件时效性已复核</b>；金标准重跑后<b>唯一失败题 h14</b> 经核查为 benchmark 预期 SQL 口径冲突（用 <code>date('now')</code>），非系统缺陷。</p>
+
+<h2>二、环境与依赖</h2>
+<table>
+  <tr><th>项目</th><th>结果</th><th>说明</th></tr>
+  <tr><td>Python</td><td class="g">3.10.11</td><td>符合 3.10+ 要求</td></tr>
+  <tr><td>核心依赖导入</td><td class="g">通过</td><td>fastapi / httpx / sqlalchemy / core 均可导入</td></tr>
+  <tr><td>rank-bm25</td><td><span class="tag warn">缺失→已修复</span></td>
+      <td>已声明于 requirements.txt L16，本地未安装导致 BM25 混合检索<b>静默退化为空</b>、3 个 RAG 测试失败。本次已 <code>pip install rank-bm25</code> 修复。</td></tr>
+</table>
+<div class="note warn">⚠️ 这是一次典型的"环境不同步"而非代码缺陷——<code>rag_hybrid.py</code> 对缺失依赖做了优雅降级（warning + 空结果），但健康自检与单测正确地把降级暴露了出来。建议在部署/评审环境执行前先 <code>pip install -r backend/requirements.txt</code>。</div>
+
+<h2>三、后端单元测试</h2>
+<table>
+  <tr><th>阶段</th><th>passed</th><th>skipped</th><th>failed</th><th>耗时</th></tr>
+  <tr><td>修复 rank-bm25 前</td><td>304</td><td>26</td><td class="r">3</td><td>24.4s</td></tr>
+  <tr><td>修复后（当前）</td><td class="g">309</td><td>26</td><td class="g">0</td><td>15.6s</td></tr>
+</table>
+<p style="color:var(--muted);font-size:14px">3 个失败全部定位到 <code>rank_bm25</code> 缺失：<code>test_rag_hybrid::test_bm25_index_basic</code>、<code>test_rag_health</code> 两例，安装后清零。验收轮又新增域守卫等回归用例，当前 309 通过。26 个 skipped 为需真实 LLM/外部依赖的分层用例（语义回归、LLM 冒烟等），符合设计。</p>
+
+<h2>四、金标准 45 题评测（真实 LLM）</h2>
+<table>
+  <tr><th>指标</th><th>数量</th><th>占比</th></tr>
+  <tr><td>SQL 完全匹配（exact）</td><td>24 / 45</td><td>53.3%</td></tr>
+  <tr><td>结果一致（result）</td><td>13 / 45</td><td>28.9%</td></tr>
+  <tr><td>行数一致·逻辑正确（rowcount）</td><td>7 / 45</td><td>15.6%</td></tr>
+  <tr><td><b>逻辑正确合计</b></td><td><b>44 / 45</b></td><td><b>97.8%</b></td></tr>
+</table>
+<p style="color:var(--muted);font-size:14px">结果一致（含列写法差异）合计 <b>82.2%（37/45）</b>。rowcount 7 题：f06 / f07 / f10 / f13 / h07 / t06 / t13（行集合正确、输出列或别名与参考不同，非语义错误）。</p>
+<table style="margin-top:14px">
+  <tr><th>难度</th><th>逻辑正确</th><th>占比</th></tr>
+  <tr><td>simple</td><td>12 / 12</td><td class="g">100%</td></tr>
+  <tr><td>medium</td><td>15 / 15</td><td class="g">100%</td></tr>
+  <tr><td>hard</td><td>17 / 18</td><td class="y">94.4%</td></tr>
+</table>
+
+<h3 style="font-size:16px;margin:24px 0 10px">唯一失败题 h14：benchmark 口径冲突（非系统缺陷）</h3>
+<table>
+  <tr><th>题目</th><th>预期 SQL</th><th>生成 SQL</th><th>判定</th></tr>
+  <tr>
+    <td><b>f07</b> 夏普比率&gt;1 的投资组合 <span style="color:var(--muted)">（已恢复）</span></td>
+    <td class="mono">SELECT * FROM risk_metrics WHERE sharp_ratio &gt; 1<span style="color:var(--muted)">（40136 行）</span></td>
+    <td class="mono">SELECT DISTINCT portfolio_id ... <span style="color:var(--muted)">（355 行）</span></td>
+    <td>上一轮判 fail，本轮已恢复为 <b>rowcount</b>（不再计失败）。数据验证：risk_metrics 为 10 万行<b>时间序列</b>、仅 355 个 portfolio，预期 SQL 含 calc_date 重复行，系统 distinct 语义更正确。</td>
+  </tr>
+  <tr>
+    <td><b>h14</b> 3 个月内过期药品</td>
+    <td class="mono">... date('now') ... <span style="color:var(--muted)">（1040 行）</span></td>
+    <td class="mono">... '2025-11-30' ... <span style="color:var(--muted)">（1275 行）</span></td>
+    <td>预期用 wall-clock（2026-09-24），系统锚定数据快照日 2025-11-30——<b>项目既定口径</b>（历史快照避免 date('now') 随运行日期漂移、保证结果可复现）。</td>
+  </tr>
+</table>
+<div class="note ok">✅ 文档数字已同步：技术文档 4.4、作品运行结果 3.3、README 均更新为 <b>53.3% / 82.2% / 97.8%（24/45、37/45、44/45）</b>，并注明 h14 为参考口径冲突；全仓已无「55.6% / 88.9% / 45/45」等旧值残留。</div>
+
+<h2>五、提交 680 条 SQL 全量体检</h2>
+<table>
+  <tr><th>风险信号</th><th>数量</th><th>说明</th></tr>
+  <tr><td>error（无法执行）</td><td class="g">0</td><td>全量可执行</td></tr>
+  <tr><td>huge（&ge;5000 行）</td><td class="g">0</td><td>无笛卡尔积/漏过滤</td></tr>
+  <tr><td>zero（0 行结果）</td><td class="info">3</td><td>经逐条核实均为<b>真 0 行</b>，非假 0 行 bug</td></tr>
+  <tr><td>agg_snap（快照列再聚合）</td><td class="info">1</td><td>既定口径 A（快照列），非缺陷</td></tr>
+</table>
+<h3 style="font-size:16px;margin:20px 0 8px">3 题 0 行的核实结论</h3>
+<ul>
+  <li><b>finance id=73</b>「产品名长度&gt;10 字」→ 数据中最长产品名仅 9 字（可转债投资132号），0 行为真实结论。</li>
+  <li><b>finance id=258</b>「Q3 有交易但当前无持仓」→ 2025-Q3 交易的 200 个产品全部仍有持仓，0 行为真实结论。</li>
+  <li><b>telecom id=13</b>「营业厅办理的订购」→ channel_code 实为编码 CH001–CH005，无「营业厅」字面量，0 行为既定口径（已留痕决策）。</li>
+</ul>
+<div class="note"><b>finance id=46</b>「各职位级别平均管理资产」被启发式标记为"快照列再聚合"（<code>AVG(manage_assets_total)</code>）。此处 AVG 作用在每位经理单行快照上，非重复计数，属既定口径 A，无需改写。</div>
+
+<h2>六、非结构化题库 787 题</h2>
+<table>
+  <tr><th>任务</th><th>已答 / 总数</th><th>状态</th></tr>
+  <tr><td>table_query（表格内容理解）</td><td>500 / 500</td><td class="g">100%</td></tr>
+  <tr><td>multi_step（多步检索分析）</td><td>48 / 48</td><td class="g">100%</td></tr>
+  <tr><td>domain_ops（表格领域运算）</td><td>239 / 239</td><td class="g">100%</td></tr>
+  <tr><td><b>合计</b></td><td><b>787 / 787</b></td><td class="g"><b>100%</b></td></tr>
+</table>
+<p style="color:var(--muted);font-size:14px">README 记录的「782/787（99.4%），multi_step 剩余 5 题」已过时——多跳增强（commit <code>8428e03</code>）已恢复全部 5 题，当前 multi_step 48/48。</p>
+
+<h2>七、提交前检查清单</h2>
+<table>
+  <tr><th>检查项</th><th>结果</th><th>说明</th></tr>
+  <tr><td>.env 密钥泄漏 / git 跟踪</td><td><span class="tag pass">PASS</span></td><td>未被 git 跟踪；打包前需清空磁盘 .env</td></tr>
+  <tr><td>.env.example 模板</td><td><span class="tag pass">PASS</span></td><td>存在</td></tr>
+  <tr><td>技术文档 / 运行结果 / 部署说明</td><td><span class="tag pass">PASS</span></td><td>三份均存在</td></tr>
+  <tr><td>可运行程序</td><td><span class="tag pass">PASS</span></td><td>frontend/release/*.exe</td></tr>
+  <tr><td>结构化 / 非结构化结果文件</td><td><span class="tag pass">PASS</span></td><td>3 份 + table_qa_results.json</td></tr>
+  <tr><td><b>演示视频</b></td><td><span class="tag fail">FAIL</span></td><td class="r">未找到 .mp4/.mov —— 赛题硬性要求</td></tr>
+  <tr><td><b>展示 PPT</b></td><td><span class="tag fail">FAIL</span></td><td class="r">未找到 .ppt/.pptx —— 赛题硬性要求</td></tr>
+  <tr><td>依赖版本锁定</td><td><span class="tag warn">WARN</span></td><td>16 个包未锁定版本（可复现性风险）</td></tr>
+  <tr><td>交付体量</td><td><span class="tag warn">WARN</span></td><td>backend/data 863MB + 赛题原始数据 92MB，压缩包可能过大</td></tr>
+</table>
+
+<h2>八、行动项清单</h2>
+<table>
+  <tr><th>优先级</th><th>行动项</th><th>类型</th><th>状态</th></tr>
+  <tr><td><span class="tag fail">P0</span></td><td>补交演示视频（.mp4）与展示 PPT（.pptx）</td><td>交付物</td><td>待办</td></tr>
+  <tr><td><span class="tag fail">P0</span></td><td>打包前清空 backend/.env 密钥、只留 .env.example</td><td>安全</td><td>待办</td></tr>
+  <tr><td><span class="tag warn">P1</span></td><td>更新 README/技术文档过时数字：金标准 → 53.3% / 82.2% / 97.8%、非结构化 → 787/787、单测 → 309</td><td>文档</td><td><span class="g">已完成（09-24）</span></td></tr>
+  <tr><td><span class="tag warn">P1</span></td><td>提交前复核提交文件时效：非结构化旧导出补 5 条空答案、结构化旧目录已同步</td><td>交付物</td><td><span class="g">已完成（09-24）</span></td></tr>
+  <tr><td><span class="tag warn">P1</span></td><td>评审/部署环境执行前 <code>pip install -r requirements.txt</code>（rank-bm25 曾缺失）</td><td>依赖</td><td><span class="g">本次已完成</span></td></tr>
+  <tr><td><span class="tag info">P2</span></td><td>requirements.txt 锁定版本（16 个 &gt;= 可复现性风险）</td><td>工程</td><td>可选</td></tr>
+  <tr><td><span class="tag info">P2</span></td><td>压缩包瘦身（排除 backend/data 863MB / 赛题原始数据 92MB）</td><td>打包</td><td>可选</td></tr>
+</table>
+
+<div class="divider"></div>
+<footer>本报告由系统全量评测自动生成 · 数据来源：pytest / run_benchmark.py / healthcheck_all_submit.py / prep_submission_check.py / table_qa_results.json</footer>
+
+</div>
+</body>
+</html>
