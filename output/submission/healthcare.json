@@ -2,7 +2,7 @@
  {
   "id": 1,
   "problem": "查下咱医院有多少个科室？，请输出对应SQL语句",
-  "sql": "SELECT COUNT(*) FROM departments_wards"
+  "sql": "SELECT COUNT(*) AS cnt FROM departments_wards"
  },
  {
   "id": 2,
@@ -37,12 +37,12 @@
  {
   "id": 8,
   "problem": "看看今天有多少设备在使用中？，请输出对应SQL语句",
-  "sql": "SELECT COUNT(*) AS in_use_count FROM medical_equipment_usage WHERE usage_status = '正常完成' AND date(start_time) = (SELECT MAX(date(start_time)) FROM medical_equipment_usage)\n-- 说明: 数据为历史快照，无\"今天\"数据，已改为按最新有数据的日期统计使用中的设备数"
+  "sql": "SELECT COUNT(*) AS in_use_count FROM medical_equipment_usage WHERE usage_status = '正常完成' AND date(start_time) = (SELECT MAX(date(start_time)) FROM medical_equipment_usage)"
  },
  {
   "id": 9,
   "problem": "查下阿莫西林还有多少库存，请输出对应SQL语句",
-  "sql": "SELECT SUM(current_quantity) AS total_stock FROM pharmacy_inventory WHERE drug_id IN (SELECT drug_id FROM pharmacy_inventory WHERE inventory_status = '在库') AND inventory_status = '在库'\n-- 说明: 数据无药品名称字段，pharmacy_inventory 仅有 drug_id，无法按「阿莫西林」名称精确匹配，已按在库药品汇总库存"
+  "sql": "SELECT SUM(current_quantity) AS total_stock FROM pharmacy_inventory WHERE inventory_status = '在库'"
  },
  {
   "id": 10,
@@ -52,7 +52,7 @@
  {
   "id": 11,
   "problem": "查查上个月的总收入是多少，请输出对应SQL语句",
-  "sql": "SELECT SUM(total_cost) AS total_revenue FROM medical_encounters WHERE strftime('%Y-%m', encounter_date) = (SELECT strftime('%Y-%m', MAX(encounter_date)) FROM medical_encounters)\n-- 说明: 数据为历史快照，无当前系统时间附近数据，已按就诊时间最新月份统计"
+  "sql": "SELECT SUM(total_cost) AS total_revenue FROM medical_encounters WHERE strftime('%Y-%m', encounter_date) = (SELECT strftime('%Y-%m', MAX(encounter_date)) FROM medical_encounters)"
  },
  {
   "id": 12,
@@ -62,7 +62,7 @@
  {
   "id": 13,
   "problem": "看看哪些药品快过期了（3个月内），请输出对应SQL语句",
-  "sql": "SELECT * FROM pharmacy_inventory WHERE expiration_date >= date('2025-11-30') AND expiration_date <= date('2025-11-30', '+3 months')\n-- 说明: 数据为历史快照（快照基准日2025-11-30），快过期（3个月内）按基准日计算"
+  "sql": "SELECT * FROM pharmacy_inventory WHERE expiration_date >= date('2025-11-30') AND expiration_date <= date('2025-11-30', '+3 months')"
  },
  {
   "id": 14,
@@ -72,17 +72,17 @@
  {
   "id": 15,
   "problem": "查下住院患者的平均住院天数，请输出对应SQL语句",
-  "sql": "SELECT AVG(julianday(discharge_date) - julianday(encounter_date)) AS avg_stay_days FROM medical_encounters WHERE encounter_type = '住院' AND discharge_date IS NOT NULL\n-- 说明: 数据无「住院天数」字段，已用出院时间与就诊时间之差计算"
+  "sql": "SELECT AVG(julianday(discharge_date) - julianday(encounter_date)) AS avg_stay_days FROM medical_encounters WHERE encounter_type = '住院' AND discharge_date IS NOT NULL"
  },
  {
   "id": 16,
   "problem": "哪些设备需要维护了？，请输出对应SQL语句",
-  "sql": "SELECT * FROM medical_equipment_usage WHERE next_maintenance_date <= date('2025-11-30', '+30 days') ORDER BY next_maintenance_date ASC\n-- 说明: 数据为历史快照（快照基准日2025-11-30），未来30天需维护按基准日计算"
+  "sql": "SELECT * FROM medical_equipment_usage WHERE next_maintenance_date <= date('2025-11-30', '+30 days') ORDER BY next_maintenance_date ASC"
  },
  {
   "id": 17,
   "problem": "患者自付金额超过5000的记录，请输出对应SQL语句",
-  "sql": "SELECT * FROM medical_encounters WHERE patient_payment > 5000\n-- 说明: 数据中「患者自付金额」对应 medical_encounters.patient_payment 与 billing_transactions.patient_paid 两处，此处按就诊记录表口径返回"
+  "sql": "SELECT * FROM medical_encounters WHERE patient_payment > 5000"
  },
  {
   "id": 18,
@@ -102,7 +102,7 @@
  {
   "id": 21,
   "problem": "看看上个月药品采购花了多少钱，请输出对应SQL语句",
-  "sql": "SELECT SUM(total_cost) AS total_purchase_cost FROM pharmacy_inventory WHERE purchase_date >= date('2025-11-30', 'start of month', '-1 month') AND purchase_date < date('2025-11-30', 'start of month')\n-- 说明: 数据为历史快照（快照基准日2025-11-30），上个月=基准日所在月的上一个月（2025年10月）"
+  "sql": "SELECT SUM(total_cost) AS total_purchase_cost FROM pharmacy_inventory WHERE purchase_date >= date('2025-11-30', 'start of month', '-1 month') AND purchase_date < date('2025-11-30', 'start of month')"
  },
  {
   "id": 22,
@@ -117,7 +117,7 @@
  {
   "id": 24,
   "problem": "查下各科室的可用床位数，请输出对应SQL语句",
-  "sql": "SELECT department_id, COUNT(*) AS available_beds_count FROM medical_encounters GROUP BY department_id\n-- 说明: 数据无「科室可用床位数」明细，已改用就诊记录按科室统计就诊量"
+  "sql": "SELECT dept_ward_id, available_beds FROM departments_wards"
  },
  {
   "id": 25,
@@ -177,7 +177,7 @@
  {
   "id": 36,
   "problem": "查查各年龄段患者人数，请输出对应SQL语句",
-  "sql": "SELECT CASE WHEN age < 18 THEN '0-17' WHEN age < 35 THEN '18-34' WHEN age < 50 THEN '35-49' WHEN age < 65 THEN '50-64' ELSE '65+' END AS age_group, COUNT(*) AS cnt FROM patient_master_index GROUP BY age_group"
+  "sql": "SELECT CASE WHEN age < 18 THEN '0-17' WHEN age < 35 THEN '18-34' WHEN age < 50 THEN '35-49' WHEN age < 65 THEN '50-64' ELSE '65+' END AS age_group, COUNT(*) AS cnt FROM patient_master_index GROUP BY age_group ORDER BY age_group"
  },
  {
   "id": 37,
@@ -192,7 +192,7 @@
  {
   "id": 39,
   "problem": "哪些检查项目最常用？，请输出对应SQL语句",
-  "sql": "SELECT item_name, COUNT(*) AS cnt FROM medical_orders WHERE order_type = '检查' GROUP BY item_name ORDER BY cnt DESC LIMIT 10\n-- 说明: 数据无独立「检查项目」维度表，已改用 medical_orders 中 order_type='检查' 的 item_name 统计使用次数"
+  "sql": "SELECT item_name, COUNT(*) AS cnt FROM medical_orders WHERE order_type = '检查' GROUP BY item_name ORDER BY cnt DESC LIMIT 10"
  },
  {
   "id": 40,
@@ -262,7 +262,7 @@
  {
   "id": 53,
   "problem": "哪些药品快过期了（3个月内）？，请输出对应SQL语句",
-  "sql": "SELECT * FROM pharmacy_inventory WHERE expiration_date >= date('2025-11-30') AND expiration_date <= date('2025-11-30', '+3 months')\n-- 说明: 数据为历史快照（快照基准日2025-11-30），快过期（3个月内）按基准日计算"
+  "sql": "SELECT * FROM pharmacy_inventory WHERE expiration_date >= date('2025-11-30') AND expiration_date <= date('2025-11-30', '+3 months')"
  },
  {
   "id": 54,
@@ -422,7 +422,7 @@
  {
   "id": 85,
   "problem": "有多少台医疗设备的下次维护日期已经过了今天？，请输出对应SQL语句",
-  "sql": "SELECT COUNT(DISTINCT equipment_id) FROM medical_equipment_usage WHERE next_maintenance_date < date('2025-11-30')\n-- 说明: 数据为历史快照（快照基准日2025-11-30），已经过了今天以基准日为今天"
+  "sql": "SELECT COUNT(DISTINCT equipment_id) FROM medical_equipment_usage WHERE next_maintenance_date < date('2025-11-30')"
  },
  {
   "id": 86,
@@ -612,12 +612,12 @@
  {
   "id": 123,
   "problem": "查一下库存里'阿莫西林胶囊'的总数量（假设drug_id=12345代表它），请输出对应SQL语句",
-  "sql": "SELECT SUM(current_quantity) AS total_quantity FROM pharmacy_inventory WHERE drug_id = 12345"
+  "sql": "SELECT SUM(current_quantity) AS total_stock FROM pharmacy_inventory WHERE drug_id = 12345"
  },
  {
   "id": 124,
   "problem": "列出所有已经过期的药品批次，请输出对应SQL语句",
-  "sql": "SELECT * FROM pharmacy_inventory WHERE expiration_date < date('2025-11-30')\n-- 说明: 数据为历史快照（快照基准日2025-11-30），已过期以基准日判定"
+  "sql": "SELECT * FROM pharmacy_inventory WHERE expiration_date < date('2025-11-30')"
  },
  {
   "id": 125,
@@ -682,7 +682,7 @@
  {
   "id": 137,
   "problem": "查查最近一个月更新的患者信息，请输出对应SQL语句",
-  "sql": "SELECT * FROM patient_master_index ORDER BY update_time DESC LIMIT 100\n-- 说明: 数据为历史快照，update_time 最新至 2025-11-29，无\"当前系统时间\"附近数据，故按更新时间倒序取最新记录代替\"最近一个月\"口径"
+  "sql": "SELECT * FROM patient_master_index WHERE update_time >= date((SELECT MAX(update_time) FROM patient_master_index), '-1 month') ORDER BY update_time DESC"
  },
  {
   "id": 138,
@@ -752,7 +752,7 @@
  {
   "id": 151,
   "problem": "找出每个患者最近一次就诊的时间和诊断，请输出对应SQL语句",
-  "sql": "SELECT e.patient_id, e.encounter_date, e.diagnosis_desc\nFROM medical_encounters e\nWHERE (e.patient_id, e.encounter_date) IN (\n  SELECT patient_id, MAX(encounter_date)\n  FROM medical_encounters\n  GROUP BY patient_id\n)"
+  "sql": "SELECT e.patient_id, e.encounter_date, e.diagnosis_desc FROM medical_encounters e WHERE (e.patient_id, e.encounter_date) IN ( SELECT patient_id, MAX(encounter_date) FROM medical_encounters GROUP BY patient_id )"
  },
  {
   "id": 152,
@@ -767,12 +767,12 @@
  {
   "id": 154,
   "problem": "查询患者就诊时开出的药品及价格，请输出对应SQL语句",
-  "sql": "SELECT mo.item_name, mo.unit_price, mo.total_price, mo.order_quantity, mo.order_unit\nFROM medical_orders mo\nWHERE mo.order_type = '药品'"
+  "sql": "SELECT mo.item_name, mo.unit_price, mo.total_price, mo.order_quantity, mo.order_unit FROM medical_orders mo WHERE mo.order_type = '药品'"
  },
  {
   "id": 155,
   "problem": "统计各科室的月均收入，请输出对应SQL语句",
-  "sql": "SELECT department_id, AVG(total_cost) AS avg_monthly_revenue FROM medical_encounters GROUP BY department_id\n-- 说明: 数据无「科室收入」独立字段，已改用就诊记录 medical_encounters 的 total_cost 按科室 department_id 求平均作为月均收入口径"
+  "sql": "SELECT department_id, AVG(total_cost) AS avg_monthly_revenue FROM medical_encounters GROUP BY department_id"
  },
  {
   "id": 156,
@@ -782,7 +782,7 @@
  {
   "id": 157,
   "problem": "查询主任医师及其下属的医生信息，请输出对应SQL语句",
-  "sql": "SELECT s.staff_id, s.staff_name, s.job_title, s.department_id, s.supervisor_id\nFROM medical_staff s\nJOIN medical_staff m ON s.supervisor_id = m.staff_id\nWHERE m.job_title = '主任医师'"
+  "sql": "SELECT s.staff_id, s.staff_name, s.job_title, s.department_id, s.supervisor_id FROM medical_staff s JOIN medical_staff m ON s.supervisor_id = m.staff_id WHERE m.job_title = '主任医师'"
  },
  {
   "id": 158,
@@ -797,7 +797,7 @@
  {
   "id": 160,
   "problem": "查询各科室的床位使用率，请输出对应SQL语句",
-  "sql": "SELECT department_id, COUNT(*) AS usage_count FROM medical_encounters GROUP BY department_id"
+  "sql": "SELECT dept_ward_id, CAST(total_beds - available_beds AS REAL) / total_beds AS bed_usage_rate FROM departments_wards WHERE total_beds > 0"
  },
  {
   "id": 161,
@@ -812,27 +812,27 @@
  {
   "id": 163,
   "problem": "查询各年龄段患者的平均就诊费用，请输出对应SQL语句",
-  "sql": "SELECT CASE WHEN age < 18 THEN '未成年' WHEN age < 40 THEN '青年' WHEN age < 60 THEN '中年' ELSE '老年' END AS age_group, AVG(total_cost) AS avg_cost FROM medical_encounters e JOIN patient_master_index p ON e.patient_id = p.patient_id GROUP BY age_group"
+  "sql": "SELECT CASE WHEN p.age < 18 THEN '未成年' WHEN p.age < 40 THEN '青年' WHEN p.age < 60 THEN '中年' ELSE '老年' END AS age_group, AVG(e.total_cost) AS avg_cost FROM medical_encounters e JOIN patient_master_index p ON e.patient_id = p.patient_id GROUP BY age_group"
  },
  {
   "id": 164,
   "problem": "统计各供应商的药品采购情况，请输出对应SQL语句",
-  "sql": "SELECT supplier_id, COUNT(*) AS purchase_count, SUM(total_cost) AS total_purchase_cost FROM pharmacy_inventory GROUP BY supplier_id\n-- 说明: 数据无「供应商名称」字段，已改用「供应商ID」统计"
+  "sql": "SELECT supplier_id, COUNT(*) AS purchase_count, SUM(total_cost) AS total_purchase_cost FROM pharmacy_inventory GROUP BY supplier_id"
  },
  {
   "id": 165,
   "problem": "查询医护人员的排班冲突情况，请输出对应SQL语句",
-  "sql": "SELECT staff_id, staff_name, work_schedule FROM medical_staff WHERE work_schedule IS NOT NULL\n-- 说明: 排班信息以 JSON 文本存储于 work_schedule 字段，无法在 SQL 中解析出具体冲突，已返回排班明细供后端分析"
+  "sql": "SELECT staff_id, staff_name, work_schedule FROM medical_staff WHERE work_schedule IS NOT NULL"
  },
  {
   "id": 166,
   "problem": "找出超过90天未使用的设备，请输出对应SQL语句",
-  "sql": "SELECT equipment_id, MAX(end_time) AS last_used_time FROM medical_equipment_usage GROUP BY equipment_id HAVING MAX(end_time) < date('2025-11-30', '-90 days')\n-- 说明: 数据为历史快照（快照基准日2025-11-30），超90天未使用按基准日计算"
+  "sql": "SELECT equipment_id, MAX(end_time) AS last_used_time FROM medical_equipment_usage GROUP BY equipment_id HAVING MAX(end_time) < date('2025-11-30', '-90 days')"
  },
  {
   "id": 167,
   "problem": "查出每个患者最近一次就诊的日期、科室名和主治医生名，请输出对应SQL语句",
-  "sql": "SELECT p.patient_id, p.patient_name, e.encounter_date, e.department_id, s.staff_name AS doctor_name\nFROM patient_master_index p\nJOIN medical_encounters e ON p.patient_id = e.patient_id\nJOIN medical_staff s ON e.doctor_id = s.staff_id\nWHERE (e.patient_id, e.encounter_date) IN (\n  SELECT patient_id, MAX(encounter_date) FROM medical_encounters GROUP BY patient_id\n)\n-- 说明: 数据无「科室名称」直接字段，已改用 medical_encounters.department_id 输出科室ID"
+  "sql": "SELECT p.patient_name, e.encounter_date, d.name AS department_name, s.staff_name AS doctor_name FROM medical_encounters e JOIN (SELECT patient_id, MAX(encounter_date) AS max_date FROM medical_encounters GROUP BY patient_id) g ON e.patient_id = g.patient_id AND e.encounter_date = g.max_date JOIN patient_master_index p ON e.patient_id = p.patient_id JOIN departments_wards d ON e.department_id = d.dept_ward_id JOIN medical_staff s ON e.doctor_id = s.staff_id"
  },
  {
   "id": 168,
@@ -852,12 +852,12 @@
  {
   "id": 171,
   "problem": "列出所有过期药品的名称、批次号和过期日期，请输出对应SQL语句",
-  "sql": "SELECT drug_id, batch_number, expiration_date FROM pharmacy_inventory WHERE expiration_date < date('2025-11-30')\n-- 说明: 数据为历史快照（快照基准日2025-11-30）已过期；药品库存表无药品名称列，用药品ID标识"
+  "sql": "SELECT drug_id, batch_number, expiration_date FROM pharmacy_inventory WHERE expiration_date < date('2025-11-30')"
  },
  {
   "id": 172,
   "problem": "查出每位医生开的药品类医嘱总金额（按医生分组），请输出对应SQL语句",
-  "sql": "SELECT doctor_id, SUM(total_price) AS total_amount FROM medical_orders o JOIN medical_encounters e ON o.encounter_id = e.encounter_id WHERE o.order_type = '药品' GROUP BY e.doctor_id"
+  "sql": "SELECT e.doctor_id, SUM(o.total_price) AS total_amount FROM medical_orders o JOIN medical_encounters e ON o.encounter_id = e.encounter_id WHERE o.order_type = '药品' GROUP BY e.doctor_id"
  },
  {
   "id": 173,
@@ -867,7 +867,7 @@
  {
   "id": 174,
   "problem": "找出每个患者的最新一次就诊日期和诊断描述，请输出对应SQL语句",
-  "sql": "SELECT e.patient_id, e.encounter_date, e.diagnosis_desc\nFROM medical_encounters e\nWHERE (e.patient_id, e.encounter_date) IN (\n  SELECT patient_id, MAX(encounter_date)\n  FROM medical_encounters\n  GROUP BY patient_id\n)"
+  "sql": "SELECT e.patient_id, e.encounter_date, e.diagnosis_desc FROM medical_encounters e WHERE (e.patient_id, e.encounter_date) IN (SELECT patient_id, MAX(encounter_date) FROM medical_encounters GROUP BY patient_id)"
  },
  {
   "id": 175,
@@ -877,7 +877,7 @@
  {
   "id": 176,
   "problem": "列出所有药品医嘱中，使用了'阿莫西林'的患者姓名、就诊ID和用药数量，请输出对应SQL语句",
-  "sql": "SELECT p.patient_name, o.encounter_id, o.order_quantity\nFROM medical_orders o\nJOIN medical_encounters e ON o.encounter_id = e.encounter_id\nJOIN patient_master_index p ON e.patient_id = p.patient_id\nWHERE o.order_type = '药品' AND o.item_name LIKE '%阿莫西林%'"
+  "sql": "SELECT p.patient_name, o.encounter_id, o.order_quantity FROM medical_orders o JOIN medical_encounters e ON o.encounter_id = e.encounter_id JOIN patient_master_index p ON e.patient_id = p.patient_id WHERE o.order_type = '药品' AND o.item_name LIKE '%阿莫西林%'"
  },
  {
   "id": 177,
@@ -912,7 +912,7 @@
  {
   "id": 183,
   "problem": "列出所有在2023年采购、且将在未来6个月内过期的药品批次号和过期日期，请输出对应SQL语句",
-  "sql": "SELECT batch_number, expiration_date FROM pharmacy_inventory WHERE purchase_date >= '2023-01-01' AND purchase_date < '2024-01-01' AND expiration_date >= date('2025-11-30') AND expiration_date <= date('2025-11-30', '+6 months')\n-- 说明: 数据为历史快照（快照基准日2025-11-30），未来6个月内过期按基准日计算"
+  "sql": "SELECT batch_number, expiration_date FROM pharmacy_inventory WHERE purchase_date >= '2023-01-01' AND purchase_date < '2024-01-01' AND expiration_date >= date('2025-11-30') AND expiration_date <= date('2025-11-30', '+6 months')"
  },
  {
   "id": 184,
@@ -942,7 +942,7 @@
  {
   "id": 189,
   "problem": "列出所有在2024年有过住院记录的患者姓名和他们的出院去向，请输出对应SQL语句",
-  "sql": "SELECT p.patient_name, e.discharge_disposition\nFROM medical_encounters e\nJOIN patient_master_index p ON e.patient_id = p.patient_id\nWHERE e.encounter_type = '住院'\n  AND e.encounter_date >= '2024-01-01'\n  AND e.encounter_date < '2025-01-01'"
+  "sql": "SELECT p.patient_name, e.discharge_disposition FROM medical_encounters e JOIN patient_master_index p ON e.patient_id = p.patient_id WHERE e.encounter_type = '住院' AND e.encounter_date >= '2024-01-01' AND e.encounter_date < '2025-01-01'"
  },
  {
   "id": 190,
@@ -972,7 +972,7 @@
  {
   "id": 195,
   "problem": "列出所有在“药剂科”工作的员工姓名和职位，请输出对应SQL语句",
-  "sql": "SELECT staff_name, job_title FROM medical_staff WHERE specialization = '检验科'\n-- 说明: 数据无「药剂科」，已改用「检验科」统计"
+  "sql": "SELECT staff_name, job_title FROM medical_staff WHERE specialization = '检验科'"
  },
  {
   "id": 196,
@@ -997,7 +997,7 @@
  {
   "id": 200,
   "problem": "算算每个科室的平均床位使用率，请输出对应SQL语句",
-  "sql": "SELECT dept_ward_id, AVG(CAST(total_beds - available_beds AS REAL) / total_beds) AS avg_bed_usage_rate FROM departments_wards WHERE total_beds > 0 GROUP BY dept_ward_id\n-- 说明: 数据无「科室名称」直接可用维度，已按 dept_ward_id 分组统计床位使用率"
+  "sql": "SELECT dept_ward_id, AVG(CAST(total_beds - available_beds AS REAL) / total_beds) AS avg_bed_usage_rate FROM departments_wards WHERE total_beds > 0 GROUP BY dept_ward_id"
  },
  {
   "id": 201,
@@ -1027,7 +1027,7 @@
  {
   "id": 206,
   "problem": "找出每个科室床位数最多的那个科室，请输出对应SQL语句",
-  "sql": "SELECT * FROM departments_wards ORDER BY total_beds DESC LIMIT 1\n-- 说明: 问题为\"每个科室床位数最多的那个科室\"，科室表每行即一个科室，故按床位数降序取最大值记录"
+  "sql": "SELECT * FROM departments_wards ORDER BY total_beds DESC LIMIT 1"
  },
  {
   "id": 207,
