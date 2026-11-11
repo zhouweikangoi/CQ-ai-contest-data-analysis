@@ -106,3 +106,31 @@ def test_relative_time_notice_fresh_data(monkeypatch):
     monkeypatch.setattr(t2s, "get_domain_asof", lambda d: "2024-01-01")
     # 无 sql 时按域级 asof 披露
     assert "2024-01-01" in t2s.relative_time_notice("最近30天的交易", "finance")
+
+
+# ── 时间口径识别已放宽：早期只认 date('...') 与日期字面量，漏掉这些真实写法 ──
+
+@pytest.mark.parametrize("sql", [
+    # strftime 按年月分组（没有字面量日期，却完全落在时间口径上）
+    "SELECT strftime('%Y-%m', trade_time) AS ym, COUNT(*) FROM transactions GROUP BY ym",
+    # 时间列最大值做锚点（最常见的"最近 N 天"写法）
+    "SELECT COUNT(*) FROM transactions WHERE trade_time >= "
+    "(SELECT MAX(trade_time) FROM transactions)",
+    # CURRENT_DATE 关键字
+    "SELECT COUNT(*) FROM clients WHERE register_date <= CURRENT_DATE",
+    # julianday 差值
+    "SELECT julianday('now') - julianday(register_date) FROM clients",
+    # BETWEEN 时间区间
+    "SELECT COUNT(*) FROM transactions WHERE trade_time BETWEEN '2025-01-01' AND '2025-06-30'",
+])
+def test_time_anchor_detected_for_common_sql_shapes(sql):
+    assert t2s._SQL_TIME_ANCHOR_RE.search(sql), f"未识别为时间口径: {sql}"
+
+
+@pytest.mark.parametrize("sql", [
+    "SELECT COUNT(*) FROM clients",                      # 纯计数
+    "SELECT * FROM products WHERE is_active = 1",         # 状态过滤
+    "SELECT risk_level, COUNT(*) FROM clients GROUP BY risk_level",  # 维度分组
+])
+def test_time_anchor_not_false_positive(sql):
+    assert not t2s._SQL_TIME_ANCHOR_RE.search(sql), f"误判为时间口径: {sql}"

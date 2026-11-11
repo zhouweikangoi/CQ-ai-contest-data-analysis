@@ -20,6 +20,11 @@ client = TestClient(app)
 
 def test_match_meta_kind():
     assert match_meta_kind("有哪些表") == "tables"
+    # 「有多少张表」是口语里最常见的问法：早期正则写了「多少个」而漏了「多少张」，
+    # 导致这类问题被送进 Text2SQL 让模型去查 sqlite_master（慢且多花 token）
+    assert match_meta_kind("有多少张表") == "tables"
+    assert match_meta_kind("这个数据库有多少张表") == "tables"
+    assert match_meta_kind("一共有几张表") == "tables"
     assert match_meta_kind("这批数据有多少行") == "rows"
     assert match_meta_kind("有哪些字段") == "columns"
     assert match_meta_kind("客户类型有哪些取值") == "values"
@@ -27,6 +32,7 @@ def test_match_meta_kind():
     # 普通数据查询不该被当成元问题
     assert match_meta_kind("统计不同客户类型的客户数量") is None
     assert match_meta_kind("最近30天的交易笔数") is None
+    assert match_meta_kind("销售额最高的产品") is None
     # 元问题都很短，长句交给常规链路
     assert match_meta_kind("帮我看看这份数据里有哪些字段并且按客户类型统计一下数量分布情况") is None
 

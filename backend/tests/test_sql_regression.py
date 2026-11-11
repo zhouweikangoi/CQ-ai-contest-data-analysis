@@ -253,6 +253,23 @@ def test_two_tier_budgets_configured():
     assert Config.SQL_TIMEOUT_EXECUTE_SECONDS > Config.SQL_TIMEOUT_SECONDS
 
 
+def test_column_minimality_rule_present():
+    """规则 6③/④（最小列集、不为"显示名称"而 JOIN 维度表）是 f06/t08/t11 从
+    "行数一致"升到"完全匹配"的唯一原因（45 题 exact 71.1% → 77.8%，零退步）。
+    这三题一旦回落，说明规则被删或措辞被稀释，故用断言锁住关键措辞与反例。
+
+    配套判据（见技术文档 7.13）：改动后逐题 diff 只许向上；出现一升一降即视为
+    "规则写的是特例而非规律"，应撤回。"""
+    from core.text2sql import SYSTEM_PROMPT
+
+    # 两条指令本身
+    assert "不要为了" in SYSTEM_PROMPT and "JOIN" in SYSTEM_PROMPT
+    assert "只返回点名的名称列" in SYSTEM_PROMPT
+    # 三条反例（模型靠"哪种写法是错的"识别口径，去掉反例等于只给方向不给边界）
+    for case in ("每个客户经理管理的客户数量", "欠费金额最高的10个客户", "各科室医生人数"):
+        assert case in SYSTEM_PROMPT, f"缺少反例：{case}"
+
+
 def test_preaggregate_join_rewrite_fast_and_correct():
     """慢相关子查询的安全改写模板：先分组聚合再 JOIN（不是把 WHERE 挪进
     窗口函数 PARTITION——那会改变语义，实测同一题 15 行 → 355 行）"""
