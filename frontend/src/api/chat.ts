@@ -57,6 +57,7 @@ export function uploadFile(
   domain: string,
   customDomainName?: string,
   callbacks?: UploadCallbacks,
+  options?: { allowBuiltin?: boolean },
 ): Promise<UploadResponse> {
   return new Promise((resolve, reject) => {
     // 生成 upload_id 用于 SSE 进度订阅
@@ -91,6 +92,9 @@ export function uploadFile(
       formData.append("custom_domain_name", customDomainName);
     }
     formData.append("upload_id", uploadId);
+    if (options?.allowBuiltin) {
+      formData.append("allow_builtin", "true");
+    }
 
     xhr.upload.onprogress = (e) => {
       if (e.lengthComputable) {
@@ -165,6 +169,8 @@ export interface DbImportRequest {
   domain: string;
   custom_domain_name?: string;
   tables?: string[];
+  /** 显式确认写入内置演示域（后端默认拒绝，防止误传污染基准数据） */
+  allow_builtin?: boolean;
 }
 
 export async function importFromDatabase(params: DbImportRequest): Promise<UploadResponse> {

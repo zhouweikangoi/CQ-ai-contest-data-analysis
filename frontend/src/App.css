@@ -362,6 +362,9 @@ button { font-family: inherit; }
   border-top-left-radius: 12px; border-top-right-radius: 4px;
 }
 
+/* 数据说明类回答是多行清单（每张表一行）：必须保留换行，否则挤成一坨 */
+.message-text.qa-meta-text { white-space: pre-wrap; }
+
 /* ── Inline SQL ── */
 .inline-sql { margin-top: 6px; }
 .inline-sql-toggle {
@@ -802,6 +805,13 @@ button { font-family: inherit; }
   font-family: inherit; max-height: 400px; overflow-y: auto;
 }
 .smart-model { margin-bottom: 12px; }
+
+/* 数据说明类回答：来源标注（强调"确定性生成"，与 LLM 回答区分开） */
+.qa-meta-source {
+  margin-top: 8px; padding-top: 8px;
+  border-top: 1px dashed var(--border);
+  font-size: 11.5px; color: var(--text-3);
+}
 
 /* ── Upload Overlay ── */
 .upload-overlay {

@@ -813,6 +813,17 @@ function App() {
                   </div>
                 </div>
               )}
+              {askResult && askResult.intent === "meta" && askResult.answer && (
+                <div className="report-content smart-report">
+                  <div className="report-header">
+                    <span className="report-title"><Database size={15} /> 数据结构说明</span>
+                  </div>
+                  <pre className="smart-report-text">{askResult.answer}</pre>
+                  <div className="qa-meta-source">
+                    由表结构与行数直接统计生成，未经大模型改写
+                  </div>
+                </div>
+              )}
               {askResult && askResult.intent === "faq" && askResult.answer && (
                 <div className="report-content smart-report">
                   <div className="report-header">

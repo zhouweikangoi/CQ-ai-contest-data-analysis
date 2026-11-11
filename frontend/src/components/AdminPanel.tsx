@@ -1,5 +1,13 @@
 import { useState, useEffect, useCallback } from "react";
-import { Search, Users, MessageSquare, BarChart3, Loader2, ChevronLeft } from "lucide-react";
+import { Search, Users, MessageSquare, BarChart3, Loader2, ChevronLeft, ShieldAlert } from "lucide-react";
+import {
+  AdminAuthError,
+  adminConversations,
+  adminMessages,
+  adminStats,
+  getAdminToken,
+  setAdminToken,
+} from "../api/admin";
 
 interface Conversation {
   id: number;
@@ -44,13 +52,21 @@ export default function AdminPanel() {
   const [selectedConv, setSelectedConv] = useState<Conversation | null>(null);
   const [messages, setMessages] = useState<AdminMessage[]>([]);
 
+  // 鉴权：403 时提示填写管理员令牌（本机访问不会走到这里）
+  const [authError, setAuthError] = useState("");
+  const [tokenInput, setTokenInput] = useState(getAdminToken());
+
+  const handleAuthError = useCallback((e: unknown) => {
+    if (e instanceof AdminAuthError) setAuthError(e.message);
+    else setAuthError("管理接口请求失败");
+  }, []);
+
   // 加载统计
   useEffect(() => {
-    fetch("/api/admin/stats")
-      .then((r) => r.json())
+    adminStats<Stats>()
       .then(setStats)
-      .catch(() => {});
-  }, []);
+      .catch(handleAuthError);
+  }, [handleAuthError]);
 
   // 加载会话列表
   const loadConversations = useCallback(async () => {
@@ -58,15 +74,16 @@ export default function AdminPanel() {
     try {
       const params = new URLSearchParams({ limit: "100" });
       if (search) params.set("search", search);
-      const resp = await fetch(`/api/admin/conversations?${params}`);
-      const data = await resp.json();
+      const data = await adminConversations<Conversation[]>(params);
       setConversations(Array.isArray(data) ? data : []);
-    } catch {
-      // ignore
+      setAuthError("");
+    } catch (e) {
+      handleAuthError(e);
+      setConversations([]);
     } finally {
       setLoading(false);
     }
-  }, [search]);
+  }, [search, handleAuthError]);
 
   useEffect(() => {
     loadConversations();
@@ -77,13 +94,13 @@ export default function AdminPanel() {
     setSelectedConv(conv);
     setTab("messages");
     try {
-      const resp = await fetch(`/api/admin/messages/${conv.id}`);
-      const data = await resp.json();
+      const data = await adminMessages<{ messages?: AdminMessage[] }>(conv.id);
       setMessages(data.messages || []);
-    } catch {
+    } catch (e) {
+      handleAuthError(e);
       setMessages([]);
     }
-  }, []);
+  }, [handleAuthError]);
 
   return (
     <div className="tableqa-section">
@@ -93,6 +110,49 @@ export default function AdminPanel() {
           <BarChart3 size={20} style={{ color: "var(--brand-600)" }} />
           <h2 style={{ fontSize: 18, fontWeight: 700 }}>管理后台</h2>
         </div>
+
+        {/* 非本机访问：需管理员令牌（本机回环访问不会出现此条） */}
+        {authError && (
+          <div
+            className="tqa3-group-card"
+            style={{ borderLeft: "3px solid var(--danger)", marginBottom: 16, padding: 14 }}
+          >
+            <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8 }}>
+              <ShieldAlert size={16} style={{ color: "var(--danger)" }} />
+              <span style={{ fontSize: 13, fontWeight: 600 }}>需要管理员令牌</span>
+            </div>
+            <p style={{ fontSize: 12, lineHeight: 1.6, color: "var(--text-3)", marginBottom: 10 }}>
+              {authError}
+            </p>
+            <div style={{ display: "flex", gap: 8 }}>
+              <input
+                className="tqa3-search-input"
+                style={{ maxWidth: 320 }}
+                type="password"
+                placeholder="X-Admin-Token（.env 中的 ADMIN_TOKEN）"
+                value={tokenInput}
+                onChange={(e) => setTokenInput(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    setAdminToken(tokenInput.trim());
+                    setAuthError("");
+                    loadConversations();
+                  }
+                }}
+              />
+              <button
+                className="tqa3-crumb active"
+                onClick={() => {
+                  setAdminToken(tokenInput.trim());
+                  setAuthError("");
+                  loadConversations();
+                }}
+              >
+                保存并重试
+              </button>
+            </div>
+          </div>
+        )}
 
         {/* Tab 切换 */}
         <div className="tqa3-breadcrumb" style={{ marginBottom: 16 }}>

@@ -60,8 +60,23 @@ export default function UploadPanel({ domains, currentDomain, onClose, onSuccess
     handleFile(f || null);
   };
 
+  /** 选择内置演示域时二次确认；返回 false 表示用户放弃 */
+  const confirmBuiltin = (): boolean => {
+    if (useCustom) return true;
+    const target = domains.find((d) => d.key === selectedDomain);
+    if (!target || target.is_custom) return true;
+    return window.confirm(
+      `「${target.label}」是内置演示域，已有 ${target.table_count} 张表 / ` +
+      `${target.total_rows.toLocaleString()} 行基准数据。\n\n` +
+      `继续导入会改变表结构与行数，且无法回滚（金标准评测与交付结果都基于这份数据）。\n\n` +
+      `建议改用「新建自定义域」导入——两者互不干扰。\n\n` +
+      `确实要写入内置域吗？`
+    );
+  };
+
   const handleFileUpload = async () => {
     if (!file) return;
+    if (!confirmBuiltin()) return;
     setUploading(true);
     setError("");
     setResult(null);
@@ -78,7 +93,7 @@ export default function UploadPanel({ domains, currentDomain, onClose, onSuccess
           onSuccess(r.domain);
         },
         onError: (msg) => setError(msg),
-      });
+      }, { allowBuiltin: !useCustom });
       if (resp.error) {
         setError(resp.error);
       }
@@ -94,6 +109,7 @@ export default function UploadPanel({ domains, currentDomain, onClose, onSuccess
       setError("请输入数据库名称");
       return;
     }
+    if (!confirmBuiltin()) return;
     setUploading(true);
     setError("");
     setResult(null);
@@ -108,6 +124,7 @@ export default function UploadPanel({ domains, currentDomain, onClose, onSuccess
         database: dbName,
         domain: selectedDomain,
         custom_domain_name: useCustom ? customName : "",
+        allow_builtin: !useCustom,
       });
       if (resp.error) {
         setError(resp.error);

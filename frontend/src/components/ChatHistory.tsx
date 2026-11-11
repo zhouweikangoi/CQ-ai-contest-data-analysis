@@ -57,7 +57,9 @@ export default function ChatHistory({ messages, onOptionClick }: Props) {
             {msg.error ? (
               <div className="message-text message-error">⚠️ {msg.error}</div>
             ) : msg.question ? (
-              <div className="message-text">{msg.question}</div>
+              <div className={`message-text${msg.intent === "meta" ? " qa-meta-text" : ""}`}>
+                {msg.question}
+              </div>
             ) : null}
             {msg.streaming && msg.thinking && !msg.error && (
               <div className="message-text thinking-text">{msg.thinking}</div>

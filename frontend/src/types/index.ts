@@ -199,7 +199,8 @@ export interface ModelResponse {
 
 /** 智能路由响应 */
 export interface AskResponse {
-  intent: "chat" | "report" | "model" | "table_qa" | "faq";
+  /** meta = 数据说明类问题（有多少张表/字段含义/取值分布），确定性回答、不执行 SQL */
+  intent: "chat" | "report" | "model" | "table_qa" | "faq" | "meta";
   report: string;
   summary: string;
   modeling: ModelResponse["modeling"] | null;

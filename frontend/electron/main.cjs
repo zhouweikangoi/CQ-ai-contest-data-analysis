@@ -113,6 +113,37 @@ function ensureBackend() {
   });
 }
 
+/** 单次探测后端健康接口。 */
+async function backendAlive(timeoutMs = 2500) {
+  try {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+    const res = await net.fetch("http://127.0.0.1:8000/api/health", { signal: ctrl.signal });
+    clearTimeout(timer);
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * 等待后端可用；超时后不再让界面空转，改为显示明确的启动指引页。
+ * 后端由 ensureBackend() 拉起时需要数秒才监听端口，因此这里轮询而不是只探一次。
+ */
+async function waitBackendOrHint(win, maxMs = 25000, stepMs = 1500) {
+  const deadline = Date.now() + maxMs;
+  while (Date.now() < deadline) {
+    if (await backendAlive()) return true;
+    if (win.isDestroyed()) return false;
+    await new Promise((r) => setTimeout(r, stepMs));
+  }
+  if (!win.isDestroyed()) {
+    console.warn("[backend] 25 秒内未就绪，显示启动指引页");
+    win.loadURL("app://backend-offline.html").catch(() => {});
+  }
+  return false;
+}
+
 function createWindow() {
   const { workArea } = screen.getPrimaryDisplay();
   const saved = loadPos();
@@ -162,9 +193,13 @@ function createWindow() {
     const distDir = path.join(__dirname, "..", "dist");
     protocol.handle("app", async (req) => {
       const url = new URL(req.url);
+      // app:// 是标准协议，app://xxx.html 会把 xxx.html 解析成 host、pathname 变成 ""，
+      // 这里统一还原为路径，否则 app://backend-offline.html 会被映射到 index.html
+      let pathname = url.pathname;
+      if (url.hostname && (pathname === "/" || pathname === "")) pathname = "/" + url.hostname;
       // API 转发
-      if (url.pathname.startsWith("/api/")) {
-        const target = "http://127.0.0.1:8000" + url.pathname + url.search;
+      if (pathname.startsWith("/api/")) {
+        const target = "http://127.0.0.1:8000" + pathname + url.search;
         return net.fetch(target, {
           method: req.method,
           headers: req.headers,
@@ -172,12 +207,14 @@ function createWindow() {
         });
       }
       // 静态文件（路径穿越防护）
-      let filePath = path.join(distDir, decodeURIComponent(url.pathname));
-      if (url.pathname === "/" || url.pathname === "") filePath = path.join(distDir, "index.html");
+      let filePath = path.join(distDir, decodeURIComponent(pathname));
+      if (pathname === "/" || pathname === "") filePath = path.join(distDir, "index.html");
       if (!filePath.startsWith(distDir)) return new Response("forbidden", { status: 403 });
       return net.fetch(pathToFileURL(filePath).toString());
     });
     win.loadURL("app://index.html?desktop=1");
+    // 后端若始终起不来，界面会一直空转 —— 改为显示明确的启动指引页
+    waitBackendOrHint(win);
   }
 
   win.on("moved", () => {

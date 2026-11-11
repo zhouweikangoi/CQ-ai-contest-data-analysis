@@ -989,7 +989,9 @@ export default function FloatingAssistant({
                     {m.error ? (
                       <div className="message-text message-error"><AlertCircle size={13} style={{ verticalAlign: "-2px" }} /> {m.error}</div>
                     ) : m.question ? (
-                      <div className="message-text">{m.question}</div>
+                      <div className={`message-text${m.intent === "meta" ? " qa-meta-text" : ""}`}>
+                        {m.question}
+                      </div>
                     ) : null}
                     {m.streaming && m.thinking && !m.error && (
                       <div className="message-text thinking-text">{m.thinking}<span className="typing-cursor">▊</span></div>
