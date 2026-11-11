@@ -1,0 +1,370 @@
+[
+ {
+  "domain": "finance",
+  "id": "2",
+  "question": "统计不同类型的客户数量，请输出对应SQL语句",
+  "verdict": "cols",
+  "old_sql": "SELECT client_type, COUNT(*) AS client_count FROM clients GROUP BY client_type",
+  "new_sql": "SELECT client_type, COUNT(*) AS cnt FROM clients GROUP BY client_type"
+ },
+ {
+  "domain": "finance",
+  "id": "14",
+  "question": "按职级统计客户经理的平均绩效，请输出对应SQL语句",
+  "verdict": "cols",
+  "old_sql": "SELECT position_level, AVG(performance_score) AS avg_performance FROM managers GROUP BY position_level",
+  "new_sql": "SELECT position_level, AVG(performance_score) AS avg_score FROM managers GROUP BY position_level"
+ },
+ {
+  "domain": "finance",
+  "id": "25",
+  "question": "统计各风险等级的客户数量，请输出对应SQL语句",
+  "verdict": "cols",
+  "old_sql": "SELECT risk_level, COUNT(*) AS client_count FROM clients GROUP BY risk_level",
+  "new_sql": "SELECT risk_level, COUNT(*) AS cnt FROM clients GROUP BY risk_level"
+ },
+ {
+  "domain": "finance",
+  "id": "27",
+  "question": "找出客户数量最多的前5个部门，请输出对应SQL语句",
+  "verdict": "cols",
+  "old_sql": "SELECT m.department_name, COUNT(c.client_id) AS total_client_count\nFROM managers m\nLEFT JOIN clients c ON c.manager_id = m.manager_id\nGROUP BY m.department_name\nORDER BY total_client_count DESC\nLIMIT 5",
+  "new_sql": "SELECT m.department_name, COUNT(*) AS cnt FROM clients c JOIN managers m ON c.manager_id = m.manager_id GROUP BY m.department_name ORDER BY cnt DESC LIMIT 5"
+ },
+ {
+  "domain": "finance",
+  "id": "28",
+  "question": "列出所有非中国的对手方，请输出对应SQL语句",
+  "verdict": "same",
+  "old_sql": "SELECT * FROM counterparties WHERE country_code != 'CN'",
+  "new_sql": "SELECT * FROM counterparties WHERE country_code <> 'CN'"
+ },
+ {
+  "domain": "finance",
+  "id": "79",
+  "question": "找出所有资产配置中股票比例超过80%的产品，请输出对应SQL语句",
+  "verdict": "diff",
+  "old_sql": "SELECT * FROM products WHERE CAST(json_extract(asset_allocation, '$.股票') AS REAL) > 0.8",
+  "new_sql": "SELECT product_id, product_name, asset_allocation FROM products WHERE CAST(json_extract(asset_allocation, '$.股票') AS REAL) > 0.8"
+ },
+ {
+  "domain": "finance",
+  "id": "91",
+  "question": "显示所有已终止的投资组合及其终止日期，请输出对应SQL语句",
+  "verdict": "diff",
+  "old_sql": "SELECT * FROM portfolios WHERE termination_date IS NOT NULL",
+  "new_sql": "SELECT portfolio_id, portfolio_code, termination_date FROM portfolios WHERE termination_date IS NOT NULL"
+ },
+ {
+  "domain": "finance",
+  "id": "116",
+  "question": "找出每个客户名下资产规模最大的组合，请输出对应SQL语句",
+  "verdict": "same",
+  "old_sql": "SELECT p.client_id, p.portfolio_id, p.current_value\nFROM portfolios p\nWHERE (p.client_id, p.current_value) IN (\n  SELECT client_id, MAX(current_value) FROM portfolios GROUP BY client_id\n)",
+  "new_sql": "SELECT p.client_id, p.portfolio_id, p.current_value FROM portfolios p WHERE (p.client_id, p.current_value) IN (SELECT client_id, MAX(current_value) FROM portfolios GROUP BY client_id)"
+ },
+ {
+  "domain": "finance",
+  "id": "117",
+  "question": "计算每个产品被多少组合持有，请输出对应SQL语句",
+  "verdict": "same",
+  "old_sql": "SELECT p.product_id, COUNT(DISTINCT h.portfolio_id) AS portfolio_count FROM holdings h JOIN products p ON h.product_id = p.product_id GROUP BY p.product_id",
+  "new_sql": "SELECT h.product_id, COUNT(DISTINCT h.portfolio_id) AS portfolio_count FROM holdings h GROUP BY h.product_id"
+ },
+ {
+  "domain": "finance",
+  "id": "120",
+  "question": "找出最近30天内有交易的客户，请输出对应SQL语句",
+  "verdict": "diff",
+  "old_sql": "SELECT DISTINCT c.* FROM clients c JOIN portfolios p ON c.client_id = p.client_id JOIN transactions t ON p.portfolio_id = t.portfolio_id WHERE t.trade_date >= date('2025-11-28', '-30 days')\n-- 说明: 数据为历史快照，以最新交易日期2025-11-28为锚取最近30天",
+  "new_sql": "SELECT DISTINCT p.client_id FROM transactions t JOIN portfolios p ON t.portfolio_id = p.portfolio_id WHERE t.trade_date >= (SELECT date(MAX(trade_date), '-30 days') FROM transactions)"
+ },
+ {
+  "domain": "finance",
+  "id": "122",
+  "question": "找出每个部门绩效最好的客户经理，请输出对应SQL语句",
+  "verdict": "same",
+  "old_sql": "SELECT m.department_name, m.manager_name, m.performance_score\nFROM managers m\nWHERE (m.department_id, m.performance_score) IN (\n  SELECT department_id, MAX(performance_score) FROM managers GROUP BY department_id\n)",
+  "new_sql": "SELECT m.department_name, m.manager_name, m.performance_score FROM managers m WHERE (m.department_id, m.performance_score) IN (SELECT department_id, MAX(performance_score) FROM managers GROUP BY department_id)"
+ },
+ {
+  "domain": "finance",
+  "id": "152",
+  "question": "统计每个客户经理管理的组合数量，请输出对应SQL语句",
+  "verdict": "diff",
+  "old_sql": "SELECT m.manager_name, COUNT(p.portfolio_id) AS portfolio_count FROM managers m JOIN clients c ON m.manager_id = c.manager_id JOIN portfolios p ON c.client_id = p.client_id GROUP BY m.manager_id, m.manager_name",
+  "new_sql": "SELECT c.manager_id, COUNT(*) AS portfolio_count FROM portfolios p JOIN clients c ON p.client_id = c.client_id GROUP BY c.manager_id"
+ },
+ {
+  "domain": "finance",
+  "id": "165",
+  "question": "查出所有产品配置中股票比例超过0.7的产品，请输出对应SQL语句",
+  "verdict": "diff",
+  "old_sql": "SELECT * FROM products WHERE asset_allocation LIKE '%\"股票\": 0.8%' OR asset_allocation LIKE '%\"股票\": 0.9%' OR asset_allocation LIKE '%\"股票\": 1.0%' OR asset_allocation LIKE '%\"股票\": 0.71%' OR asset_allocation LIKE '%\"股票\": 0.72%' OR asset_allocation LIKE '%\"股票\": 0.73%' OR asset_allocation LIKE '%\"股票\": 0.74%' OR asset_allocation LIKE '%\"股票\": 0.75%' OR asset_allocation LIKE '%\"股票\": 0.76%' OR asset_allocation LIKE '%\"股票\": 0.77%' OR asset_allocation LIKE '%\"股票\": 0.78%' OR asset_allocation LIKE '%\"股票\": 0.79%'",
+  "new_sql": "SELECT product_name, asset_allocation FROM products WHERE CAST(json_extract(asset_allocation, '$.股票') AS REAL) > 0.7"
+ },
+ {
+  "domain": "finance",
+  "id": "167",
+  "question": "列出所有交易时间在下午3点后的成交记录，请输出对应SQL语句",
+  "verdict": "diff",
+  "old_sql": "SELECT * FROM transactions WHERE trade_time > '15:00:00'",
+  "new_sql": "SELECT * FROM transactions WHERE strftime('%H:%M:%S', trade_time) > '15:00:00'"
+ },
+ {
+  "domain": "finance",
+  "id": "181",
+  "question": "列出所有2024年成立的组合，请输出对应SQL语句",
+  "verdict": "same",
+  "old_sql": "SELECT * FROM portfolios WHERE strftime('%Y', inception_date) = '2024'",
+  "new_sql": "SELECT * FROM portfolios WHERE inception_date >= '2024-01-01' AND inception_date <= '2024-12-31'"
+ },
+ {
+  "domain": "finance",
+  "id": "242",
+  "question": "统计每个客户经理管理的客户总数，请输出对应SQL语句",
+  "verdict": "diff",
+  "old_sql": "SELECT m.manager_name, COUNT(c.client_id) AS client_count FROM managers m JOIN clients c ON m.manager_id = c.manager_id GROUP BY m.manager_id, m.manager_name",
+  "new_sql": "SELECT manager_id, COUNT(*) AS client_count FROM clients GROUP BY manager_id"
+ },
+ {
+  "domain": "finance",
+  "id": "249",
+  "question": "找出所有在2023年注册且状态为正常的客户信息，请输出对应SQL语句",
+  "verdict": "same",
+  "old_sql": "SELECT * FROM clients WHERE register_date LIKE '2023%' AND status = 1",
+  "new_sql": "SELECT * FROM clients WHERE register_date >= '2023-01-01' AND register_date <= '2023-12-31' AND status = 1"
+ },
+ {
+  "domain": "finance",
+  "id": "258",
+  "question": "找出所有在2025年Q3有交易、但当前无持仓的产品，请输出对应SQL语句",
+  "verdict": "same",
+  "old_sql": "SELECT DISTINCT t.product_id FROM transactions t WHERE t.trade_date >= '2025-07-01' AND t.trade_date <= '2025-09-30' AND t.product_id NOT IN (SELECT DISTINCT h.product_id FROM holdings h WHERE h.holding_quantity > 0)\n-- 说明: 数据为历史快照，无\"当前\"实时持仓，已按最新持仓快照（holding_quantity > 0）判定为有持仓",
+  "new_sql": "SELECT product_id FROM transactions WHERE trade_date >= '2025-07-01' AND trade_date <= '2025-09-30' INTERSECT SELECT product_id FROM products WHERE product_id NOT IN (SELECT DISTINCT product_id FROM holdings)"
+ },
+ {
+  "domain": "finance",
+  "id": "266",
+  "question": "列出所有客户中，在2024年有交易但在2025年没有交易的客户姓名和ID，请输出对应SQL语句",
+  "verdict": "same",
+  "old_sql": "SELECT c.client_id, c.client_name\nFROM clients c\nJOIN portfolios p ON c.client_id = p.client_id\nJOIN transactions t ON p.portfolio_id = t.portfolio_id\nWHERE strftime('%Y', t.trade_date) = '2024'\nAND c.client_id NOT IN (\n  SELECT c2.client_id\n  FROM clients c2\n  JOIN portfolios p2 ON c2.client_id = p2.client_id\n  JOIN transactions t2 ON p2.portfolio_id = t2.portfolio_id\n  WHERE strftime('%Y', t2.trade_date) = '2025'\n)\nGROUP BY c.client_id, c.client_name",
+  "new_sql": "SELECT c.client_id, c.client_name FROM clients c WHERE c.client_id IN (SELECT p.client_id FROM portfolios p JOIN transactions t ON p.portfolio_id = t.portfolio_id WHERE t.trade_date >= '2024-01-01' AND t.trade_date <= '2024-12-31') AND c.client_id NOT IN (SELECT p.client_id FROM portfolios p JOIN transactions t ON p.portfolio_id = t.portfolio_id WHERE t.trade_date >= '2025-01-01' AND t.trade_date <= '2025-12-31')"
+ },
+ {
+  "domain": "finance",
+  "id": "269",
+  "question": "列出所有在2024年有'买入'交易且在2025年有'卖出'同一产品的客户姓名和产品名称，请输出对应SQL语句",
+  "verdict": "same",
+  "old_sql": "SELECT DISTINCT c.client_name, p.product_name\nFROM transactions t1\nJOIN portfolios po1 ON t1.portfolio_id = po1.portfolio_id\nJOIN clients c ON po1.client_id = c.client_id\nJOIN products p ON t1.product_id = p.product_id\nWHERE t1.transaction_type = '买入' AND t1.trade_date >= '2024-01-01' AND t1.trade_date <= '2024-12-31'\nINTERSECT\nSELECT DISTINCT c.client_name, p.product_name\nFROM transactions t2\nJOIN portfolios po2 ON t2.portfolio_id = po2.portfolio_id\nJOIN clients c ON po2.client_id = c.client_id\nJOIN products p ON t2.product_id = p.product_id\nWHERE t2.transaction_type = '卖出' AND t2.trade_date >= '2025-01-01' AND t2.trade_date <= '2025-12-31'",
+  "new_sql": "SELECT c.client_name, p.product_name\nFROM transactions t\nJOIN portfolios pf ON t.portfolio_id = pf.portfolio_id\nJOIN clients c ON pf.client_id = c.client_id\nJOIN products p ON t.product_id = p.product_id\nWHERE t.transaction_type = '买入' AND t.trade_date >= '2024-01-01' AND t.trade_date <= '2024-12-31'\nINTERSECT\nSELECT c.client_name, p.product_name\nFROM transactions t\nJOIN portfolios pf ON t.portfolio_id = pf.portfolio_id\nJOIN clients c ON pf.client_id = c.client_id\nJOIN products p ON t.product_id = p.product_id\nWHERE t.transaction_type = '卖出' AND t.trade_date >= '2025-01-01' AND t.trade_date <= '2025-12-31'"
+ },
+ {
+  "domain": "finance",
+  "id": "275",
+  "question": "找出每个客户经理所管理的客户中，单个客户总资产最高的客户名称和资产规模，请输出对应SQL语句",
+  "verdict": "same",
+  "old_sql": "SELECT m.manager_name, c.client_name, c.total_assets\nFROM clients c\nJOIN managers m ON c.manager_id = m.manager_id\nWHERE (c.manager_id, c.total_assets) IN (\n  SELECT manager_id, MAX(total_assets) FROM clients GROUP BY manager_id\n)",
+  "new_sql": "SELECT m.manager_name, c.client_name, c.total_assets FROM clients c JOIN managers m ON c.manager_id = m.manager_id WHERE (c.manager_id, c.total_assets) IN (SELECT manager_id, MAX(total_assets) FROM clients GROUP BY manager_id)"
+ },
+ {
+  "domain": "finance",
+  "id": "276",
+  "question": "统计2024年每个季度各类产品类型的交易净额（买入金额-卖出金额），并按产品类型和季度排序，请输出对应SQL语句",
+  "verdict": "diff",
+  "old_sql": "SELECT p.product_type,\n       CASE\n         WHEN strftime('%m', t.trade_date) BETWEEN '01' AND '03' THEN 'Q1'\n         WHEN strftime('%m', t.trade_date) BETWEEN '04' AND '06' THEN 'Q2'\n         WHEN strftime('%m', t.trade_date) BETWEEN '07' AND '09' THEN 'Q3'\n         ELSE 'Q4'\n       END AS quarter,\n       SUM(CASE WHEN t.transaction_type = '买入' THEN t.transaction_amount ELSE 0 END)\n       - SUM(CASE WHEN t.transaction_type = '卖出' THEN t.transaction_amount ELSE 0 END) AS net_amount\nFROM transactions t\nJOIN products p ON t.product_id = p.product_id\nWHERE strftime('%Y', t.trade_date) = '2024'\nGROUP BY p.product_type, quarter\nORDER BY p.product_type, quarter",
+  "new_sql": "SELECT p.product_type, ((CAST(substr(t.trade_date,6,2) AS INTEGER)-1)/3+1) AS quarter, SUM(CASE WHEN t.transaction_type = '买入' THEN t.net_amount WHEN t.transaction_type = '卖出' THEN -t.net_amount ELSE 0 END) AS net_amount FROM transactions t JOIN products p ON t.product_id = p.product_id WHERE substr(t.trade_date,1,4) = '2024' GROUP BY p.product_type, quarter ORDER BY p.product_type, quarter"
+ },
+ {
+  "domain": "finance",
+  "id": "277",
+  "question": "查询所有处于预警状态（is_alert=TRUE）的投资组合的客户名称、组合代码以及最新的最大回撤值，请输出对应SQL语句",
+  "verdict": "diff",
+  "old_sql": "SELECT c.client_name, p.portfolio_code, r.max_drawdown\nFROM risk_metrics r\nJOIN portfolios p ON r.portfolio_id = p.portfolio_id\nJOIN clients c ON p.client_id = c.client_id\nWHERE r.is_alert = 1\nAND (r.portfolio_id, r.calc_date) IN (\n  SELECT portfolio_id, MAX(calc_date) FROM risk_metrics GROUP BY portfolio_id\n)",
+  "new_sql": "SELECT c.client_name, p.portfolio_code, r.max_drawdown\nFROM risk_metrics r\nJOIN portfolios p ON r.portfolio_id = p.portfolio_id\nJOIN clients c ON p.client_id = c.client_id\nJOIN (SELECT portfolio_id, MAX(calc_date) AS last_date FROM risk_metrics WHERE is_alert = 1 GROUP BY portfolio_id) g\n  ON r.portfolio_id = g.portfolio_id AND r.calc_date = g.last_date\nWHERE r.is_alert = 1"
+ },
+ {
+  "domain": "healthcare",
+  "id": "1",
+  "question": "查下咱医院有多少个科室？，请输出对应SQL语句",
+  "verdict": "cols",
+  "old_sql": "SELECT COUNT(*) FROM departments_wards",
+  "new_sql": "SELECT COUNT(*) AS cnt FROM departments_wards"
+ },
+ {
+  "domain": "healthcare",
+  "id": "9",
+  "question": "查下阿莫西林还有多少库存，请输出对应SQL语句",
+  "verdict": "same",
+  "old_sql": "SELECT SUM(current_quantity) AS total_stock FROM pharmacy_inventory WHERE drug_id IN (SELECT drug_id FROM pharmacy_inventory WHERE inventory_status = '在库') AND inventory_status = '在库'\n-- 说明: 数据无药品名称字段，pharmacy_inventory 仅有 drug_id，无法按「阿莫西林」名称精确匹配，已按在库药品汇总库存",
+  "new_sql": "SELECT SUM(current_quantity) AS total_stock FROM pharmacy_inventory WHERE inventory_status = '在库'\n-- 说明: 数据无「药品名称」列，pharmacy_inventory 仅有 drug_id，无法按「阿莫西林」精确过滤，已按在库库存总量统计"
+ },
+ {
+  "domain": "healthcare",
+  "id": "24",
+  "question": "查下各科室的可用床位数，请输出对应SQL语句",
+  "verdict": "diff",
+  "old_sql": "SELECT department_id, COUNT(*) AS available_beds_count FROM medical_encounters GROUP BY department_id\n-- 说明: 数据无「科室可用床位数」明细，已改用就诊记录按科室统计就诊量",
+  "new_sql": "SELECT dept_ward_id, available_beds FROM departments_wards"
+ },
+ {
+  "domain": "healthcare",
+  "id": "36",
+  "question": "查查各年龄段患者人数，请输出对应SQL语句",
+  "verdict": "same",
+  "old_sql": "SELECT CASE WHEN age < 18 THEN '0-17' WHEN age < 35 THEN '18-34' WHEN age < 50 THEN '35-49' WHEN age < 65 THEN '50-64' ELSE '65+' END AS age_group, COUNT(*) AS cnt FROM patient_master_index GROUP BY age_group",
+  "new_sql": "SELECT CASE WHEN age < 18 THEN '0-17' WHEN age < 35 THEN '18-34' WHEN age < 50 THEN '35-49' WHEN age < 65 THEN '50-64' ELSE '65+' END AS age_group, COUNT(*) AS cnt FROM patient_master_index GROUP BY age_group ORDER BY age_group"
+ },
+ {
+  "domain": "healthcare",
+  "id": "123",
+  "question": "查一下库存里'阿莫西林胶囊'的总数量（假设drug_id=12345代表它），请输出对应SQL语句",
+  "verdict": "cols",
+  "old_sql": "SELECT SUM(current_quantity) AS total_quantity FROM pharmacy_inventory WHERE drug_id = 12345",
+  "new_sql": "SELECT SUM(current_quantity) AS total_stock FROM pharmacy_inventory WHERE drug_id = 12345"
+ },
+ {
+  "domain": "healthcare",
+  "id": "137",
+  "question": "查查最近一个月更新的患者信息，请输出对应SQL语句",
+  "verdict": "diff",
+  "old_sql": "SELECT * FROM patient_master_index ORDER BY update_time DESC LIMIT 100\n-- 说明: 数据为历史快照，update_time 最新至 2025-11-29，无\"当前系统时间\"附近数据，故按更新时间倒序取最新记录代替\"最近一个月\"口径",
+  "new_sql": "SELECT * FROM patient_master_index WHERE update_time >= date((SELECT MAX(update_time) FROM patient_master_index), '-1 month') ORDER BY update_time DESC"
+ },
+ {
+  "domain": "healthcare",
+  "id": "160",
+  "question": "查询各科室的床位使用率，请输出对应SQL语句",
+  "verdict": "diff",
+  "old_sql": "SELECT department_id, COUNT(*) AS usage_count FROM medical_encounters GROUP BY department_id",
+  "new_sql": "SELECT dept_ward_id, CAST(total_beds - available_beds AS REAL) / total_beds AS bed_usage_rate FROM departments_wards WHERE total_beds > 0"
+ },
+ {
+  "domain": "healthcare",
+  "id": "163",
+  "question": "查询各年龄段患者的平均就诊费用，请输出对应SQL语句",
+  "verdict": "same",
+  "old_sql": "SELECT CASE WHEN age < 18 THEN '未成年' WHEN age < 40 THEN '青年' WHEN age < 60 THEN '中年' ELSE '老年' END AS age_group, AVG(total_cost) AS avg_cost FROM medical_encounters e JOIN patient_master_index p ON e.patient_id = p.patient_id GROUP BY age_group",
+  "new_sql": "SELECT CASE WHEN p.age < 18 THEN '未成年' WHEN p.age < 40 THEN '青年' WHEN p.age < 60 THEN '中年' ELSE '老年' END AS age_group, AVG(e.total_cost) AS avg_cost FROM medical_encounters e JOIN patient_master_index p ON e.patient_id = p.patient_id GROUP BY age_group"
+ },
+ {
+  "domain": "healthcare",
+  "id": "167",
+  "question": "查出每个患者最近一次就诊的日期、科室名和主治医生名，请输出对应SQL语句",
+  "verdict": "diff",
+  "old_sql": "SELECT p.patient_id, p.patient_name, e.encounter_date, e.department_id, s.staff_name AS doctor_name\nFROM patient_master_index p\nJOIN medical_encounters e ON p.patient_id = e.patient_id\nJOIN medical_staff s ON e.doctor_id = s.staff_id\nWHERE (e.patient_id, e.encounter_date) IN (\n  SELECT patient_id, MAX(encounter_date) FROM medical_encounters GROUP BY patient_id\n)\n-- 说明: 数据无「科室名称」直接字段，已改用 medical_encounters.department_id 输出科室ID",
+  "new_sql": "SELECT p.patient_name, e.encounter_date, d.name AS department_name, s.staff_name AS doctor_name FROM medical_encounters e JOIN (SELECT patient_id, MAX(encounter_date) AS max_date FROM medical_encounters GROUP BY patient_id) g ON e.patient_id = g.patient_id AND e.encounter_date = g.max_date JOIN patient_master_index p ON e.patient_id = p.patient_id JOIN departments_wards d ON e.department_id = d.dept_ward_id JOIN medical_staff s ON e.doctor_id = s.staff_id"
+ },
+ {
+  "domain": "healthcare",
+  "id": "172",
+  "question": "查出每位医生开的药品类医嘱总金额（按医生分组），请输出对应SQL语句",
+  "verdict": "same",
+  "old_sql": "SELECT doctor_id, SUM(total_price) AS total_amount FROM medical_orders o JOIN medical_encounters e ON o.encounter_id = e.encounter_id WHERE o.order_type = '药品' GROUP BY e.doctor_id",
+  "new_sql": "SELECT e.doctor_id, SUM(o.total_price) AS total_amount FROM medical_orders o JOIN medical_encounters e ON o.encounter_id = e.encounter_id WHERE o.order_type = '药品' GROUP BY e.doctor_id"
+ },
+ {
+  "domain": "healthcare",
+  "id": "174",
+  "question": "找出每个患者的最新一次就诊日期和诊断描述，请输出对应SQL语句",
+  "verdict": "same",
+  "old_sql": "SELECT e.patient_id, e.encounter_date, e.diagnosis_desc\nFROM medical_encounters e\nWHERE (e.patient_id, e.encounter_date) IN (\n  SELECT patient_id, MAX(encounter_date)\n  FROM medical_encounters\n  GROUP BY patient_id\n)",
+  "new_sql": "SELECT e.patient_id, e.encounter_date, e.diagnosis_desc FROM medical_encounters e WHERE (e.patient_id, e.encounter_date) IN (SELECT patient_id, MAX(encounter_date) FROM medical_encounters GROUP BY patient_id)"
+ },
+ {
+  "domain": "telecom",
+  "id": "56",
+  "question": "找出本月账单，请输出对应SQL语句",
+  "verdict": "diff",
+  "old_sql": "SELECT * FROM monthly_bills ORDER BY billing_month DESC LIMIT 100\n-- 说明: 数据为历史快照，无当前系统时间附近数据，已改为按账期倒序取最新账单",
+  "new_sql": "SELECT * FROM monthly_bills WHERE substr(billing_month, 1, 7) = (SELECT substr(billing_month, 1, 7) FROM monthly_bills ORDER BY billing_month DESC LIMIT 1)"
+ },
+ {
+  "domain": "telecom",
+  "id": "68",
+  "question": "列出最近30天有故障的设备，请输出对应SQL语句",
+  "verdict": "diff",
+  "old_sql": "SELECT * FROM network_resources WHERE maintenance_status = '故障' ORDER BY last_maintenance_date DESC LIMIT 30\n-- 说明: 数据为静态历史快照，无「最近30天」相对时间数据，已改为按维护状态为故障并按上次维护日期倒序取最新记录",
+  "new_sql": "SELECT resource_id, resource_name, resource_type, maintenance_status, fault_count_30d, last_maintenance_date FROM network_resources WHERE fault_count_30d > 0 ORDER BY last_maintenance_date DESC"
+ },
+ {
+  "domain": "telecom",
+  "id": "87",
+  "question": "列出各月账单数量，请输出对应SQL语句",
+  "verdict": "diff",
+  "old_sql": "SELECT billing_month, COUNT(*) AS bill_count FROM monthly_bills GROUP BY billing_month",
+  "new_sql": "SELECT substr(billing_month, 1, 7) AS billing_month, COUNT(*) AS bill_count FROM monthly_bills GROUP BY substr(billing_month, 1, 7) ORDER BY billing_month"
+ },
+ {
+  "domain": "telecom",
+  "id": "112",
+  "question": "显示用户年龄分布，请输出对应SQL语句",
+  "verdict": "diff",
+  "old_sql": "SELECT CASE WHEN CAST((julianday('now') - julianday(birth_date)) / 365.25 AS INTEGER) < 18 THEN '18岁以下' WHEN CAST((julianday('now') - julianday(birth_date)) / 365.25 AS INTEGER) BETWEEN 18 AND 25 THEN '18-25岁' WHEN CAST((julianday('now') - julianday(birth_date)) / 365.25 AS INTEGER) BETWEEN 26 AND 35 THEN '26-35岁' WHEN CAST((julianday('now') - julianday(birth_date)) / 365.25 AS INTEGER) BETWEEN 36 AND 45 THEN '36-45岁' WHEN CAST((julianday('now') - julianday(birth_date)) / 365.25 AS INTEGER) BETWEEN 46 AND 55 THEN '46-55岁' WHEN CAST((julianday('now') - julianday(birth_date)) / 365.25 AS INTEGER) BETWEEN 56 AND 65 THEN '56-65岁' ELSE '65岁以上' END AS age_group, COUNT(*) AS cnt FROM customers WHERE birth_date IS NOT NULL GROUP BY age_group ORDER BY age_group\n-- 说明: 数据为历史快照，年龄按出生日期与当前日期计算，仅统计 birth_date 非空记录",
+  "new_sql": "SELECT CAST((CAST(strftime('%Y', '2025-12-16') AS INTEGER) - CAST(strftime('%Y', birth_date) AS INTEGER)) / 10 AS INTEGER) * 10 AS age_group, COUNT(*) AS customer_count FROM customers WHERE birth_date IS NOT NULL GROUP BY age_group ORDER BY age_group"
+ },
+ {
+  "domain": "telecom",
+  "id": "118",
+  "question": "显示各月份账单总额，请输出对应SQL语句",
+  "verdict": "diff",
+  "old_sql": "SELECT billing_month, SUM(total_amount) AS total_amount FROM monthly_bills GROUP BY billing_month ORDER BY billing_month",
+  "new_sql": "SELECT substr(billing_month, 1, 7) AS billing_month, SUM(total_amount) AS total_amount FROM monthly_bills GROUP BY substr(billing_month, 1, 7) ORDER BY billing_month"
+ },
+ {
+  "domain": "telecom",
+  "id": "137",
+  "question": "找出年龄在25-35之间的用户，请输出对应SQL语句",
+  "verdict": "diff",
+  "old_sql": "SELECT customer_id, customer_name FROM customers WHERE (CAST(strftime('%Y', 'now') AS INTEGER) - CAST(strftime('%Y', birth_date) AS INTEGER)) BETWEEN 25 AND 35\n-- 说明: 数据为静态历史快照，年龄按出生日期与当前年份计算，birth_date 存在空值将被自动排除",
+  "new_sql": "SELECT customer_id, customer_name FROM customers WHERE (CAST(strftime('%Y', '2025-12-16') AS INTEGER) - CAST(strftime('%Y', birth_date) AS INTEGER)) BETWEEN 25 AND 35"
+ },
+ {
+  "domain": "telecom",
+  "id": "138",
+  "question": "列出最近3个月有活动的用户，请输出对应SQL语句",
+  "verdict": "diff",
+  "old_sql": "SELECT customer_id, customer_name FROM customers WHERE last_recharge_date >= date('2025-12-16', '-3 months')\n-- 说明: 数据为历史快照，以最新充值日期2025-12-16为锚取最近3个月",
+  "new_sql": "SELECT customer_id, customer_name, last_recharge_date FROM customers WHERE last_recharge_date >= date((SELECT MAX(last_recharge_date) FROM customers), '-3 months') ORDER BY last_recharge_date DESC\n-- 说明: 数据无「活动」字段，已改用「最近充值时间」作为用户活跃口径统计"
+ },
+ {
+  "domain": "telecom",
+  "id": "165",
+  "question": "找出各季度的账单收入，请输出对应SQL语句",
+  "verdict": "same",
+  "old_sql": "SELECT STRFTIME('%Y', billing_month) AS year, CAST((CAST(STRFTIME('%m', billing_month) AS INTEGER) + 2) / 3 AS INTEGER) AS quarter, SUM(total_amount) AS total_income FROM monthly_bills GROUP BY year, quarter ORDER BY year, quarter",
+  "new_sql": "SELECT substr(billing_month, 1, 4) AS year, CAST((CAST(substr(billing_month, 6, 2) AS INTEGER) + 2) / 3 AS INTEGER) AS quarter, SUM(total_amount) AS total_income FROM monthly_bills GROUP BY year, quarter ORDER BY year, quarter"
+ },
+ {
+  "domain": "telecom",
+  "id": "166",
+  "question": "列出每月坏账金额，请输出对应SQL语句",
+  "verdict": "diff",
+  "old_sql": "SELECT billing_month, SUM(unpaid_amount) AS bad_debt_amount FROM monthly_bills WHERE payment_status IN ('待支付', '逾期', '部分支付') GROUP BY billing_month ORDER BY billing_month",
+  "new_sql": "SELECT substr(billing_month, 1, 7) AS billing_month, SUM(unpaid_amount) AS bad_debt_amount FROM monthly_bills WHERE payment_status IN ('待支付', '逾期', '部分支付') GROUP BY substr(billing_month, 1, 7) ORDER BY billing_month"
+ },
+ {
+  "domain": "telecom",
+  "id": "172",
+  "question": "列出被推荐用户的平均消费，请输出对应SQL语句",
+  "verdict": "same",
+  "old_sql": "SELECT AVG(c.avg_monthly_spend) AS avg_spend FROM customers c WHERE c.referral_customer_id IS NOT NULL\n-- 说明: 问题未点名具体消费字段，已改用「月均消费」(avg_monthly_spend) 统计；\"被推荐用户\"以 referral_customer_id 非空识别",
+  "new_sql": "SELECT AVG(avg_monthly_spend) AS avg_spend FROM customers WHERE referral_customer_id IS NOT NULL"
+ },
+ {
+  "domain": "telecom",
+  "id": "174",
+  "question": "找出数据量最大的产品，请输出对应SQL语句",
+  "verdict": "diff",
+  "old_sql": "SELECT product_id, COUNT(*) AS cnt FROM subscriptions GROUP BY product_id ORDER BY cnt DESC LIMIT 1",
+  "new_sql": "SELECT product_id, product_name, data_allowance FROM products ORDER BY data_allowance DESC LIMIT 1"
+ },
+ {
+  "domain": "telecom",
+  "id": "189",
+  "question": "找出投资回报率低的设备，请输出对应SQL语句",
+  "verdict": "diff",
+  "old_sql": "SELECT resource_id, resource_name, performance_metrics FROM network_resources ORDER BY current_utilization ASC LIMIT 10\n-- 说明: 数据无「投资回报率」字段，已改用「当前利用率」作为设备效益指标排序",
+  "new_sql": "SELECT resource_id, resource_name, current_utilization FROM network_resources ORDER BY current_utilization ASC LIMIT 10\n-- 说明: 数据无「投资回报率」字段，已改用「当前利用率」作为设备效益指标排序"
+ }
+]

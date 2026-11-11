@@ -62,11 +62,34 @@ def ask(question: str, domain: str) -> dict:
     return asyncio.run(_ask())
 
 
+def save_merged(out_path: Path, results: list[dict]) -> None:
+    """把 results 合并进已有文件再落盘。
+
+    分片跑时 results 只覆盖本次遍历到的题（可能前 N 题全是断点续跑命中），
+    直接覆盖写会把文件里剩余条目抹掉，因此必须先读旧文件再合并。
+    """
+    merged: dict[str, dict] = {}
+    if out_path.exists():
+        try:
+            with open(out_path, "r", encoding="utf-8") as f:
+                for item in json.load(f):
+                    merged[str(item["id"])] = item
+        except Exception:
+            pass
+    for item in results:
+        merged[str(item["id"])] = item
+    with open(out_path, "w", encoding="utf-8") as f:
+        json.dump(list(merged.values()), f, ensure_ascii=False, indent=1)
+
+
 def main():
     import argparse
     parser = argparse.ArgumentParser()
     parser.add_argument("--domain", type=str, default="", help="finance/healthcare/telecom")
     parser.add_argument("--limit", type=int, default=0)
+    # 分片跑：单进程长跑会因模型/tensor 累积耗尽内存（实测 ~200 题后 OOM 被杀）。
+    # 外层循环反复调用本脚本，--max-new 控制单进程最多新生成多少题，达到即退出。
+    parser.add_argument("--max-new", type=int, default=0, help="本次最多新生成多少题（0=不限）")
     args = parser.parse_args()
 
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
@@ -93,6 +116,8 @@ def main():
 
         ok = 0
         fail = 0
+        new_done = 0
+        partial = False
         results = []
         for i, p in enumerate(problems):
             qid = str(p["id"])
@@ -122,15 +147,20 @@ def main():
                 print(f" ❌ {str(e)[:50]}")
                 results.append({"id": p["id"], "problem": problem, "sql": ""})
 
+            new_done += 1
+            if args.max_new and new_done >= args.max_new:
+                save_merged(out_path, results)
+                print(f"\n  ⏸ 本段新生成 {new_done} 题（--max-new），落盘后退出")
+                partial = True
+                break
+
             # 每 10 题保存一次
             if (i + 1) % 10 == 0:
-                with open(out_path, "w", encoding="utf-8") as f:
-                    json.dump(results, f, ensure_ascii=False, indent=1)
+                save_merged(out_path, results)
             time.sleep(0.2)
 
-        with open(out_path, "w", encoding="utf-8") as f:
-            json.dump(results, f, ensure_ascii=False, indent=1)
-        summary[dkey] = {"ok": ok, "fail": fail, "total": len(problems)}
+        save_merged(out_path, results)
+        summary[dkey] = {"ok": ok, "fail": fail, "total": len(problems), "partial": partial}
 
     print(f"\n{'='*60}")
     print("📋 生成总结")
