@@ -21,6 +21,13 @@ class Config:
     DEEPSEEK_BASE_URL: str = os.getenv(
         "DEEPSEEK_BASE_URL", "https://api.deepseek.com"
     )
+    # 模型名：用官方现行 ID（deepseek-flash / deepseek-v4-pro）。
+    # 旧的 deepseek-chat / deepseek-reasoner 已于 2026-07-24 退役，仅靠兼容路由
+    # 转发到 deepseek-flash，随时可能失效，故不再作为默认值。
+    DEEPSEEK_MODEL: str = os.getenv("DEEPSEEK_MODEL", "deepseek-flash")
+    # 思考模式：disabled（默认，Text2SQL 实测最优）| enabled
+    # 开启后推理 token 与正文共用 max_tokens，长推理可能把正文挤成空串。
+    DEEPSEEK_THINKING: str = os.getenv("DEEPSEEK_THINKING", "disabled")
 
     # 大模型提供商：deepseek（默认）| platform（焕新社区·大模型开发平台的推理服务）
     LLM_PROVIDER: str = os.getenv("LLM_PROVIDER", "deepseek")
@@ -109,6 +116,10 @@ class Config:
     MAX_UPLOAD_SIZE: int = 500 * 1024 * 1024  # 500MB
     ALLOWED_EXTENSIONS: list = [".xlsx", ".csv"]
     CUSTOM_DOMAINS_FILE: str = str(Path(__file__).parent / "data" / "custom_domains.json")
+
+    # 管理接口令牌：留空 = 仅本机（127.0.0.1/::1）可访问 /api/admin/*
+    # 非空时，远程请求须在 X-Admin-Token 头携带同值。见 core/admin_guard.py
+    ADMIN_TOKEN: str = os.getenv("ADMIN_TOKEN", "")
 
     # 用户系统
     USERS_DB_PATH: str = str(Path(__file__).parent / "data" / "users.db")

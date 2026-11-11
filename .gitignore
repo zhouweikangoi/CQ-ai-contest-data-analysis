@@ -18,6 +18,8 @@ dist/
 .env
 .env.local
 *.key
+# 评审专用 Key（只在提交包里以 backend/.env 出现，不进仓库、不随 git 流转）
+.env.review
 
 # 系统文件
 .DS_Store
@@ -74,3 +76,14 @@ frontend/release/
 frontend/release2/
 # 打包临时产物目录（与 release/win-unpacked 同源，不入库）
 frontend_tmp/
+
+# 提交包产物与逐页渲染图（用 scripts/pack_submission.py 重新生成）
+dist_submit/
+
+# PPT 截图素材（用 scripts/shots_for_ppt.mjs 重新采集）
+ppt_assets/
+
+# 工具与本地备份（不入库）
+.agents/
+*.bak
+*.backup-*.json

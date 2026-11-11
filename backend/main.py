@@ -1,6 +1,7 @@
 """
 FastAPI 应用入口
 """
+import asyncio
 import logging
 import time
 
@@ -13,6 +14,7 @@ from api.table_qa import router as table_qa_router
 from api.report import router as report_router
 from api.modeling import router as modeling_router
 from api.ask import router as ask_router
+from api.cap_meta import router as cap_meta_router
 from api.auth import router as auth_router
 from api.conversations import router as conversations_router
 from api.admin import router as admin_router
@@ -66,15 +68,41 @@ async def _startup():
     except Exception:
         pass
 
+    # 演示回放状态（DEMO_MODE=off 时不打扰；开启后必须一眼看到命中条数）
+    try:
+        from core import demo_replay
+
+        st = demo_replay.status()
+        if st["enabled"]:
+            logger.warning(
+                "演示回放已启用: mode=%s 录制=%d 条 文件=%s → %s",
+                st["mode"], st["recorded"], st["path"],
+                "未命中将阻止联网" if st["mode"] == "replay" else "未命中走真实链路",
+            )
+            if st["recorded"] == 0:
+                logger.error("演示回放已启用但没有录制条目：请运行 scripts/record_demo.py")
+    except Exception as e:
+        logger.warning("演示回放状态检查失败: %s", e)
+
 
 class MetricsMiddleware(BaseHTTPMiddleware):
-    """请求耗时统计（慢查询 >5s 打日志，供 /api/metrics 查询）"""
+    """请求耗时统计（慢查询 >5s 打日志，供 /api/metrics 查询）
+
+    落库是**同步 SQLite IO**：直接在 async dispatch 里调用会阻塞事件循环，
+    实测 50 并发下 /api/health 的 P50 从 19ms 涨到 836ms（QPS 59）。
+    因此放线程池执行——单次请求的监控开销不该拖慢所有其它请求。
+    """
 
     async def dispatch(self, request, call_next):
         start = time.perf_counter()
         response = await call_next(request)
         duration = time.perf_counter() - start
-        record_request(request.method, request.url.path, duration, response.status_code)
+        try:
+            await asyncio.to_thread(
+                record_request, request.method, request.url.path,
+                duration, response.status_code)
+        except Exception as e:  # 监控失败绝不能影响业务响应
+            logger.debug("metrics 落库失败: %s", e)
         return response
 
 
@@ -95,6 +123,7 @@ app.include_router(table_qa_router, prefix="/api")
 app.include_router(report_router, prefix="/api")
 app.include_router(modeling_router, prefix="/api")
 app.include_router(ask_router, prefix="/api")
+app.include_router(cap_meta_router, prefix="/api")
 app.include_router(auth_router, prefix="/api")
 app.include_router(conversations_router, prefix="/api")
 app.include_router(admin_router, prefix="/api")
@@ -102,8 +131,17 @@ app.include_router(admin_router, prefix="/api")
 
 @app.get("/api/health")
 async def health_check():
-    """健康检查"""
-    return {"status": "ok", "service": "智能数据分析系统"}
+    """健康检查（含演示回放状态，供录制脚本判断后端是否处于回放模式）"""
+    data = {"status": "ok", "service": "智能数据分析系统"}
+    try:
+        from core import demo_replay
+
+        st = demo_replay.status()
+        data["demo"] = {"mode": st["mode"], "enabled": st["enabled"],
+                        "recorded": st["recorded"]}
+    except Exception:
+        data["demo"] = {"mode": "off", "enabled": False, "recorded": 0}
+    return data
 
 
 @app.get("/api/metrics")
@@ -148,11 +186,13 @@ if __name__ == "__main__":
     import os
     import uvicorn
 
+    # 默认只监听本机回环：网页版与桌面悬浮球都在本机访问，无需对局域网暴露。
+    # 需要被同网段其它设备访问时，显式设置 HOST=0.0.0.0。
     # reload 仅开发调试用（RELOAD=1）；生产默认关闭——
     # reloader 的子进程机制与 RAG 预热线程（torch）组合会阻塞事件循环
     uvicorn.run(
         "main:app",
-        host="0.0.0.0",
-        port=8000,
+        host=os.getenv("HOST", "127.0.0.1"),
+        port=int(os.getenv("PORT", "8000")),
         reload=os.getenv("RELOAD", "") == "1",
     )
