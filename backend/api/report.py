@@ -22,6 +22,7 @@ class ReportResponse(BaseModel):
     sql: str = ""
     columns: list[str] = []
     rows: list[list] = []
+    grounding: dict = {}
     error: Optional[str] = None
 
 
@@ -38,5 +39,6 @@ async def report(req: ReportRequest):
         sql=result.get("sql", ""),
         columns=result.get("columns", []),
         rows=result.get("rows", []),
+        grounding=result.get("grounding", {}),
         error=result.get("error"),
     )

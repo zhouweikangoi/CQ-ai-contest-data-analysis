@@ -398,6 +398,7 @@ async def _run_report(ctx: CapabilityContext) -> CapabilityResult:
         "sql": result.get("sql", ""),
         "columns": result.get("columns", []),
         "rows": result.get("rows", []),
+        "grounding": result.get("grounding", {}),
         "error": friendly_error(result.get("error")),
     }
     return CapabilityResult(

@@ -84,16 +84,15 @@ def _hit(candidate: float, scaled: bool, pool: set[float], values: list[float]) 
     return any(v and abs(candidate - v) / abs(v) <= _SCALED_REL_TOL for v in values)
 
 
-def summary_numbers_grounded(summary: str, rows: list[list]) -> bool:
-    """摘要里的数字是否能追溯到结果集。
+def number_grounding(text: str, rows: list[list]) -> tuple[int, int]:
+    """统计文本里可溯源到结果集的数字个数，返回 (可溯源, 总数)。
 
-    三种等价写法都认：原值、百分比（0.32 ↔ 32）、百分比反向（32 ↔ 0.32），
-    以及带量级单位的换算（1056918070.19 ↔ 10.57 亿）。
-    摘要中数字少于 2 个时直接放行（纯定性描述没有可核对的对象）。
+    判据与 `summary_numbers_grounded` 完全一致，供"不能直接丢弃文本"的场景
+    （如决策报告是主交付物）只做披露而不做降级时复用。
     """
-    matches = list(_NUM_UNIT_RE.finditer(summary or ""))
-    if len(matches) < _MIN_NUMBERS:
-        return True
+    matches = list(_NUM_UNIT_RE.finditer(text or ""))
+    if not matches:
+        return 0, 0
 
     pool = _number_pool(rows, len(rows))
     values = _number_values(rows, len(rows))
@@ -113,10 +112,24 @@ def summary_numbers_grounded(summary: str, rows: list[list]) -> bool:
         if any(_hit(c, scaled, pool, values) for c in cands):
             supported += 1
 
-    ratio = supported / len(matches)
+    return supported, len(matches)
+
+
+def summary_numbers_grounded(summary: str, rows: list[list]) -> bool:
+    """摘要里的数字是否能追溯到结果集。
+
+    三种等价写法都认：原值、百分比（0.32 ↔ 32）、百分比反向（32 ↔ 0.32），
+    以及带量级单位的换算（1056918070.19 ↔ 10.57 亿）。
+    摘要中数字少于 2 个时直接放行（纯定性描述没有可核对的对象）。
+    """
+    supported, total = number_grounding(summary, rows)
+    if total < _MIN_NUMBERS:
+        return True
+
+    ratio = supported / total
     if ratio < _MIN_SUPPORT_RATIO:
         logger.warning("摘要数字无法溯源，已丢弃：%d/%d 可对上（%s）",
-                       supported, len(matches), summary[:80])
+                       supported, total, summary[:80])
         return False
     return True
 

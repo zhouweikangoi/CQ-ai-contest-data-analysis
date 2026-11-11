@@ -1,164 +1,99 @@
 import { test, expect, Page } from "@playwright/test";
 
-/** 注册并自动登录（注册后自动登录），返回用户名 */
-async function registerAndLogin(page: Page): Promise<string> {
-  const username = `e2e_${Date.now()}_${Math.floor(Math.random() * 1000)}`;
+/**
+ * 网页版 E2E（vite dev + 浏览器）
+ *
+ * 历史教训：这套用例曾按「注册登录 → 侧边栏 → 悬浮球」的桌面版流程编写，
+ * 而网页端精简后改为默认直入（游客态）、无登录界面、无侧边栏与悬浮球，
+ * 结果 9 条用例全部在第一步 `waiting for .login-tab` 上超时——**测试还在跑，
+ * 但验证的是一个已经不存在的界面**，这比没有测试更危险（会让人误以为前端有覆盖）。
+ *
+ * 现在只保留当前网页版真实存在、且能端到端验证的路径：
+ *   1. 首屏与导航渲染
+ *   2. 自然语言提问 → 真实 Text2SQL 链路 → 结果渲染（真实 LLM，耗时较长）
+ *   3. 表格题库三层流程（任务卡片 → 随机出题 → AI 作答）
+ *   4. 暗色模式切换与 localStorage 持久化
+ *   5. 上传入口与文件类型限制
+ *
+ * 桌面端专属能力（会话侧边栏、悬浮球、性能监控面板）不在本套件内，
+ * 它们只在 Electron 构建中出现，需另行用桌面端手工/专用用例验证。
+ */
+
+async function enterApp(page: Page) {
   await page.goto("/");
-  await page.locator(".login-tab", { hasText: "注册" }).click();
-  const inputs = page.locator(".login-input");
-  await inputs.nth(0).fill(username);
-  await inputs.nth(1).fill("test-pass-123");
-  await inputs.nth(2).fill("test-pass-123");
-  await page.locator(".login-btn").click();
-  // 登录成功后侧边栏出现
-  await expect(page.locator(".session-sidebar")).toBeVisible();
-  await expect(page.locator(".sidebar-user .user-name")).toHaveText(username);
-  return username;
+  // 网页版默认直入，无需登录；等首屏输入框可用即视为就绪
+  await expect(page.locator(".input-field")).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator("h1").first()).toContainText("智能数据分析系统");
 }
 
-test.describe("智能数据分析系统 E2E", () => {
-  test("注册登录后进入系统并显示侧边栏", async ({ page }) => {
-    await registerAndLogin(page);
-    await expect(page.locator(".session-title")).toHaveText("历史会话");
-    await expect(page.getByRole("button", { name: "数据问答" })).toHaveClass(/active/);
+test.describe("网页版核心链路", () => {
+  test("首屏渲染：标题、导航与输入框就绪", async ({ page }) => {
+    await enterApp(page);
+    await expect(page.getByRole("button", { name: "数据问答" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "表格题库" })).toBeVisible();
+    // 游客态标识（无登录界面）
+    await expect(page.locator(".login-tab")).toHaveCount(0);
   });
 
-  test("提问自然语言问题得到查询结果并自动创建会话", async ({ page }) => {
-    await registerAndLogin(page);
+  test("自然语言提问得到查询结果", async ({ page }) => {
+    await enterApp(page);
+    // 前置：新会话不应已有任何助手消息（否则下面的断言会被引导页元素蒙混过关）
+    await expect(page.locator(".message.assistant")).toHaveCount(0);
+    await expect(page.locator(".result-table")).toHaveCount(0);
+
     await page.locator(".input-field").fill("统计各客户类型的数量");
     await page.locator(".input-field").press("Enter");
 
-    // 等待结果渲染（结果表格 或 统计卡）
-    await expect(page.locator(".message.assistant").first()).toBeVisible({
-      timeout: 90_000,
-    });
-    // 查询成功 → 会话自动创建并出现在侧边栏
-    await expect(page.locator(".session-item").first()).toBeVisible();
-    // 结果区出现表格或统计卡
-    const hasTable = await page.locator(".result-table").count();
-    const hasCards = await page.locator(".overview-cards").count();
-    expect(hasTable + hasCards).toBeGreaterThan(0);
+    // 真实链路：SSE → RAG 检索（首次调用要加载 bge-m3 + reranker，冷启动约 15-25s）
+    await expect(page.locator(".message.assistant").first()).toBeVisible({ timeout: 30_000 });
+    // 必须真的出结果表格，不能只出现「生成中」气泡
+    await expect(page.locator(".result-table").first()).toBeVisible({ timeout: 120_000 });
+    await expect(page.locator(".message.assistant").first()).not.toContainText("生成中");
   });
 
-  test("表格题库随机出题并显示答案", async ({ page }) => {
-    await registerAndLogin(page);
+  test("表格题库：任务卡片 → 随机出题 → AI 作答", async ({ page }) => {
+    await enterApp(page);
     await page.getByRole("button", { name: "表格题库" }).click();
-    // 三层题库 UI：任务卡片 → 进入第一层
-    await expect(page.locator(".tqa3-task-card").first()).toBeVisible({
-      timeout: 30_000,
-    });
+
+    // 三层题库：任务类型卡片
+    await expect(page.locator(".tqa3-task-card").first()).toBeVisible({ timeout: 30_000 });
+    expect(await page.locator(".tqa3-task-card").count()).toBe(3);
+
+    // 进入第一层 → 随机出题
     await page.locator(".tqa3-task-card").first().click();
-    // 随机出题 → 进入详情预览
-    await expect(page.locator(".tqa3-random-btn")).toBeEnabled({
-      timeout: 30_000,
-    });
+    await expect(page.locator(".tqa3-random-btn")).toBeEnabled({ timeout: 30_000 });
     await page.locator(".tqa3-random-btn").click();
-    // 预览加载后点"AI 作答"
+
+    // 预览加载后 AI 作答
     await expect(page.locator(".tqa3-ask-btn")).toBeVisible({ timeout: 30_000 });
     await page.locator(".tqa3-ask-btn").click();
-    await expect(page.locator(".tqa3-answer-text").first()).toBeVisible({
-      timeout: 90_000,
-    });
-    await expect(page.locator(".tqa3-answer-text").first()).not.toHaveText("");
+    const answer = page.locator(".tqa3-answer-text").first();
+    await expect(answer).toBeVisible({ timeout: 90_000 });
+    await expect(answer).not.toHaveText("");
   });
 
-  test("暗色模式切换生效", async ({ page }) => {
-    await registerAndLogin(page);
+  test("暗色模式切换并持久化", async ({ page }) => {
+    await enterApp(page);
     const html = page.locator("html");
     const initial = (await html.getAttribute("data-theme")) || "light";
     const next = initial === "dark" ? "light" : "dark";
+
     await page.locator(".theme-toggle-btn").click();
     await expect(html).toHaveAttribute("data-theme", next);
-    // 切回并持久化到 localStorage
+    await expect(page.evaluate(() => localStorage.getItem("theme"))).resolves.toBe(next);
+
     await page.locator(".theme-toggle-btn").click();
     await expect(html).toHaveAttribute("data-theme", initial);
-    await expect(page.evaluate(() => localStorage.getItem("theme"))).resolves.toBe(initial);
   });
 
-  test("会话新建、切换与删除", async ({ page }) => {
-    await registerAndLogin(page);
-    // 新建两个会话（按更新时间倒序：最新的在最上）
-    await page.locator(".session-new-btn").click();
-    await expect(page.locator(".session-item")).toHaveCount(1);
-    await page.locator(".session-new-btn").click();
-    await expect(page.locator(".session-item")).toHaveCount(2);
-    // 点击第 2 个（先创建的）→ active 态切换
-    await page.locator(".session-item").nth(1).click();
-    await expect(page.locator(".session-item").nth(1)).toHaveClass(/active/);
-    // 删除第 2 个 → 列表剩 1 项
-    await page.locator(".session-item").nth(1).locator(".session-item-del").click();
-    await expect(page.locator(".session-item")).toHaveCount(1);
-  });
-
-  test("性能监控面板展示概览与趋势", async ({ page }) => {
-    await registerAndLogin(page);
-    await page.getByRole("button", { name: "性能监控" }).click();
-    await expect(page.locator(".metrics-title")).toHaveText(/性能监控/);
-    // 概览卡（请求总数等 5 项）
-    await expect(page.locator(".metrics-card")).toHaveCount(5);
-    // 趋势图区域出现（有历史数据时渲染 ECharts）
-    await expect(page.locator(".chart-title").first()).toBeVisible();
-  });
-
-  test("悬浮球助手提问并展示结果", async ({ page }) => {
-    await registerAndLogin(page);
-    // 打开悬浮球
-    await page.locator(".floating-ball").click();
-    await expect(page.locator(".floating-panel")).toBeVisible();
-    // 提问（窄问题 → 直接出表格）
-    await page.locator(".floating-panel .input-field").fill("统计各客户类型的数量");
-    await page.locator(".floating-panel .input-field").press("Enter");
-    // 等待助手消息 + 结果表格
-    await expect(page.locator(".floating-panel .message.assistant").first()).toBeVisible({
-      timeout: 90_000,
-    });
-    await expect(page.locator(".floating-panel .result-table").first()).toBeVisible({
-      timeout: 60_000,
-    });
-    // 收起（队友版圆形关闭按钮）
-    await page.locator(".floating-close-btn[title='收起面板']").click();
-    await expect(page.locator(".floating-ball")).toBeVisible();
-  });
-
-  test("悬浮球历史会话列表：新建、切换与删除", async ({ page }) => {
-    await registerAndLogin(page);
-    // 打开悬浮球
-    await page.locator(".floating-ball").click();
-    await expect(page.locator(".floating-panel")).toBeVisible();
-    // 打开历史会话（登录态 → 直接显示会话列表；限定在 overlay 内避免与网页端侧边栏冲突）
-    await page.locator(".floating-icon-btn[title='历史会话']").click();
-    const faSessions = page.locator(".fa-fullscreen-overlay .session-list");
-    await expect(page.locator(".fa-fullscreen-overlay")).toBeVisible();
-    await expect(faSessions).toBeVisible();
-    // 新建会话 → 列表出现 1 项
-    await faSessions.locator(".session-new-btn").click();
-    await expect(faSessions.locator(".session-item")).toHaveCount(1);
-    // 点击切换 → overlay 关闭（切换成功）
-    await faSessions.locator(".session-item").first().click();
-    await expect(page.locator(".fa-fullscreen-overlay")).not.toBeVisible();
-    // 删除该会话 → 列表清空
-    await page.locator(".floating-icon-btn[title='历史会话']").click();
-    const faSessions2 = page.locator(".fa-fullscreen-overlay .session-list");
-    await faSessions2.locator(".session-item").first().locator(".session-item-del").click();
-    await expect(faSessions2.locator(".session-item")).toHaveCount(0);
-    // 关闭 overlay（否则盖住头部按钮）
-    await page.locator(".fa-fullscreen-overlay .floating-icon-btn[title='关闭']").click();
-    await expect(page.locator(".fa-fullscreen-overlay")).not.toBeVisible();
-    // 用户中心：显示当前登录用户名 + 可关闭
-    await page.locator(".floating-icon-btn[title^='用户：']").click();
-    await expect(page.locator(".fa-user-name")).toBeVisible();
-    await page.locator(".fa-fullscreen-overlay .floating-icon-btn[title='关闭']").click();
-    await expect(page.locator(".fa-fullscreen-overlay")).not.toBeVisible();
-  });
-
-  test("悬浮球暗色主题切换生效", async ({ page }) => {
-    await registerAndLogin(page);
-    await page.locator(".floating-ball").click();
-    await expect(page.locator(".floating-panel")).toBeVisible();
-    const html = page.locator("html");
-    const initial = (await html.getAttribute("data-theme")) || "light";
-    const next = initial === "dark" ? "light" : "dark";
-    await page.locator(".floating-icon-btn[title='切换明暗主题']").click();
-    await expect(html).toHaveAttribute("data-theme", next);
+  test("上传入口存在且限制文件类型", async ({ page }) => {
+    await enterApp(page);
+    // 文件输入是点击「上传数据」后才挂载的，不能一上来就找
+    await page.getByRole("button", { name: /上传数据|上传/ }).click();
+    const input = page.locator("input[type='file']");
+    await expect(input).toHaveCount(1, { timeout: 15_000 });
+    const accept = (await input.getAttribute("accept")) || "";
+    // 至少要声明支持 Excel / CSV，否则用户选不到文件
+    expect(accept.toLowerCase()).toMatch(/\.csv|\.xlsx|\.xls|text\/csv/);
   });
 });

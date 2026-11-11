@@ -141,8 +141,11 @@ class Config:
     # —— RAG 升级相关开关 ——
     # 重排序（bge-reranker-base）默认开（纯增益）
     RERANK_ENABLED: bool = os.getenv("RERANK_ENABLED", "1") == "1"
-    # 启动时不预热 RAG（避免 2.3GB bge-m3 拖慢启动）；显式设为 1 才预热
-    RAG_PRELOAD_ON_START: bool = os.getenv("RAG_PRELOAD_ON_START", "0") == "1"
+    # 启动后预热 RAG（默认开）：warmup() 自己起 daemon 线程，不阻塞启动，
+    # 但能让首问不必等模型加载。实测未预热时首问 22.2s、后续 1.1s，
+    # 答辩现场第一问就卡 20 秒很难看；预热后首问约 2s。
+    # 内存极紧的机器可设 RAG_PRELOAD_ON_START=0，把加载推给首个请求。
+    RAG_PRELOAD_ON_START: bool = os.getenv("RAG_PRELOAD_ON_START", "1") == "1"
 
     @classmethod
     def validate(cls) -> None:

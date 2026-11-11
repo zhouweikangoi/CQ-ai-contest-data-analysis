@@ -595,11 +595,12 @@ def _import_from_db(
                 connect_timeout=10,
             )
         else:
-            return {"tables": [], "error": f"不支持的数据库类型: {db_type}"}
+            return {"tables": [], "failed": [], "error": f"不支持的数据库类型: {db_type}"}
     except Exception as e:
-        return {"tables": [], "error": f"连接 {db_type} 失败: {e}"}
+        return {"tables": [], "failed": [], "error": f"连接 {db_type} 失败: {e}"}
 
     local_conn = sqlite3.connect(db_path)
+    failed: list[dict] = []
     try:
         remote_cursor = remote_conn.cursor()
 
@@ -644,13 +645,19 @@ def _import_from_db(
                 local_conn.cursor().execute(f'DROP TABLE IF EXISTS "{safe_name}"')
                 col_defs = []
                 pk_set = False
+                lowered = {c.lower() for c in col_names}
                 for name, stype in zip(col_names, sqlite_types):
-                    if name.endswith("_id") and stype == "INTEGER" and not pk_set:
+                    # 裸 id 也应当主键。此前只认 `*_id`，遇到最常见的
+                    # `id BIGINT` 会走 else 分支，随后又插一列自增 `id`，
+                    # 建表直接 duplicate column name，整表被跳过（静默丢表）。
+                    lname = name.lower()
+                    if (lname == "id" or lname.endswith("_id")) and stype == "INTEGER" and not pk_set:
                         col_defs.append(f'"{name}" INTEGER PRIMARY KEY')
                         pk_set = True
                     else:
                         col_defs.append(f'"{name}" {stype}')
-                if not pk_set:
+                # 已有名为 id 的列（任何类型）时不能再插自增 id，否则重名
+                if not pk_set and "id" not in lowered:
                     col_defs.insert(0, "id INTEGER PRIMARY KEY AUTOINCREMENT")
                 local_conn.cursor().execute(
                     f'CREATE TABLE "{safe_name}" ({", ".join(col_defs)})'
@@ -678,12 +685,20 @@ def _import_from_db(
                 local_conn.commit()
 
                 imported_tables.append({"name": safe_name, "rows": actual_count})
-            except Exception:
+            except Exception as e:
+                # 单表失败不能静默跳过：以前这里只有 continue，导入照样返回
+                # error=None，用户以为 N 张表都进来了，实际少了几张——数据缺失
+                # 在下游是查不出来的（查询只是结果偏少，不会报错）。改为记账上报。
+                failed.append({"table": tname, "error": f"{type(e).__name__}: {e}"})
                 continue
 
-        return {"tables": imported_tables, "error": None}
+        if failed and not imported_tables:
+            return {"tables": [], "failed": failed,
+                    "error": f"全部 {len(failed)} 张表导入失败: {failed[0]['error']}"}
+        return {"tables": imported_tables, "failed": failed, "error": None}
     except Exception as e:
-        return {"tables": imported_tables, "error": f"导入失败: {e}"}
+        return {"tables": imported_tables, "failed": failed,
+                "error": f"导入失败: {e}"}
     finally:
         remote_conn.close()
         local_conn.close()

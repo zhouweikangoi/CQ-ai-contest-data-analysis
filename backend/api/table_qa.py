@@ -36,6 +36,40 @@ TASK_DIFFICULTY = {
 }
 
 
+def _json_safe(v):
+    """把 pandas / numpy 的单元格值转成 JSON 可序列化的原生类型。
+
+    表格里空单元格会被 pandas 读成 NaN/NaT，numpy 标量（int64/float64）
+    也不是 JSON 原生类型。NaN 尤其致命：它不是合法 JSON，Starlette 序列化
+    时直接抛 ValueError，接口 500。
+    """
+    if v is None:
+        return None
+    # NaN / NaT：自己不等于自己（NaT 走 pandas 的 isna 分支）
+    try:
+        if v != v:
+            return None
+    except Exception:
+        pass
+    try:
+        import numpy as np
+        import pandas as pd
+        if pd.isna(v):
+            return None
+        if isinstance(v, np.integer):
+            return int(v)
+        if isinstance(v, np.floating):
+            return float(v)
+        if isinstance(v, np.bool_):
+            return bool(v)
+        if isinstance(v, pd.Timestamp):
+            midnight = v.hour == 0 and v.minute == 0 and v.second == 0
+            return v.strftime("%Y-%m-%d") if midnight else v.strftime("%Y-%m-%d %H:%M:%S")
+    except Exception:
+        pass
+    return v
+
+
 class TableQaRequest(BaseModel):
     task: str  # table_query / multi_step / domain_ops
     question_id: Optional[str] = None  # 可选：指定题目 ID
@@ -200,8 +234,12 @@ async def question_preview(task: str, id: str):
             # 只取前 5 行作为预览
             preview_df = df.head(5)
             table_preview = {
-                "columns": list(preview_df.columns),
-                "rows": [list(row) for row in preview_df.values],
+                "columns": [_json_safe(v) for v in preview_df.columns],
+                # 表格里空格子会被 pandas 读成 NaN，NaN 不是合法 JSON：
+                # 直接交给 Starlette 会抛 ValueError: Out of range float values
+                # are not JSON compliant，整个预览接口 500，前端只能显示
+                # 「加载题目预览失败」。有空格子的题就是这样被打挂的。
+                "rows": [[_json_safe(v) for v in row] for row in preview_df.values],
                 "total_rows": table_total_rows,
             }
         except Exception:

@@ -13,6 +13,7 @@ import re
 from config import Config
 from core.llm import call_deepseek
 from core.pii_mask import mask_rows
+from core.summary import number_grounding, summary_numbers_grounded
 from core.text2sql import generate_sql, fix_sql, build_table_context
 from core.safety import validate_sql
 from core.db import execute_query
@@ -141,6 +142,24 @@ def build_report_prompt(question: str, sub_results: list[dict]) -> str:
 请综合以上多维分析结果，生成决策分析报告。"""
 
 
+def _grounding(report: str, rows: list[list]) -> dict:
+    """报告数字的溯源情况（只披露，不降级）。
+
+    报告是主交付物，不能像对话摘要那样整段丢弃；但它同样是 LLM 写的，
+    同样会派生或编造数字。这里复用摘要护栏的同一套判据，把可溯源比例
+    随结果返回，让前端/调用方自行决定是否提示"部分数字为派生推算"。
+    """
+    supported, total = number_grounding(report, rows)
+    if total == 0:
+        return {"numbers": 0, "supported": 0, "ratio": 1.0, "ok": True}
+    return {
+        "numbers": total,
+        "supported": supported,
+        "ratio": round(supported / total, 3),
+        "ok": summary_numbers_grounded(report, rows),
+    }
+
+
 async def generate_report(question: str, domain: str = "finance") -> dict:
     """
     Agent 化生成决策报告
@@ -171,16 +190,21 @@ async def generate_report(question: str, domain: str = "finance") -> dict:
         report = await call_deepseek(messages, temperature=0.3, max_tokens=2048)
         # 返回第一个成功子查询的 SQL 供展示
         first_ok = next((sr for sr in sub_results if not sr["error"]), None)
+        # 数字溯源的底池是全部子查询结果，不只是用于展示的那一个
+        all_rows = [row for sr in sub_results for row in (sr.get("rows") or [])]
+        text = report.strip()
         return {
-            "report": report.strip(),
+            "report": text,
             "sub_queries": sub_questions,
             "sql": first_ok["sql"] if first_ok else "",
             "columns": first_ok["columns"] if first_ok else [],
             "rows": first_ok["rows"] if first_ok else [],
+            "grounding": _grounding(text, all_rows),
             "error": None,
         }
     except Exception as e:
         return {"report": "", "sub_queries": sub_questions, "sql": "", "columns": [], "rows": [],
+                "grounding": _grounding("", []),
                 "error": f"报告生成失败: {str(e)}"}
 
 
@@ -190,6 +214,7 @@ async def _generate_single_report(question: str, domain: str) -> dict:
     if result["error"] or not result["rows"]:
         return {"report": "", "sub_queries": [], "sql": result["sql"],
                 "columns": result["columns"], "rows": result["rows"],
+                "grounding": _grounding("", []),
                 "error": result["error"] or "查询结果为空"}
 
     rows_text = "\n".join(
@@ -208,9 +233,12 @@ async def _generate_single_report(question: str, domain: str) -> dict:
 
     try:
         report = await call_deepseek(messages, temperature=0.3, max_tokens=2048)
-        return {"report": report.strip(), "sub_queries": [], "sql": result["sql"],
-                "columns": result["columns"], "rows": result["rows"], "error": None}
+        text = report.strip()
+        return {"report": text, "sub_queries": [], "sql": result["sql"],
+                "columns": result["columns"], "rows": result["rows"],
+                "grounding": _grounding(text, result["rows"]), "error": None}
     except Exception as e:
         return {"report": "", "sub_queries": [], "sql": result["sql"],
                 "columns": result["columns"], "rows": result["rows"],
+                "grounding": _grounding("", []),
                 "error": f"报告生成失败: {str(e)}"}

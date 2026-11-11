@@ -153,3 +153,30 @@ def test_parse_table_markdown_keeps_empty_header_placeholder():
     assert len(df.columns) == 3
     assert df.columns[0] == "col_0"
     assert list(df.iloc[0]) == ["A", "10", "100"]
+
+
+def test_preview_handles_nan_cells(monkeypatch):
+    """预览接口不能因空格子 500。
+
+    表格空单元格被 pandas 读成 NaN，NaN 不是合法 JSON，Starlette 序列化时
+    直接 ValueError，前端只看到「加载题目预览失败」。真实踩到过：
+    GET /api/table-qa/preview?task=table_query&id=10f2c873196f424 → 500。
+    """
+    import asyncio
+    import json
+
+    from api import table_qa as api_tq
+
+    html = ("<table><thead><tr><th>a</th><th>b</th><th>c</th></tr></thead>"
+            "<tbody><tr><td>1</td><td></td><td>2.5</td></tr></tbody></table>")
+    monkeypatch.setattr(api_tq, "load_task_questions",
+                        lambda task: [{"id": "x1", "question": "问"}])
+    monkeypatch.setattr(api_tq, "get_table_text", lambda task, qid: html)
+
+    r = asyncio.run(api_tq.question_preview(task="table_query", id="x1"))
+    # 与 Starlette 同等严格（allow_nan=False），NaN 存在即抛错
+    txt = json.dumps(r, ensure_ascii=False, allow_nan=False)
+    assert "NaN" not in txt
+    assert r["table_preview"]["rows"][0][1] is None
+    assert r["table_preview"]["rows"][0][2] == 2.5
+    assert r["table_preview"]["columns"] == ["a", "b", "c"]
