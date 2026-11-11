@@ -85,6 +85,26 @@ class DomainInfo(BaseModel):
 
 # ─── POST /api/upload ──────────────────────────────────────────
 
+_BUILTIN_LABELS = {"finance": "金融", "healthcare": "医疗", "telecom": "通信"}
+
+
+def _builtin_guard(domain: str, allow_builtin: bool) -> str | None:
+    """内置域写入护栏：返回错误文案，或 None 表示放行。
+
+    内置域是演示/评测用的基准数据（金标准 45 题、1467 题交付结果都基于它），
+    一旦被上传数据混入，表结构、行数、口径全变，且没有任何回滚路径——
+    演示前误传一个文件，决赛现场的所有数字就都对不上了。
+    所以要显式 allow_builtin 才允许写入，把"手滑"挡在一步确认上。
+    """
+    if allow_builtin or domain not in Config.DOMAIN_PREFIXES:
+        return None
+    label = _BUILTIN_LABELS.get(domain, domain)
+    return (
+        f"「{label}」是内置演示域，直接导入会改变基准数据（表结构/行数/口径），"
+        f"且无法回滚。如确需写入请勾选「允许写入内置域」；"
+        f"推荐改用「新建自定义域」导入，两者互不干扰。"
+    )
+
 
 @router.post("/upload", response_model=UploadResponse)
 async def upload_file(
@@ -92,6 +112,7 @@ async def upload_file(
     domain: str = Form("finance"),
     custom_domain_name: str = Form(""),
     upload_id: str = Form(""),
+    allow_builtin: bool = Form(False),
 ):
     """
     上传 Excel/CSV 文件并导入数据库
@@ -120,6 +141,13 @@ async def upload_file(
         domain_key = custom_domain_name.strip().lower().replace(" ", "_")
         register_custom_domain(domain_key, custom_domain_name.strip())
         domain = domain_key
+
+    # 内置域护栏：必须早于文件落盘/导入，避免"报错了但数据已经写进去"
+    guard_err = _builtin_guard(domain, allow_builtin)
+    if guard_err:
+        if tracker:
+            tracker.set_error(guard_err)
+        return UploadResponse(error=guard_err)
 
     # 保存到临时目录
     upload_dir = Path(Config.UPLOAD_DIR)
@@ -178,8 +206,10 @@ async def upload_file(
     # 新数据入库 → 清值域缓存（SQL 生成 prompt 用）
     from core.text2sql import clear_column_values_cache
     from core.sql_columns import clear_column_schema_cache
+    from core.db import clear_schema_cache
     clear_column_values_cache(domain)
     clear_column_schema_cache(domain)
+    clear_schema_cache(domain)  # 表结构（表数/行数/字段）已变，必须失效
 
     if tracker:
         tracker.set_done({"tables": [t.model_dump() for t in tables], "domain": domain})
@@ -313,8 +343,10 @@ async def delete_domain(domain_key: str):
         _save_table_files(files)
     from core.text2sql import clear_column_values_cache
     from core.sql_columns import clear_column_schema_cache
+    from core.db import clear_schema_cache
     clear_column_values_cache(domain_key)
     clear_column_schema_cache(domain_key)
+    clear_schema_cache(domain_key)
     return {"ok": True, "domain": domain_key}
 
 
@@ -373,6 +405,7 @@ class DbImportRequest(BaseModel):
     domain: str = "finance"
     custom_domain_name: str = ""
     tables: list[str] | None = None
+    allow_builtin: bool = False  # 显式确认后才允许写入内置演示域
 
 
 @router.post("/import-db", response_model=UploadResponse)
@@ -383,6 +416,10 @@ async def import_from_database(req: DbImportRequest):
         domain_key = req.custom_domain_name.strip().lower().replace(" ", "_")
         register_custom_domain(domain_key, req.custom_domain_name.strip())
         domain = domain_key
+
+    guard_err = _builtin_guard(domain, req.allow_builtin)
+    if guard_err:
+        return UploadResponse(error=guard_err)
 
     conn_params = {
         "host": req.host,

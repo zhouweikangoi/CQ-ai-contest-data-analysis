@@ -46,6 +46,29 @@ def _get_client(*, use_proxy: bool = True) -> httpx.AsyncClient:
     return httpx.AsyncClient()
 
 
+def _deepseek_payload(
+    messages: list[dict],
+    temperature: float,
+    max_tokens: int,
+    *,
+    stream: bool,
+) -> dict:
+    """DeepSeek 请求体：模型名与思考模式均由配置决定（不再写死在代码里）"""
+    payload = {
+        "model": Config.DEEPSEEK_MODEL,
+        "messages": messages,
+        "temperature": temperature,
+        "max_tokens": max_tokens,
+        "stream": stream,
+    }
+    # 思考模式开关。只在指向 DeepSeek 官方模型时下发：换成第三方 OpenAI
+    # 兼容代理（模型名不以 deepseek 开头）时省略，避免对方拒收未知字段。
+    thinking = (Config.DEEPSEEK_THINKING or "").strip().lower()
+    if thinking in ("enabled", "disabled") and Config.DEEPSEEK_MODEL.startswith("deepseek"):
+        payload["thinking"] = {"type": thinking}
+    return payload
+
+
 def _build_request_kwargs(
     messages: list[dict],
     temperature: float,
@@ -61,13 +84,7 @@ def _build_request_kwargs(
             "Authorization": f"Bearer {Config.DEEPSEEK_API_KEY}",
             "Content-Type": "application/json",
         },
-        json={
-            "model": "deepseek-chat",
-            "messages": messages,
-            "temperature": temperature,
-            "max_tokens": max_tokens,
-            "stream": stream,
-        },
+        json=_deepseek_payload(messages, temperature, max_tokens, stream=stream),
         timeout=httpx.Timeout(connect=10.0, read=timeout, write=30.0, pool=10.0),
     )
 

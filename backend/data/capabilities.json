@@ -1,0 +1,80 @@
+{
+  "version": 1,
+  "description": "能力注册表：新增能力只需在此声明 match 规则 + 指向一个 handler，无需改动 /api/ask 主链路。priority 越小越先匹配。",
+  "fallback": "chat",
+  "capabilities": [
+    {
+      "name": "table_qa",
+      "title": "表格题库问答",
+      "description": "识别表格内容理解类问题，命中题库后直接作答（不生成 SQL）",
+      "priority": 10,
+      "enabled": true,
+      "timeout": 120,
+      "match": {
+        "keywords": [
+          "表格", "列名", "第1列", "第2列", "第3列", "第4列", "第5列",
+          "列被称为", "列的名称", "单元格", "数据编码", "数据从", "行名称",
+          "字段名", "表中", "表内"
+        ]
+      },
+      "handler": "core.capabilities:_run_table_qa"
+    },
+    {
+      "name": "model",
+      "title": "数据建模",
+      "description": "趋势预测、异常检测、回归分析等建模任务",
+      "priority": 20,
+      "enabled": true,
+      "timeout": 240,
+      "match": {
+        "keywords": [
+          "趋势", "预测", "异常", "建模", "回归", "未来", "走势",
+          "拐点", "波动", "周期性", "平稳性", "预测值"
+        ]
+      },
+      "handler": "core.capabilities:_run_model"
+    },
+    {
+      "name": "report",
+      "title": "决策报告",
+      "description": "生成结构化分析报告与行动建议",
+      "priority": 30,
+      "enabled": true,
+      "timeout": 300,
+      "match": {
+        "keywords": [
+          "报告", "建议", "决策", "汇报", "总结", "洞察",
+          "分析报告", "行动项", "改进方案"
+        ]
+      },
+      "handler": "core.capabilities:_run_report"
+    },
+    {
+      "name": "faq",
+      "title": "系统功能咨询",
+      "description": "功能咨询、使用说明、身份与问候，直接文字回答（零 API 成本）",
+      "priority": 40,
+      "enabled": true,
+      "timeout": 10,
+      "match": {
+        "patterns": [
+          "(你|系统|助手|软件|应用|平台).{0,6}(功能|能做什么|会什么|能干什么|做什么|有什么)",
+          "(怎么用|怎么使用|如何使用|使用说明|操作指南|帮助中心|教程)",
+          "^(你|系统|助手)(是|叫)(谁|什么)",
+          "^(你好|您好|嗨|哈喽|hello|hi|在吗|在不在|早上好|中午好|下午好|晚上好)"
+        ]
+      },
+      "handler": "core.capabilities:_run_faq"
+    },
+    {
+      "name": "chat",
+      "title": "自然语言查询",
+      "description": "默认能力：问题 → SQL → 执行 → 图表，走 /api/ask 内置链路（含语义修复与多跳）",
+      "priority": 99,
+      "enabled": true,
+      "timeout": 0,
+      "match": {},
+      "handler": ""
+    }
+  ]
+}

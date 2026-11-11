@@ -1644,11 +1644,11 @@
     },
     "roaming_flag": {
      "cn": "是否漫游",
-     "comment": "BOOLEAN类型，是否漫游"
+     "comment": "BOOLEAN类型，是否漫游（存储为 1/0，用 `= 1` 判定）"
     },
     "roaming_partner": {
      "cn": "漫游合作商",
-     "comment": "VARCHAR(50)，漫游合作商"
+     "comment": "VARCHAR(50)，漫游合作商。**实测：roaming_flag=1 的 14519 行中有 9549 行（65.8%）本字段为 NULL**——表示该次漫游未识别到合作商，不是一个「合作伙伴」。按「各漫游伙伴」分组统计时必须加 `roaming_partner IS NOT NULL`，否则会多出一个 NULL 组，且该组往往金额最大、排在首位，结论完全跑偏（实测返回 7 组，正确是 6 组）"
     },
     "call_result": {
      "cn": "呼叫结果",
@@ -1718,7 +1718,7 @@
     },
     "billing_month": {
      "cn": "账期月份",
-     "comment": "DATE类型，账期月份（YYYY-MM-01），按月分区"
+     "comment": "DATE类型，账期月份。**注意：实测并非全为月首日**——73% 记录落在月末或次月初（如 2023-01-31、2023-02-01、2022-12-31），全表共 201 个不同日期值，而真实月份只有 37 个。按月统计必须用 substr(billing_month,1,7) 截断，直接 GROUP BY billing_month 会返回 201 组"
     },
     "bill_generate_date": {
      "cn": "账单生成日期",

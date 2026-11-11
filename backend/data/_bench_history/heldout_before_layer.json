@@ -1,0 +1,1506 @@
+{
+ "generated_at": "2026-11-11 20:19:58",
+ "held_set": "benchmark_heldout.json",
+ "probes": {
+  "fh01": {
+   "top1_score": 0.9873,
+   "top1_question": "列出所有信用评级为'D'的对手方，请输出对应SQL语句",
+   "top1_sql": "SELECT * FROM counterparties WHERE credit_rating = 'D'",
+   "text_ratio": 0.839,
+   "sql_ratio": 0.667,
+   "leak": "related",
+   "top3": [
+    {
+     "question": "列出所有信用评级为'D'的对手方，请输出对应SQL语句",
+     "score": 0.9873
+    },
+    {
+     "question": "找出所有客户-组合-交易-对手方链条中，对手方信用评级为'D'的交易记录，请输出对应SQL语句",
+     "score": 0.9802
+    },
+    {
+     "question": "列出所有对手方类型为'银行'的名称和信用评级，请输出对应SQL语句",
+     "score": 0.6972
+    }
+   ]
+  },
+  "fh02": {
+   "top1_score": 0.9861,
+   "top1_question": "统计各组合类型的数量，请输出对应SQL语句",
+   "top1_sql": "SELECT portfolio_type, COUNT(*) AS portfolio_count FROM portfolios GROUP BY portfolio_type",
+   "text_ratio": 0.909,
+   "sql_ratio": 1.0,
+   "leak": "near_dup",
+   "top3": [
+    {
+     "question": "统计各组合类型的数量，请输出对应SQL语句",
+     "score": 0.9861
+    },
+    {
+     "question": "查询每个客户拥有的投资组合数量，并筛选出拥有超过2个组合的客户ID，请输出对应SQL语句",
+     "score": 0.9814
+    },
+    {
+     "question": "统计各产品类型的交易总金额",
+     "score": 0.9619
+    }
+   ]
+  },
+  "fh03": {
+   "top1_score": 0.9967,
+   "top1_question": "统计各产品类型的交易总金额",
+   "top1_sql": "SELECT pr.product_type, SUM(t.transaction_amount) AS total_amount FROM transactions t JOIN products pr ON t.product_id = pr.product_id GROUP BY pr.product_type",
+   "text_ratio": 0.432,
+   "sql_ratio": 0.111,
+   "leak": "none",
+   "top3": [
+    {
+     "question": "统计各产品类型的交易总金额",
+     "score": 0.9967
+    },
+    {
+     "question": "各产品类型的交易总金额",
+     "score": 0.9887
+    },
+    {
+     "question": "统计不同类型的客户数量",
+     "score": 0.9553
+    }
+   ]
+  },
+  "fh04": {
+   "top1_score": 0.9959,
+   "top1_question": "找出所有组合类型为'投资顾问'且目标收益率高于0.1的组合，请输出对应SQL语句",
+   "top1_sql": "SELECT * FROM portfolios WHERE portfolio_type = '投资顾问' AND target_return > 0.1",
+   "text_ratio": 0.409,
+   "sql_ratio": 1.0,
+   "leak": "related",
+   "top3": [
+    {
+     "question": "找出所有组合类型为'投资顾问'且目标收益率高于0.1的组合，请输出对应SQL语句",
+     "score": 0.9959
+    },
+    {
+     "question": "找出所有客户风险等级为稳健且其投资组合目标收益率高于8%的组合代码",
+     "score": 0.9864
+    },
+    {
+     "question": "找出所有客户风险等级为'稳健'且其投资组合目标收益率高于8%的组合代码，请输出对应SQL语句",
+     "score": 0.9703
+    }
+   ]
+  },
+  "fh05": {
+   "top1_score": 0.9826,
+   "top1_question": "找出风险警报的投资组合及其所属客户",
+   "top1_sql": "SELECT r.portfolio_id, p.client_id FROM risk_metrics r JOIN portfolios p ON r.portfolio_id = p.portfolio_id WHERE r.is_alert = 1",
+   "text_ratio": 0.489,
+   "sql_ratio": 0.444,
+   "leak": "none",
+   "top3": [
+    {
+     "question": "找出风险警报的投资组合及其所属客户",
+     "score": 0.9826
+    },
+    {
+     "question": "查每个客户名下有多少个投资组合，请输出对应SQL语句",
+     "score": 0.6783
+    },
+    {
+     "question": "找出每个客户风险等级下，最大回撤超过其组合限制的组合，请输出对应SQL语句",
+     "score": 0.5237
+    }
+   ]
+  },
+  "fh06": {
+   "top1_score": 0.8561,
+   "top1_question": "统计各对手方类型的平均注册资本，请输出对应SQL语句",
+   "top1_sql": "SELECT counterparty_type, AVG(registered_capital) AS avg_registered_capital FROM counterparties GROUP BY counterparty_type",
+   "text_ratio": 0.4,
+   "sql_ratio": 0.5,
+   "leak": "none",
+   "top3": [
+    {
+     "question": "统计各对手方类型的平均注册资本，请输出对应SQL语句",
+     "score": 0.8561
+    },
+    {
+     "question": "查询所有交易对手方注册资本大于10亿人民币的对手方名称和资本额，请输出对应SQL语句",
+     "score": 0.7881
+    },
+    {
+     "question": "找出注册资本超过10亿的对手方，请输出对应SQL语句",
+     "score": 0.7704
+    }
+   ]
+  },
+  "fh07": {
+   "top1_score": 0.9997,
+   "top1_question": "统计每个客户经理名下客户的总资产",
+   "top1_sql": "SELECT m.manager_name, SUM(c.total_assets) AS total_assets FROM managers m JOIN clients c ON m.manager_id = c.manager_id GROUP BY m.manager_name ORDER BY total_assets DESC",
+   "text_ratio": 0.489,
+   "sql_ratio": 0.5,
+   "leak": "none",
+   "top3": [
+    {
+     "question": "统计每个客户经理名下客户的总资产",
+     "score": 0.9997
+    },
+    {
+     "question": "总资产最高的前5名客户",
+     "score": 0.9995
+    },
+    {
+     "question": "查询每个客户的总持仓市值",
+     "score": 0.9979
+    }
+   ]
+  },
+  "fh08": {
+   "top1_score": 0.9882,
+   "top1_question": "找出每个客户风险等级下，最大回撤超过其组合限制的组合，请输出对应SQL语句",
+   "top1_sql": "SELECT c.risk_level, p.portfolio_id, r.max_drawdown, p.max_drawdown_limit\nFROM risk_metrics r\nJOIN portfolios p ON r.portfolio_id = p.portfolio_id\nJOIN clients c ON p.client_id = c.client_id\nWHERE r.max_drawdown > p.max_drawdown_limit\n-- 说明: 数据为每日风险快照，未按最新日期过滤，返回所有满足条件的记录",
+   "text_ratio": 0.4,
+   "sql_ratio": 0.625,
+   "leak": "related",
+   "top3": [
+    {
+     "question": "找出每个客户风险等级下，最大回撤超过其组合限制的组合，请输出对应SQL语句",
+     "score": 0.9882
+    },
+    {
+     "question": "查出所有最大回撤限制低于0.1的组合，请输出对应SQL语句",
+     "score": 0.9858
+    },
+    {
+     "question": "统计各风险等级的客户数量",
+     "score": 0.9825
+    }
+   ]
+  },
+  "fh09": {
+   "top1_score": 0.9989,
+   "top1_question": "统计各产品类型的管理费率平均值，请输出对应SQL语句",
+   "top1_sql": "SELECT product_type, AVG(management_fee) AS avg_management_fee FROM products GROUP BY product_type",
+   "text_ratio": 0.828,
+   "sql_ratio": 1.0,
+   "leak": "near_dup",
+   "top3": [
+    {
+     "question": "统计各产品类型的管理费率平均值，请输出对应SQL语句",
+     "score": 0.9989
+    },
+    {
+     "question": "统计每个产品类型的平均管理费率，请输出对应SQL语句",
+     "score": 0.9989
+    },
+    {
+     "question": "查出每个产品类型对应的平均管理费率，请输出对应SQL语句",
+     "score": 0.9834
+    }
+   ]
+  },
+  "fh10": {
+   "top1_score": 0.9895,
+   "top1_question": "每月的交易笔数",
+   "top1_sql": "SELECT strftime('%Y-%m', trade_date) AS month, COUNT(*) AS transaction_count FROM transactions GROUP BY strftime('%Y-%m', trade_date)",
+   "text_ratio": 0.414,
+   "sql_ratio": 1.0,
+   "leak": "related",
+   "top3": [
+    {
+     "question": "每月的交易笔数",
+     "score": 0.9895
+    },
+    {
+     "question": "最近30天的交易笔数",
+     "score": 0.9317
+    },
+    {
+     "question": "统计各月份的平均交易金额，请输出对应SQL语句",
+     "score": 0.9204
+    }
+   ]
+  },
+  "fh11": {
+   "top1_score": 0.9806,
+   "top1_question": "找出总资产超过1000万的客户",
+   "top1_sql": "SELECT * FROM clients WHERE total_assets > 10000000",
+   "text_ratio": 0.429,
+   "sql_ratio": 0.5,
+   "leak": "none",
+   "top3": [
+    {
+     "question": "找出总资产超过1000万的客户",
+     "score": 0.9806
+    },
+    {
+     "question": "总资产最高的前5名客户",
+     "score": 0.9614
+    },
+    {
+     "question": "统计每个客户经理名下客户的总资产",
+     "score": 0.916
+    }
+   ]
+  },
+  "hh01": {
+   "top1_score": 0.9827,
+   "top1_question": "统计各科室的医生人数",
+   "top1_sql": "SELECT d.name, COUNT(*) AS cnt FROM medical_staff s JOIN departments_wards d ON s.department_id = d.dept_ward_id WHERE s.job_title LIKE '%医师%' GROUP BY d.name",
+   "text_ratio": 0.32,
+   "sql_ratio": 0.333,
+   "leak": "none",
+   "top3": [
+    {
+     "question": "统计各科室的医生人数",
+     "score": 0.9827
+    },
+    {
+     "question": "统计各科室的就诊人数",
+     "score": 0.9424
+    },
+    {
+     "question": "查下咱医院有多少个科室",
+     "score": 0.422
+    }
+   ]
+  },
+  "hh02": {
+   "top1_score": 0.9578,
+   "top1_question": "看看有多少病人是黑名单用户？，请输出对应SQL语句",
+   "top1_sql": "SELECT COUNT(*) FROM patient_master_index WHERE is_blacklist = 1",
+   "text_ratio": 0.24,
+   "sql_ratio": 1.0,
+   "leak": "near_dup",
+   "top3": [
+    {
+     "question": "看看有多少病人是黑名单用户？，请输出对应SQL语句",
+     "score": 0.9578
+    },
+    {
+     "question": "哪些患者被标记为黑名单？，请输出对应SQL语句",
+     "score": 0.8458
+    },
+    {
+     "question": "按血型统计患者数量",
+     "score": 0.6879
+    }
+   ]
+  },
+  "hh03": {
+   "top1_score": 0.9989,
+   "top1_question": "统计各支付状态的账单数量",
+   "top1_sql": "SELECT payment_status, COUNT(*) AS cnt FROM billing_transactions GROUP BY payment_status",
+   "text_ratio": 0.522,
+   "sql_ratio": 0.333,
+   "leak": "none",
+   "top3": [
+    {
+     "question": "统计各支付状态的账单数量",
+     "score": 0.9989
+    },
+    {
+     "question": "查查各支付方式的金额分布，请输出对应SQL语句",
+     "score": 0.8713
+    },
+    {
+     "question": "列出所有已支付的账单号和患者支付金额，请输出对应SQL语句",
+     "score": 0.7106
+    }
+   ]
+  },
+  "hh04": {
+   "top1_score": 0.981,
+   "top1_question": "统计各科室的医生人数",
+   "top1_sql": "SELECT d.name, COUNT(*) AS cnt FROM medical_staff s JOIN departments_wards d ON s.department_id = d.dept_ward_id WHERE s.job_title LIKE '%医师%' GROUP BY d.name",
+   "text_ratio": 0.5,
+   "sql_ratio": 0.0,
+   "leak": "none",
+   "top3": [
+    {
+     "question": "统计各科室的医生人数",
+     "score": 0.981
+    },
+    {
+     "question": "各类就诊类型的数量",
+     "score": 0.9728
+    },
+    {
+     "question": "统计各种就诊类型的数量，请输出对应SQL语句",
+     "score": 0.9657
+    }
+   ]
+  },
+  "hh05": {
+   "top1_score": 0.9033,
+   "top1_question": "查出所有库存状态为'在库'的药品批次号和当前数量，请输出对应SQL语句",
+   "top1_sql": "SELECT batch_number, current_quantity FROM pharmacy_inventory WHERE inventory_status = '在库'",
+   "text_ratio": 0.302,
+   "sql_ratio": 0.167,
+   "leak": "none",
+   "top3": [
+    {
+     "question": "查出所有库存状态为'在库'的药品批次号和当前数量，请输出对应SQL语句",
+     "score": 0.9033
+    },
+    {
+     "question": "找找看单价低于5元的药品库存记录，请输出对应SQL语句",
+     "score": 0.9003
+    },
+    {
+     "question": "查出库存不足的药品",
+     "score": 0.8771
+    }
+   ]
+  },
+  "hh06": {
+   "top1_score": 0.9917,
+   "top1_question": "看看哪个护士执行的医嘱数量最多，请输出对应SQL语句",
+   "top1_sql": "SELECT executing_nurse_id, COUNT(*) AS order_count FROM medical_orders GROUP BY executing_nurse_id ORDER BY order_count DESC LIMIT 1",
+   "text_ratio": 0.579,
+   "sql_ratio": 1.0,
+   "leak": "near_dup",
+   "top3": [
+    {
+     "question": "看看哪个护士执行的医嘱数量最多，请输出对应SQL语句",
+     "score": 0.9917
+    },
+    {
+     "question": "统计各科室的医生人数",
+     "score": 0.9288
+    },
+    {
+     "question": "统计各科室的就诊人数",
+     "score": 0.8244
+    }
+   ]
+  },
+  "hh07": {
+   "top1_score": 0.9986,
+   "top1_question": "统计各科室的就诊人数",
+   "top1_sql": "SELECT department_id, COUNT(*) AS cnt FROM medical_encounters GROUP BY department_id",
+   "text_ratio": 0.636,
+   "sql_ratio": 0.333,
+   "leak": "none",
+   "top3": [
+    {
+     "question": "统计各科室的就诊人数",
+     "score": 0.9986
+    },
+    {
+     "question": "各类就诊类型的数量",
+     "score": 0.9944
+    },
+    {
+     "question": "统计各种就诊类型的数量，请输出对应SQL语句",
+     "score": 0.9883
+    }
+   ]
+  },
+  "hh08": {
+   "top1_score": 0.9972,
+   "top1_question": "统计不同类型的医保患者数量，请输出对应SQL语句",
+   "top1_sql": "SELECT insurance_type, COUNT(*) AS patient_count FROM patient_master_index GROUP BY insurance_type",
+   "text_ratio": 0.64,
+   "sql_ratio": 1.0,
+   "leak": "near_dup",
+   "top3": [
+    {
+     "question": "统计不同类型的医保患者数量，请输出对应SQL语句",
+     "score": 0.9972
+    },
+    {
+     "question": "统计各科室的就诊人数",
+     "score": 0.9968
+    },
+    {
+     "question": "各类就诊类型的数量",
+     "score": 0.9921
+    }
+   ]
+  },
+  "hh09": {
+   "top1_score": 0.993,
+   "top1_question": "统计每个科室的平均就诊费用",
+   "top1_sql": "SELECT department_id, AVG(total_cost) AS avg_cost FROM medical_encounters GROUP BY department_id",
+   "text_ratio": 0.381,
+   "sql_ratio": 0.429,
+   "leak": "none",
+   "top3": [
+    {
+     "question": "统计每个科室的平均就诊费用",
+     "score": 0.993
+    },
+    {
+     "question": "统计各科室可用床位占比",
+     "score": 0.9921
+    },
+    {
+     "question": "统计各科室的就诊人数",
+     "score": 0.9783
+    }
+   ]
+  },
+  "hh10": {
+   "top1_score": 0.9568,
+   "top1_question": "找出住院时间超过10天的患者及所在科室，请输出对应SQL语句",
+   "top1_sql": "SELECT p.patient_id, p.patient_name, e.department_id, e.encounter_date, e.discharge_date, CAST(julianday(e.discharge_date) - julianday(e.encounter_date) AS INTEGER) AS stay_days FROM medical_encounters e JOIN patient_master_index p ON e.patient_id = p.patient_id WHERE e.encounter_type = '住院' AND e.discharge_date IS NOT NULL AND julianday(e.discharge_date) - julianday(e.encounter_date) > 10",
+   "text_ratio": 0.34,
+   "sql_ratio": 0.364,
+   "leak": "none",
+   "top3": [
+    {
+     "question": "找出住院时间超过10天的患者及所在科室，请输出对应SQL语句",
+     "score": 0.9568
+    },
+    {
+     "question": "统计各科室的就诊人数",
+     "score": 0.8488
+    },
+    {
+     "question": "找出就诊次数最多的患者",
+     "score": 0.788
+    }
+   ]
+  },
+  "th01": {
+   "top1_score": 0.5428,
+   "top1_question": "统计各地区的网络资源数量",
+   "top1_sql": "SELECT administrative_region, COUNT(*) AS cnt FROM network_resources GROUP BY administrative_region",
+   "text_ratio": 0.348,
+   "sql_ratio": 0.333,
+   "leak": "none",
+   "top3": [
+    {
+     "question": "统计各地区的网络资源数量",
+     "score": 0.5428
+    },
+    {
+     "question": "找出所有基站资源，请输出对应SQL语句",
+     "score": 0.0888
+    },
+    {
+     "question": "列出每个地区的网络设备数量，请输出对应SQL语句",
+     "score": 0.0268
+    }
+   ]
+  },
+  "th02": {
+   "top1_score": 0.1546,
+   "top1_question": "找出钻石VIP用户，请输出对应SQL语句",
+   "top1_sql": "SELECT customer_id, customer_name, vip_level FROM customers WHERE vip_level = '钻石'",
+   "text_ratio": 0.333,
+   "sql_ratio": 0.5,
+   "leak": "none",
+   "top3": [
+    {
+     "question": "找出钻石VIP用户，请输出对应SQL语句",
+     "score": 0.1546
+    },
+    {
+     "question": "找出欠费金额最高的10个客户",
+     "score": 0.1234
+    },
+    {
+     "question": "统计各客户类型的数量",
+     "score": 0.1141
+    }
+   ]
+  },
+  "th03": {
+   "top1_score": 0.6843,
+   "top1_question": "统计各营销活动类型的数量",
+   "top1_sql": "SELECT campaign_type, COUNT(*) AS cnt FROM marketing_campaigns GROUP BY campaign_type",
+   "text_ratio": 0.444,
+   "sql_ratio": 0.667,
+   "leak": "related",
+   "top3": [
+    {
+     "question": "统计各营销活动类型的数量",
+     "score": 0.6843
+    },
+    {
+     "question": "找出各类型活动的平均参与人数，请输出对应SQL语句",
+     "score": 0.2553
+    },
+    {
+     "question": "统计各客户类型的平均消费金额",
+     "score": 0.2246
+    }
+   ]
+  },
+  "th04": {
+   "top1_score": 0.7266,
+   "top1_question": "显示满意度为5分的记录，请输出对应SQL语句",
+   "top1_sql": "SELECT * FROM service_records WHERE satisfaction_score = 5",
+   "text_ratio": 0.32,
+   "sql_ratio": 0.667,
+   "leak": "related",
+   "top3": [
+    {
+     "question": "显示满意度为5分的记录，请输出对应SQL语句",
+     "score": 0.7266
+    },
+    {
+     "question": "显示平均满意度，请输出对应SQL语句",
+     "score": 0.4771
+    },
+    {
+     "question": "统计各渠道的服务记录数量",
+     "score": 0.3835
+    }
+   ]
+  },
+  "th05": {
+   "top1_score": 0.9351,
+   "top1_question": "找出性能最差的基站，请输出对应SQL语句",
+   "top1_sql": "SELECT * FROM network_resources WHERE resource_type = '基站' ORDER BY avg_signal_strength ASC, fault_count_30d DESC LIMIT 1",
+   "text_ratio": 0.343,
+   "sql_ratio": 0.6,
+   "leak": "related",
+   "top3": [
+    {
+     "question": "找出性能最差的基站，请输出对应SQL语句",
+     "score": 0.9351
+    },
+    {
+     "question": "找出所有基站资源，请输出对应SQL语句",
+     "score": 0.5146
+    },
+    {
+     "question": "找出服务瓶颈，请输出对应SQL语句",
+     "score": 0.2855
+    }
+   ]
+  },
+  "th06": {
+   "top1_score": 0.4008,
+   "top1_question": "统计各通话类型的通话次数和总时长",
+   "top1_sql": "SELECT call_type, COUNT(*) AS cnt, SUM(duration_seconds) AS total_duration FROM cdr_detail GROUP BY call_type",
+   "text_ratio": 0.387,
+   "sql_ratio": 0.167,
+   "leak": "none",
+   "top3": [
+    {
+     "question": "统计各通话类型的通话次数和总时长",
+     "score": 0.4008
+    },
+    {
+     "question": "统计各渠道的服务记录数量",
+     "score": 0.3294
+    },
+    {
+     "question": "统计各类通话数量，请输出对应SQL语句",
+     "score": 0.3061
+    }
+   ]
+  },
+  "th07": {
+   "top1_score": 0.975,
+   "top1_question": "统计各支付状态账单数，请输出对应SQL语句",
+   "top1_sql": "SELECT payment_status, COUNT(*) AS bill_count FROM monthly_bills GROUP BY payment_status",
+   "text_ratio": 0.667,
+   "sql_ratio": 0.667,
+   "leak": "related",
+   "top3": [
+    {
+     "question": "统计各支付状态账单数，请输出对应SQL语句",
+     "score": 0.975
+    },
+    {
+     "question": "统计已支付账单数，请输出对应SQL语句",
+     "score": 0.8944
+    },
+    {
+     "question": "统计每位客户的月度账单总额并排序",
+     "score": 0.8386
+    }
+   ]
+  },
+  "th08": {
+   "top1_score": 0.9996,
+   "top1_question": "统计各类产品的订购数量",
+   "top1_sql": "SELECT product_id, COUNT(*) AS cnt FROM subscriptions GROUP BY product_id",
+   "text_ratio": 0.783,
+   "sql_ratio": 0.5,
+   "leak": "related",
+   "top3": [
+    {
+     "question": "统计各类产品的订购数量",
+     "score": 0.9996
+    },
+    {
+     "question": "各产品类型的订购数量",
+     "score": 0.9982
+    },
+    {
+     "question": "统计各客户类型的数量",
+     "score": 0.998
+    }
+   ]
+  },
+  "th09": {
+   "top1_score": 0.9988,
+   "top1_question": "统计每位客户的月度账单总额并排序",
+   "top1_sql": "SELECT customer_id, SUM(total_amount) AS total_amount FROM monthly_bills GROUP BY customer_id ORDER BY total_amount DESC",
+   "text_ratio": 0.485,
+   "sql_ratio": 0.5,
+   "leak": "none",
+   "top3": [
+    {
+     "question": "统计每位客户的月度账单总额并排序",
+     "score": 0.9988
+    },
+    {
+     "question": "显示各月份账单总额，请输出对应SQL语句",
+     "score": 0.9524
+    },
+    {
+     "question": "找出本月账单",
+     "score": 0.9362
+    }
+   ]
+  }
+ },
+ "summaries": [
+  {
+   "label": "RAG OFF",
+   "total": 30,
+   "exact": 10,
+   "result": 16,
+   "resultset": 0,
+   "rowcount": 3,
+   "fail": 1,
+   "pct_exact": 33.3,
+   "pct_result": 86.7,
+   "pct_resultset": 86.7,
+   "pct_logic": 96.7
+  },
+  {
+   "label": "RAG OFF · 严格子集（索引无同题）",
+   "total": 16,
+   "exact": 6,
+   "result": 6,
+   "resultset": 0,
+   "rowcount": 3,
+   "fail": 1,
+   "pct_exact": 37.5,
+   "pct_result": 75.0,
+   "pct_resultset": 75.0,
+   "pct_logic": 93.8
+  },
+  {
+   "label": "RAG ON",
+   "total": 30,
+   "exact": 10,
+   "result": 16,
+   "resultset": 0,
+   "rowcount": 3,
+   "fail": 1,
+   "pct_exact": 33.3,
+   "pct_result": 86.7,
+   "pct_resultset": 86.7,
+   "pct_logic": 96.7
+  },
+  {
+   "label": "RAG ON · 严格子集（索引无同题）",
+   "total": 16,
+   "exact": 6,
+   "result": 6,
+   "resultset": 0,
+   "rowcount": 3,
+   "fail": 1,
+   "pct_exact": 37.5,
+   "pct_result": 75.0,
+   "pct_resultset": 75.0,
+   "pct_logic": 93.8
+  }
+ ],
+ "runs": [
+  [
+   {
+    "id": "fh01",
+    "domain": "finance",
+    "difficulty": "simple",
+    "dims": "换表(counterparties) + 等值过滤",
+    "question": "列出所有信用评级为D的交易对手名称",
+    "expected_sql": "SELECT counterparty_name FROM counterparties WHERE credit_rating = 'D'",
+    "generated_sql": "SELECT counterparty_name FROM counterparties WHERE credit_rating = 'D'",
+    "verdict": "exact",
+    "reason": "SQL 完全匹配",
+    "seconds": 0.9,
+    "group": "RAG OFF"
+   },
+   {
+    "id": "fh02",
+    "domain": "finance",
+    "difficulty": "simple",
+    "dims": "换表(portfolios) + 分组计数",
+    "question": "统计各投资组合类型的数量",
+    "expected_sql": "SELECT portfolio_type, COUNT(*) AS cnt FROM portfolios GROUP BY portfolio_type",
+    "generated_sql": "SELECT portfolio_type, COUNT(*) AS portfolio_count FROM portfolios GROUP BY portfolio_type",
+    "verdict": "result",
+    "reason": "结果逐行一致",
+    "seconds": 0.5,
+    "group": "RAG OFF"
+   },
+   {
+    "id": "fh03",
+    "domain": "finance",
+    "difficulty": "medium",
+    "dims": "聚合换维度(佣金而非金额) + 排序",
+    "question": "统计各交易类型的佣金总额，并按佣金总额从高到低排列",
+    "expected_sql": "SELECT transaction_type, SUM(commission_fee) AS total_fee FROM transactions GROUP BY transaction_type ORDER BY total_fee DESC",
+    "generated_sql": "SELECT transaction_type, SUM(commission_fee) AS total_commission FROM transactions GROUP BY transaction_type ORDER BY total_commission DESC",
+    "verdict": "result",
+    "reason": "结果逐行一致",
+    "seconds": 1.0,
+    "group": "RAG OFF"
+   },
+   {
+    "id": "fh04",
+    "domain": "finance",
+    "difficulty": "medium",
+    "dims": "均值聚合 + 新表新字段",
+    "question": "各投资组合类型的平均目标收益率是多少",
+    "expected_sql": "SELECT portfolio_type, AVG(target_return) AS avg_target FROM portfolios GROUP BY portfolio_type",
+    "generated_sql": "SELECT portfolio_type, AVG(target_return) AS avg_target_return FROM portfolios GROUP BY portfolio_type",
+    "verdict": "result",
+    "reason": "结果逐行一致",
+    "seconds": 0.8,
+    "group": "RAG OFF"
+   },
+   {
+    "id": "fh05",
+    "domain": "finance",
+    "difficulty": "hard",
+    "dims": "三表 JOIN + TopN",
+    "question": "找出波动率最高的10个投资组合，显示组合编号和所属客户名称",
+    "expected_sql": "SELECT p.portfolio_code, c.client_name FROM risk_metrics r JOIN portfolios p ON r.portfolio_id = p.portfolio_id JOIN clients c ON p.client_id = c.client_id ORDER BY r.volatility DESC LIMIT 10",
+    "generated_sql": "SELECT r.portfolio_id, c.client_name FROM risk_metrics r JOIN portfolios p ON r.portfolio_id = p.portfolio_id JOIN clients c ON p.client_id = c.client_id ORDER BY r.volatility DESC LIMIT 10",
+    "verdict": "rowcount",
+    "reason": "行数一致(列选择差异)",
+    "seconds": 1.0,
+    "group": "RAG OFF"
+   },
+   {
+    "id": "fh06",
+    "domain": "finance",
+    "difficulty": "hard",
+    "dims": "GROUP BY + HAVING 过滤聚合值",
+    "question": "统计各国交易对手的注册资金总额，只保留总额超过300亿元的国家",
+    "expected_sql": "SELECT country_code, SUM(registered_capital) AS total_capital FROM counterparties GROUP BY country_code HAVING SUM(registered_capital) > 30000000000",
+    "generated_sql": "SELECT country_code, SUM(registered_capital) AS total_registered_capital FROM counterparties GROUP BY country_code HAVING SUM(registered_capital) > 30000000000",
+    "verdict": "result",
+    "reason": "结果逐行一致",
+    "seconds": 0.8,
+    "group": "RAG OFF"
+   },
+   {
+    "id": "fh07",
+    "domain": "finance",
+    "difficulty": "medium",
+    "dims": "三表 JOIN + 实体聚合 + TopN（组合市值而非客户资产）",
+    "question": "统计每个客户经理名下投资组合的当前总市值，取市值最高的前5位",
+    "expected_sql": "SELECT m.manager_name, SUM(p.current_value) AS total_value FROM managers m JOIN clients c ON c.manager_id = m.manager_id JOIN portfolios p ON p.client_id = c.client_id GROUP BY m.manager_id, m.manager_name ORDER BY total_value DESC LIMIT 5",
+    "generated_sql": "SELECT m.manager_name, SUM(p.current_value) AS total_value FROM managers m JOIN clients c ON m.manager_id = c.manager_id JOIN portfolios p ON c.client_id = p.client_id GROUP BY m.manager_id, m.manager_name ORDER BY total_value DESC LIMIT 5",
+    "verdict": "result",
+    "reason": "结果逐行一致",
+    "seconds": 1.3,
+    "group": "RAG OFF"
+   },
+   {
+    "id": "fh08",
+    "domain": "finance",
+    "difficulty": "hard",
+    "dims": "两表 JOIN + 按客户风险等级聚合组合限额",
+    "question": "统计各风险等级客户的组合平均最大回撤限额",
+    "expected_sql": "SELECT c.risk_level, AVG(p.max_drawdown_limit) AS avg_limit FROM clients c JOIN portfolios p ON p.client_id = c.client_id GROUP BY c.risk_level",
+    "generated_sql": "SELECT c.risk_level, AVG(p.max_drawdown_limit) AS avg_max_drawdown_limit FROM clients c JOIN portfolios p ON c.client_id = p.client_id GROUP BY c.risk_level",
+    "verdict": "result",
+    "reason": "结果逐行一致",
+    "seconds": 0.9,
+    "group": "RAG OFF"
+   },
+   {
+    "id": "fh09",
+    "domain": "finance",
+    "difficulty": "medium",
+    "dims": "新字段聚合(管理费率)",
+    "question": "统计各产品类型的平均管理费率",
+    "expected_sql": "SELECT product_type, AVG(management_fee) AS avg_fee FROM products GROUP BY product_type",
+    "generated_sql": "SELECT product_type, AVG(management_fee) AS avg_management_fee FROM products GROUP BY product_type",
+    "verdict": "result",
+    "reason": "结果逐行一致",
+    "seconds": 0.6,
+    "group": "RAG OFF"
+   },
+   {
+    "id": "fh10",
+    "domain": "finance",
+    "difficulty": "hard",
+    "dims": "时间维度按月聚合(年份过滤+月份提取)",
+    "question": "统计2021年各个月的交易笔数，按月份升序排列",
+    "expected_sql": "SELECT substr(trade_date, 1, 7) AS ym, COUNT(*) AS cnt FROM transactions WHERE trade_date LIKE '2021%' GROUP BY ym ORDER BY ym",
+    "generated_sql": "SELECT substr(trade_date, 1, 7) AS month, COUNT(*) AS transaction_count FROM transactions WHERE substr(trade_date, 1, 4) = '2021' GROUP BY substr(trade_date, 1, 7) ORDER BY month ASC",
+    "verdict": "result",
+    "reason": "结果逐行一致",
+    "seconds": 1.0,
+    "group": "RAG OFF"
+   },
+   {
+    "id": "fh11",
+    "domain": "finance",
+    "difficulty": "hard",
+    "dims": "等值过滤 + 数值 TopN",
+    "question": "找出进取型客户中总资产最高的10位，显示客户名称和总资产",
+    "expected_sql": "SELECT client_name, total_assets FROM clients WHERE risk_level = '进取' ORDER BY total_assets DESC LIMIT 10",
+    "generated_sql": "SELECT client_name, total_assets FROM clients WHERE risk_level = '进取' ORDER BY total_assets DESC LIMIT 10",
+    "verdict": "exact",
+    "reason": "SQL 完全匹配",
+    "seconds": 1.0,
+    "group": "RAG OFF"
+   },
+   {
+    "id": "hh01",
+    "domain": "healthcare",
+    "difficulty": "simple",
+    "dims": "职级精确过滤（易误用 LIKE '%医师%' 扩大范围）",
+    "question": "统计医院里主任医师一共有多少人",
+    "expected_sql": "SELECT COUNT(*) AS cnt FROM medical_staff WHERE job_title = '主任医师'",
+    "generated_sql": "SELECT COUNT(*) AS cnt FROM medical_staff WHERE job_title = '主任医师'",
+    "verdict": "exact",
+    "reason": "SQL 完全匹配",
+    "seconds": 3.4,
+    "group": "RAG OFF"
+   },
+   {
+    "id": "hh02",
+    "domain": "healthcare",
+    "difficulty": "simple",
+    "dims": "布尔列过滤计数",
+    "question": "黑名单里的患者一共有多少",
+    "expected_sql": "SELECT COUNT(*) AS cnt FROM patient_master_index WHERE is_blacklist = 1",
+    "generated_sql": "SELECT COUNT(*) FROM patient_master_index WHERE is_blacklist = 1",
+    "verdict": "result",
+    "reason": "结果逐行一致",
+    "seconds": 0.7,
+    "group": "RAG OFF"
+   },
+   {
+    "id": "hh03",
+    "domain": "healthcare",
+    "difficulty": "medium",
+    "dims": "换字段分组（支付方式 vs 支付状态）",
+    "question": "按支付方式统计账单数量",
+    "expected_sql": "SELECT payment_method, COUNT(*) AS cnt FROM billing_transactions GROUP BY payment_method",
+    "generated_sql": "SELECT payment_method, COUNT(*) AS bill_count FROM billing_transactions GROUP BY payment_method",
+    "verdict": "result",
+    "reason": "结果逐行一致",
+    "seconds": 0.8,
+    "group": "RAG OFF"
+   },
+   {
+    "id": "hh04",
+    "domain": "healthcare",
+    "difficulty": "medium",
+    "dims": "换表(medical_orders) + 分组计数",
+    "question": "统计各类型医嘱的数量",
+    "expected_sql": "SELECT order_type, COUNT(*) AS cnt FROM medical_orders GROUP BY order_type",
+    "generated_sql": "SELECT order_type, COUNT(*) AS cnt FROM medical_orders GROUP BY order_type",
+    "verdict": "exact",
+    "reason": "SQL 完全匹配",
+    "seconds": 0.7,
+    "group": "RAG OFF"
+   },
+   {
+    "id": "hh05",
+    "domain": "healthcare",
+    "difficulty": "hard",
+    "dims": "批次表按单行取值 TopN（不做 SUM）",
+    "question": "找出库存总金额最高的10条药品库存记录，显示药品编号和库存总金额",
+    "expected_sql": "SELECT drug_id, total_cost FROM pharmacy_inventory ORDER BY total_cost DESC LIMIT 10",
+    "generated_sql": "SELECT drug_id, total_cost FROM pharmacy_inventory ORDER BY total_cost DESC LIMIT 10",
+    "verdict": "exact",
+    "reason": "SQL 完全匹配",
+    "seconds": 0.8,
+    "group": "RAG OFF"
+   },
+   {
+    "id": "hh06",
+    "domain": "healthcare",
+    "difficulty": "hard",
+    "dims": "执行人维度聚合（executing_nurse_id，非医生）",
+    "question": "统计每位护士执行的医嘱数量，取数量最多的前10位",
+    "expected_sql": "SELECT executing_nurse_id, COUNT(*) AS cnt FROM medical_orders GROUP BY executing_nurse_id ORDER BY cnt DESC LIMIT 10",
+    "generated_sql": "SELECT executing_nurse_id, COUNT(*) AS order_count FROM medical_orders WHERE executing_nurse_id IS NOT NULL GROUP BY executing_nurse_id ORDER BY order_count DESC LIMIT 10",
+    "verdict": "result",
+    "reason": "结果逐行一致",
+    "seconds": 1.1,
+    "group": "RAG OFF"
+   },
+   {
+    "id": "hh07",
+    "domain": "healthcare",
+    "difficulty": "medium",
+    "dims": "换维度（入院类型 vs 科室）分组计数",
+    "question": "统计各入院类型的就诊人次",
+    "expected_sql": "SELECT admission_type, COUNT(*) AS cnt FROM medical_encounters GROUP BY admission_type",
+    "generated_sql": "SELECT admission_type, COUNT(*) AS visit_count FROM medical_encounters GROUP BY admission_type",
+    "verdict": "result",
+    "reason": "结果逐行一致",
+    "seconds": 0.7,
+    "group": "RAG OFF"
+   },
+   {
+    "id": "hh08",
+    "domain": "healthcare",
+    "difficulty": "medium",
+    "dims": "新字段分组计数(医保类型)",
+    "question": "统计各医保类型的患者人数",
+    "expected_sql": "SELECT insurance_type, COUNT(*) AS cnt FROM patient_master_index GROUP BY insurance_type",
+    "generated_sql": "SELECT insurance_type, COUNT(*) AS patient_count FROM patient_master_index GROUP BY insurance_type",
+    "verdict": "result",
+    "reason": "结果逐行一致",
+    "seconds": 0.7,
+    "group": "RAG OFF"
+   },
+   {
+    "id": "hh09",
+    "domain": "healthcare",
+    "difficulty": "hard",
+    "dims": "JOIN + 比率计算(占比)",
+    "question": "统计各科室医保支付金额占就诊总费用的比例，按比例从高到低排列",
+    "expected_sql": "SELECT d.name, SUM(e.insurance_payment) * 1.0 / SUM(e.total_cost) AS insurance_ratio FROM medical_encounters e JOIN departments_wards d ON e.department_id = d.dept_ward_id GROUP BY d.dept_ward_id, d.name ORDER BY insurance_ratio DESC",
+    "generated_sql": "SELECT department_id, SUM(insurance_payment) AS total_insurance, SUM(total_cost) AS total_cost, CAST(SUM(insurance_payment) AS REAL) / SUM(total_cost) AS ratio FROM medical_encounters GROUP BY department_id ORDER BY ratio DESC",
+    "verdict": "rowcount",
+    "reason": "行数一致(列选择差异)",
+    "seconds": 1.1,
+    "group": "RAG OFF"
+   },
+   {
+    "id": "hh10",
+    "domain": "healthcare",
+    "difficulty": "hard",
+    "dims": "日期差值 + 分组均值 + TopN",
+    "question": "找出平均住院天数最长的5个科室，显示科室名称和平均住院天数",
+    "expected_sql": "SELECT d.name, AVG(julianday(e.discharge_date) - julianday(e.encounter_date)) AS avg_days FROM medical_encounters e JOIN departments_wards d ON e.department_id = d.dept_ward_id GROUP BY d.dept_ward_id, d.name ORDER BY avg_days DESC LIMIT 5",
+    "generated_sql": "SELECT d.name, AVG(julianday(m.discharge_date) - julianday(m.encounter_date)) AS avg_stay_days FROM medical_encounters m JOIN departments_wards d ON m.department_id = d.dept_ward_id WHERE m.encounter_type = '住院' AND m.discharge_date IS NOT NULL GROUP BY d.name ORDER BY avg_stay_days DESC LIMIT 5",
+    "verdict": "rowcount",
+    "reason": "行数一致(列选择差异)",
+    "seconds": 1.1,
+    "group": "RAG OFF"
+   },
+   {
+    "id": "th01",
+    "domain": "telecom",
+    "difficulty": "simple",
+    "dims": "资源类型等值过滤计数",
+    "question": "网络资源里有多少个基站",
+    "expected_sql": "SELECT COUNT(*) AS cnt FROM network_resources WHERE resource_type = '基站'",
+    "generated_sql": "SELECT COUNT(*) AS cnt FROM network_resources WHERE resource_type = '基站'",
+    "verdict": "exact",
+    "reason": "SQL 完全匹配",
+    "seconds": 2.1,
+    "group": "RAG OFF"
+   },
+   {
+    "id": "th02",
+    "domain": "telecom",
+    "difficulty": "simple",
+    "dims": "等级列等值过滤计数",
+    "question": "钻石卡客户有多少人",
+    "expected_sql": "SELECT COUNT(*) AS cnt FROM customers WHERE vip_level = '钻石'",
+    "generated_sql": "SELECT COUNT(*) AS cnt FROM customers WHERE vip_level = '钻石'",
+    "verdict": "exact",
+    "reason": "SQL 完全匹配",
+    "seconds": 1.0,
+    "group": "RAG OFF"
+   },
+   {
+    "id": "th03",
+    "domain": "telecom",
+    "difficulty": "medium",
+    "dims": "换表(marketing_campaigns) + 均值聚合",
+    "question": "各类营销活动的平均ROI是多少",
+    "expected_sql": "SELECT campaign_type, AVG(roi) AS avg_roi FROM marketing_campaigns GROUP BY campaign_type",
+    "generated_sql": "SELECT campaign_type, AVG(roi) AS avg_roi FROM marketing_campaigns GROUP BY campaign_type",
+    "verdict": "exact",
+    "reason": "SQL 完全匹配",
+    "seconds": 1.0,
+    "group": "RAG OFF"
+   },
+   {
+    "id": "th04",
+    "domain": "telecom",
+    "difficulty": "medium",
+    "dims": "均值聚合 + 满意度字段",
+    "question": "按服务渠道统计平均满意度得分",
+    "expected_sql": "SELECT service_channel, AVG(satisfaction_score) AS avg_score FROM service_records GROUP BY service_channel",
+    "generated_sql": "SELECT service_channel, AVG(satisfaction_score) AS avg_satisfaction FROM service_records GROUP BY service_channel",
+    "verdict": "result",
+    "reason": "结果逐行一致",
+    "seconds": 0.9,
+    "group": "RAG OFF"
+   },
+   {
+    "id": "th05",
+    "domain": "telecom",
+    "difficulty": "hard",
+    "dims": "浮点升序 TopN + 资源类型过滤",
+    "question": "找出平均信号强度最弱的5个基站，显示资源编号和信号强度",
+    "expected_sql": "SELECT resource_id, avg_signal_strength FROM network_resources WHERE resource_type = '基站' ORDER BY avg_signal_strength ASC LIMIT 5",
+    "generated_sql": "SELECT resource_id, avg_signal_strength FROM network_resources WHERE resource_type = '基站' ORDER BY avg_signal_strength ASC LIMIT 5",
+    "verdict": "exact",
+    "reason": "SQL 完全匹配",
+    "seconds": 1.0,
+    "group": "RAG OFF"
+   },
+   {
+    "id": "th06",
+    "domain": "telecom",
+    "difficulty": "hard",
+    "dims": "明细表条件聚合 + NULL 组处理",
+    "question": "统计各漫游伙伴的漫游通话总费用",
+    "expected_sql": "SELECT roaming_partner, SUM(total_fee) AS total_fee FROM cdr_detail WHERE roaming_flag = 1 AND roaming_partner IS NOT NULL GROUP BY roaming_partner ORDER BY total_fee DESC",
+    "generated_sql": "SELECT roaming_partner, SUM(total_fee) AS total_roaming_fee FROM cdr_detail WHERE roaming_flag = 1 GROUP BY roaming_partner",
+    "verdict": "fail",
+    "reason": "行数不同(生成7 vs 预期6)",
+    "seconds": 0.7,
+    "group": "RAG OFF"
+   },
+   {
+    "id": "th07",
+    "domain": "telecom",
+    "difficulty": "medium",
+    "dims": "多聚合（计数 + 金额求和）同维度输出",
+    "question": "统计各支付状态的账单数量以及未付金额合计",
+    "expected_sql": "SELECT payment_status, COUNT(*) AS cnt, SUM(unpaid_amount) AS unpaid_total FROM monthly_bills GROUP BY payment_status",
+    "generated_sql": "SELECT payment_status, COUNT(*) AS bill_count, SUM(unpaid_amount) AS total_unpaid FROM monthly_bills GROUP BY payment_status",
+    "verdict": "result",
+    "reason": "结果逐行一致",
+    "seconds": 1.1,
+    "group": "RAG OFF"
+   },
+   {
+    "id": "th08",
+    "domain": "telecom",
+    "difficulty": "medium",
+    "dims": "JOIN 产品表按类型聚合(而非按产品 id)",
+    "question": "统计各套餐类型的订购数量",
+    "expected_sql": "SELECT p.product_type, COUNT(*) AS cnt FROM subscriptions s JOIN products p ON s.product_id = p.product_id GROUP BY p.product_type",
+    "generated_sql": "SELECT p.product_type, COUNT(*) AS cnt FROM subscriptions s JOIN products p ON s.product_id = p.product_id GROUP BY p.product_type",
+    "verdict": "exact",
+    "reason": "SQL 完全匹配",
+    "seconds": 1.1,
+    "group": "RAG OFF"
+   },
+   {
+    "id": "th09",
+    "domain": "telecom",
+    "difficulty": "hard",
+    "dims": "时间维度按月聚合求和",
+    "question": "统计各月的账单总金额，按月份升序排列",
+    "expected_sql": "SELECT substr(billing_month, 1, 7) AS ym, SUM(total_amount) AS total FROM monthly_bills GROUP BY ym ORDER BY ym",
+    "generated_sql": "SELECT substr(billing_month, 1, 7) AS month, SUM(total_amount) AS total_amount FROM monthly_bills GROUP BY substr(billing_month, 1, 7) ORDER BY month ASC",
+    "verdict": "result",
+    "reason": "结果逐行一致",
+    "seconds": 1.3,
+    "group": "RAG OFF"
+   }
+  ],
+  [
+   {
+    "id": "fh01",
+    "domain": "finance",
+    "difficulty": "simple",
+    "dims": "换表(counterparties) + 等值过滤",
+    "question": "列出所有信用评级为D的交易对手名称",
+    "expected_sql": "SELECT counterparty_name FROM counterparties WHERE credit_rating = 'D'",
+    "generated_sql": "SELECT counterparty_name FROM counterparties WHERE credit_rating = 'D'",
+    "verdict": "exact",
+    "reason": "SQL 完全匹配",
+    "seconds": 0.7,
+    "group": "RAG ON"
+   },
+   {
+    "id": "fh02",
+    "domain": "finance",
+    "difficulty": "simple",
+    "dims": "换表(portfolios) + 分组计数",
+    "question": "统计各投资组合类型的数量",
+    "expected_sql": "SELECT portfolio_type, COUNT(*) AS cnt FROM portfolios GROUP BY portfolio_type",
+    "generated_sql": "SELECT portfolio_type, COUNT(*) AS portfolio_count FROM portfolios GROUP BY portfolio_type",
+    "verdict": "result",
+    "reason": "结果逐行一致",
+    "seconds": 1.1,
+    "group": "RAG ON"
+   },
+   {
+    "id": "fh03",
+    "domain": "finance",
+    "difficulty": "medium",
+    "dims": "聚合换维度(佣金而非金额) + 排序",
+    "question": "统计各交易类型的佣金总额，并按佣金总额从高到低排列",
+    "expected_sql": "SELECT transaction_type, SUM(commission_fee) AS total_fee FROM transactions GROUP BY transaction_type ORDER BY total_fee DESC",
+    "generated_sql": "SELECT transaction_type, SUM(commission_fee) AS total_commission FROM transactions GROUP BY transaction_type ORDER BY total_commission DESC",
+    "verdict": "result",
+    "reason": "结果逐行一致",
+    "seconds": 0.9,
+    "group": "RAG ON"
+   },
+   {
+    "id": "fh04",
+    "domain": "finance",
+    "difficulty": "medium",
+    "dims": "均值聚合 + 新表新字段",
+    "question": "各投资组合类型的平均目标收益率是多少",
+    "expected_sql": "SELECT portfolio_type, AVG(target_return) AS avg_target FROM portfolios GROUP BY portfolio_type",
+    "generated_sql": "SELECT portfolio_type, AVG(target_return) AS avg_target_return FROM portfolios GROUP BY portfolio_type",
+    "verdict": "result",
+    "reason": "结果逐行一致",
+    "seconds": 1.0,
+    "group": "RAG ON"
+   },
+   {
+    "id": "fh05",
+    "domain": "finance",
+    "difficulty": "hard",
+    "dims": "三表 JOIN + TopN",
+    "question": "找出波动率最高的10个投资组合，显示组合编号和所属客户名称",
+    "expected_sql": "SELECT p.portfolio_code, c.client_name FROM risk_metrics r JOIN portfolios p ON r.portfolio_id = p.portfolio_id JOIN clients c ON p.client_id = c.client_id ORDER BY r.volatility DESC LIMIT 10",
+    "generated_sql": "SELECT r.portfolio_id, c.client_name FROM risk_metrics r JOIN portfolios p ON r.portfolio_id = p.portfolio_id JOIN clients c ON p.client_id = c.client_id ORDER BY r.volatility DESC LIMIT 10",
+    "verdict": "rowcount",
+    "reason": "行数一致(列选择差异)",
+    "seconds": 0.7,
+    "group": "RAG ON"
+   },
+   {
+    "id": "fh06",
+    "domain": "finance",
+    "difficulty": "hard",
+    "dims": "GROUP BY + HAVING 过滤聚合值",
+    "question": "统计各国交易对手的注册资金总额，只保留总额超过300亿元的国家",
+    "expected_sql": "SELECT country_code, SUM(registered_capital) AS total_capital FROM counterparties GROUP BY country_code HAVING SUM(registered_capital) > 30000000000",
+    "generated_sql": "SELECT country_code, SUM(registered_capital) AS total_registered_capital FROM counterparties GROUP BY country_code HAVING SUM(registered_capital) > 30000000000",
+    "verdict": "result",
+    "reason": "结果逐行一致",
+    "seconds": 0.6,
+    "group": "RAG ON"
+   },
+   {
+    "id": "fh07",
+    "domain": "finance",
+    "difficulty": "medium",
+    "dims": "三表 JOIN + 实体聚合 + TopN（组合市值而非客户资产）",
+    "question": "统计每个客户经理名下投资组合的当前总市值，取市值最高的前5位",
+    "expected_sql": "SELECT m.manager_name, SUM(p.current_value) AS total_value FROM managers m JOIN clients c ON c.manager_id = m.manager_id JOIN portfolios p ON p.client_id = c.client_id GROUP BY m.manager_id, m.manager_name ORDER BY total_value DESC LIMIT 5",
+    "generated_sql": "SELECT m.manager_name, SUM(p.current_value) AS total_value FROM managers m JOIN clients c ON m.manager_id = c.manager_id JOIN portfolios p ON c.client_id = p.client_id GROUP BY m.manager_id, m.manager_name ORDER BY total_value DESC LIMIT 5",
+    "verdict": "result",
+    "reason": "结果逐行一致",
+    "seconds": 1.1,
+    "group": "RAG ON"
+   },
+   {
+    "id": "fh08",
+    "domain": "finance",
+    "difficulty": "hard",
+    "dims": "两表 JOIN + 按客户风险等级聚合组合限额",
+    "question": "统计各风险等级客户的组合平均最大回撤限额",
+    "expected_sql": "SELECT c.risk_level, AVG(p.max_drawdown_limit) AS avg_limit FROM clients c JOIN portfolios p ON p.client_id = c.client_id GROUP BY c.risk_level",
+    "generated_sql": "SELECT c.risk_level, AVG(p.max_drawdown_limit) AS avg_max_drawdown_limit FROM clients c JOIN portfolios p ON c.client_id = p.client_id GROUP BY c.risk_level",
+    "verdict": "result",
+    "reason": "结果逐行一致",
+    "seconds": 1.2,
+    "group": "RAG ON"
+   },
+   {
+    "id": "fh09",
+    "domain": "finance",
+    "difficulty": "medium",
+    "dims": "新字段聚合(管理费率)",
+    "question": "统计各产品类型的平均管理费率",
+    "expected_sql": "SELECT product_type, AVG(management_fee) AS avg_fee FROM products GROUP BY product_type",
+    "generated_sql": "SELECT product_type, AVG(management_fee) AS avg_management_fee FROM products GROUP BY product_type",
+    "verdict": "result",
+    "reason": "结果逐行一致",
+    "seconds": 0.6,
+    "group": "RAG ON"
+   },
+   {
+    "id": "fh10",
+    "domain": "finance",
+    "difficulty": "hard",
+    "dims": "时间维度按月聚合(年份过滤+月份提取)",
+    "question": "统计2021年各个月的交易笔数，按月份升序排列",
+    "expected_sql": "SELECT substr(trade_date, 1, 7) AS ym, COUNT(*) AS cnt FROM transactions WHERE trade_date LIKE '2021%' GROUP BY ym ORDER BY ym",
+    "generated_sql": "SELECT substr(trade_date, 1, 7) AS month, COUNT(*) AS transaction_count FROM transactions WHERE substr(trade_date, 1, 4) = '2021' GROUP BY substr(trade_date, 1, 7) ORDER BY month ASC",
+    "verdict": "result",
+    "reason": "结果逐行一致",
+    "seconds": 0.9,
+    "group": "RAG ON"
+   },
+   {
+    "id": "fh11",
+    "domain": "finance",
+    "difficulty": "hard",
+    "dims": "等值过滤 + 数值 TopN",
+    "question": "找出进取型客户中总资产最高的10位，显示客户名称和总资产",
+    "expected_sql": "SELECT client_name, total_assets FROM clients WHERE risk_level = '进取' ORDER BY total_assets DESC LIMIT 10",
+    "generated_sql": "SELECT client_name, total_assets FROM clients WHERE risk_level = '进取' ORDER BY total_assets DESC LIMIT 10",
+    "verdict": "exact",
+    "reason": "SQL 完全匹配",
+    "seconds": 0.9,
+    "group": "RAG ON"
+   },
+   {
+    "id": "hh01",
+    "domain": "healthcare",
+    "difficulty": "simple",
+    "dims": "职级精确过滤（易误用 LIKE '%医师%' 扩大范围）",
+    "question": "统计医院里主任医师一共有多少人",
+    "expected_sql": "SELECT COUNT(*) AS cnt FROM medical_staff WHERE job_title = '主任医师'",
+    "generated_sql": "SELECT COUNT(*) AS cnt FROM medical_staff WHERE job_title = '主任医师'",
+    "verdict": "exact",
+    "reason": "SQL 完全匹配",
+    "seconds": 0.7,
+    "group": "RAG ON"
+   },
+   {
+    "id": "hh02",
+    "domain": "healthcare",
+    "difficulty": "simple",
+    "dims": "布尔列过滤计数",
+    "question": "黑名单里的患者一共有多少",
+    "expected_sql": "SELECT COUNT(*) AS cnt FROM patient_master_index WHERE is_blacklist = 1",
+    "generated_sql": "SELECT COUNT(*) FROM patient_master_index WHERE is_blacklist = 1",
+    "verdict": "result",
+    "reason": "结果逐行一致",
+    "seconds": 1.0,
+    "group": "RAG ON"
+   },
+   {
+    "id": "hh03",
+    "domain": "healthcare",
+    "difficulty": "medium",
+    "dims": "换字段分组（支付方式 vs 支付状态）",
+    "question": "按支付方式统计账单数量",
+    "expected_sql": "SELECT payment_method, COUNT(*) AS cnt FROM billing_transactions GROUP BY payment_method",
+    "generated_sql": "SELECT payment_method, COUNT(*) AS bill_count FROM billing_transactions GROUP BY payment_method",
+    "verdict": "result",
+    "reason": "结果逐行一致",
+    "seconds": 1.0,
+    "group": "RAG ON"
+   },
+   {
+    "id": "hh04",
+    "domain": "healthcare",
+    "difficulty": "medium",
+    "dims": "换表(medical_orders) + 分组计数",
+    "question": "统计各类型医嘱的数量",
+    "expected_sql": "SELECT order_type, COUNT(*) AS cnt FROM medical_orders GROUP BY order_type",
+    "generated_sql": "SELECT order_type, COUNT(*) AS cnt FROM medical_orders GROUP BY order_type",
+    "verdict": "exact",
+    "reason": "SQL 完全匹配",
+    "seconds": 0.9,
+    "group": "RAG ON"
+   },
+   {
+    "id": "hh05",
+    "domain": "healthcare",
+    "difficulty": "hard",
+    "dims": "批次表按单行取值 TopN（不做 SUM）",
+    "question": "找出库存总金额最高的10条药品库存记录，显示药品编号和库存总金额",
+    "expected_sql": "SELECT drug_id, total_cost FROM pharmacy_inventory ORDER BY total_cost DESC LIMIT 10",
+    "generated_sql": "SELECT drug_id, total_cost FROM pharmacy_inventory ORDER BY total_cost DESC LIMIT 10",
+    "verdict": "exact",
+    "reason": "SQL 完全匹配",
+    "seconds": 0.7,
+    "group": "RAG ON"
+   },
+   {
+    "id": "hh06",
+    "domain": "healthcare",
+    "difficulty": "hard",
+    "dims": "执行人维度聚合（executing_nurse_id，非医生）",
+    "question": "统计每位护士执行的医嘱数量，取数量最多的前10位",
+    "expected_sql": "SELECT executing_nurse_id, COUNT(*) AS cnt FROM medical_orders GROUP BY executing_nurse_id ORDER BY cnt DESC LIMIT 10",
+    "generated_sql": "SELECT executing_nurse_id, COUNT(*) AS order_count FROM medical_orders WHERE executing_nurse_id IS NOT NULL GROUP BY executing_nurse_id ORDER BY order_count DESC LIMIT 10",
+    "verdict": "result",
+    "reason": "结果逐行一致",
+    "seconds": 0.8,
+    "group": "RAG ON"
+   },
+   {
+    "id": "hh07",
+    "domain": "healthcare",
+    "difficulty": "medium",
+    "dims": "换维度（入院类型 vs 科室）分组计数",
+    "question": "统计各入院类型的就诊人次",
+    "expected_sql": "SELECT admission_type, COUNT(*) AS cnt FROM medical_encounters GROUP BY admission_type",
+    "generated_sql": "SELECT admission_type, COUNT(*) AS visit_count FROM medical_encounters GROUP BY admission_type",
+    "verdict": "result",
+    "reason": "结果逐行一致",
+    "seconds": 1.0,
+    "group": "RAG ON"
+   },
+   {
+    "id": "hh08",
+    "domain": "healthcare",
+    "difficulty": "medium",
+    "dims": "新字段分组计数(医保类型)",
+    "question": "统计各医保类型的患者人数",
+    "expected_sql": "SELECT insurance_type, COUNT(*) AS cnt FROM patient_master_index GROUP BY insurance_type",
+    "generated_sql": "SELECT insurance_type, COUNT(*) AS patient_count FROM patient_master_index GROUP BY insurance_type",
+    "verdict": "result",
+    "reason": "结果逐行一致",
+    "seconds": 1.2,
+    "group": "RAG ON"
+   },
+   {
+    "id": "hh09",
+    "domain": "healthcare",
+    "difficulty": "hard",
+    "dims": "JOIN + 比率计算(占比)",
+    "question": "统计各科室医保支付金额占就诊总费用的比例，按比例从高到低排列",
+    "expected_sql": "SELECT d.name, SUM(e.insurance_payment) * 1.0 / SUM(e.total_cost) AS insurance_ratio FROM medical_encounters e JOIN departments_wards d ON e.department_id = d.dept_ward_id GROUP BY d.dept_ward_id, d.name ORDER BY insurance_ratio DESC",
+    "generated_sql": "SELECT department_id, SUM(insurance_payment) AS total_insurance, SUM(total_cost) AS total_cost, CAST(SUM(insurance_payment) AS REAL) / SUM(total_cost) AS ratio FROM medical_encounters GROUP BY department_id ORDER BY ratio DESC",
+    "verdict": "rowcount",
+    "reason": "行数一致(列选择差异)",
+    "seconds": 0.8,
+    "group": "RAG ON"
+   },
+   {
+    "id": "hh10",
+    "domain": "healthcare",
+    "difficulty": "hard",
+    "dims": "日期差值 + 分组均值 + TopN",
+    "question": "找出平均住院天数最长的5个科室，显示科室名称和平均住院天数",
+    "expected_sql": "SELECT d.name, AVG(julianday(e.discharge_date) - julianday(e.encounter_date)) AS avg_days FROM medical_encounters e JOIN departments_wards d ON e.department_id = d.dept_ward_id GROUP BY d.dept_ward_id, d.name ORDER BY avg_days DESC LIMIT 5",
+    "generated_sql": "SELECT d.name, AVG(julianday(e.discharge_date) - julianday(e.encounter_date)) AS avg_stay_days FROM medical_encounters e JOIN departments_wards d ON e.department_id = d.dept_ward_id WHERE e.discharge_date IS NOT NULL AND e.encounter_type = '住院' GROUP BY d.name ORDER BY avg_stay_days DESC LIMIT 5",
+    "verdict": "rowcount",
+    "reason": "行数一致(列选择差异)",
+    "seconds": 1.0,
+    "group": "RAG ON"
+   },
+   {
+    "id": "th01",
+    "domain": "telecom",
+    "difficulty": "simple",
+    "dims": "资源类型等值过滤计数",
+    "question": "网络资源里有多少个基站",
+    "expected_sql": "SELECT COUNT(*) AS cnt FROM network_resources WHERE resource_type = '基站'",
+    "generated_sql": "SELECT COUNT(*) AS cnt FROM network_resources WHERE resource_type = '基站'",
+    "verdict": "exact",
+    "reason": "SQL 完全匹配",
+    "seconds": 1.4,
+    "group": "RAG ON"
+   },
+   {
+    "id": "th02",
+    "domain": "telecom",
+    "difficulty": "simple",
+    "dims": "等级列等值过滤计数",
+    "question": "钻石卡客户有多少人",
+    "expected_sql": "SELECT COUNT(*) AS cnt FROM customers WHERE vip_level = '钻石'",
+    "generated_sql": "SELECT COUNT(*) AS cnt FROM customers WHERE vip_level = '钻石'",
+    "verdict": "exact",
+    "reason": "SQL 完全匹配",
+    "seconds": 0.7,
+    "group": "RAG ON"
+   },
+   {
+    "id": "th03",
+    "domain": "telecom",
+    "difficulty": "medium",
+    "dims": "换表(marketing_campaigns) + 均值聚合",
+    "question": "各类营销活动的平均ROI是多少",
+    "expected_sql": "SELECT campaign_type, AVG(roi) AS avg_roi FROM marketing_campaigns GROUP BY campaign_type",
+    "generated_sql": "SELECT campaign_type, AVG(roi) AS avg_roi FROM marketing_campaigns GROUP BY campaign_type",
+    "verdict": "exact",
+    "reason": "SQL 完全匹配",
+    "seconds": 0.8,
+    "group": "RAG ON"
+   },
+   {
+    "id": "th04",
+    "domain": "telecom",
+    "difficulty": "medium",
+    "dims": "均值聚合 + 满意度字段",
+    "question": "按服务渠道统计平均满意度得分",
+    "expected_sql": "SELECT service_channel, AVG(satisfaction_score) AS avg_score FROM service_records GROUP BY service_channel",
+    "generated_sql": "SELECT service_channel, AVG(satisfaction_score) AS avg_satisfaction FROM service_records GROUP BY service_channel",
+    "verdict": "result",
+    "reason": "结果逐行一致",
+    "seconds": 1.3,
+    "group": "RAG ON"
+   },
+   {
+    "id": "th05",
+    "domain": "telecom",
+    "difficulty": "hard",
+    "dims": "浮点升序 TopN + 资源类型过滤",
+    "question": "找出平均信号强度最弱的5个基站，显示资源编号和信号强度",
+    "expected_sql": "SELECT resource_id, avg_signal_strength FROM network_resources WHERE resource_type = '基站' ORDER BY avg_signal_strength ASC LIMIT 5",
+    "generated_sql": "SELECT resource_id, avg_signal_strength FROM network_resources WHERE resource_type = '基站' ORDER BY avg_signal_strength ASC LIMIT 5",
+    "verdict": "exact",
+    "reason": "SQL 完全匹配",
+    "seconds": 0.7,
+    "group": "RAG ON"
+   },
+   {
+    "id": "th06",
+    "domain": "telecom",
+    "difficulty": "hard",
+    "dims": "明细表条件聚合 + NULL 组处理",
+    "question": "统计各漫游伙伴的漫游通话总费用",
+    "expected_sql": "SELECT roaming_partner, SUM(total_fee) AS total_fee FROM cdr_detail WHERE roaming_flag = 1 AND roaming_partner IS NOT NULL GROUP BY roaming_partner ORDER BY total_fee DESC",
+    "generated_sql": "SELECT roaming_partner, SUM(total_fee) AS total_roaming_fee FROM cdr_detail WHERE roaming_flag = 1 GROUP BY roaming_partner",
+    "verdict": "fail",
+    "reason": "行数不同(生成7 vs 预期6)",
+    "seconds": 0.5,
+    "group": "RAG ON"
+   },
+   {
+    "id": "th07",
+    "domain": "telecom",
+    "difficulty": "medium",
+    "dims": "多聚合（计数 + 金额求和）同维度输出",
+    "question": "统计各支付状态的账单数量以及未付金额合计",
+    "expected_sql": "SELECT payment_status, COUNT(*) AS cnt, SUM(unpaid_amount) AS unpaid_total FROM monthly_bills GROUP BY payment_status",
+    "generated_sql": "SELECT payment_status, COUNT(*) AS bill_count, SUM(unpaid_amount) AS total_unpaid FROM monthly_bills GROUP BY payment_status",
+    "verdict": "result",
+    "reason": "结果逐行一致",
+    "seconds": 0.8,
+    "group": "RAG ON"
+   },
+   {
+    "id": "th08",
+    "domain": "telecom",
+    "difficulty": "medium",
+    "dims": "JOIN 产品表按类型聚合(而非按产品 id)",
+    "question": "统计各套餐类型的订购数量",
+    "expected_sql": "SELECT p.product_type, COUNT(*) AS cnt FROM subscriptions s JOIN products p ON s.product_id = p.product_id GROUP BY p.product_type",
+    "generated_sql": "SELECT p.product_type, COUNT(*) AS cnt FROM subscriptions s JOIN products p ON s.product_id = p.product_id GROUP BY p.product_type",
+    "verdict": "exact",
+    "reason": "SQL 完全匹配",
+    "seconds": 0.9,
+    "group": "RAG ON"
+   },
+   {
+    "id": "th09",
+    "domain": "telecom",
+    "difficulty": "hard",
+    "dims": "时间维度按月聚合求和",
+    "question": "统计各月的账单总金额，按月份升序排列",
+    "expected_sql": "SELECT substr(billing_month, 1, 7) AS ym, SUM(total_amount) AS total FROM monthly_bills GROUP BY ym ORDER BY ym",
+    "generated_sql": "SELECT substr(billing_month, 1, 7) AS month, SUM(total_amount) AS total_amount FROM monthly_bills GROUP BY substr(billing_month, 1, 7) ORDER BY month ASC",
+    "verdict": "result",
+    "reason": "结果逐行一致",
+    "seconds": 0.5,
+    "group": "RAG ON"
+   }
+  ]
+ ]
+}

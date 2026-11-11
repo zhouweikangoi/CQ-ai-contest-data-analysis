@@ -21,7 +21,9 @@ _PATTERNS = [
         r"这是什么数据|这(份|批|些|张|个)?数据(是|有什么|说明|介绍|干嘛|干什么)|"
         r"数据(是|有)什么(内容|东西)|介绍(一下)?(这份|这批|这个)?数据|数据(概)?览|"
         r"这表(是|有)什么|这张表(是|有)什么")),
-    ("tables", re.compile(r"(有哪些|有什么|哪些|多少个|几张|几个)\s*(表|数据表)|表清单|数据表清单")),
+    ("tables", re.compile(
+        r"(有哪些|有什么|哪些|多少个|多少张|有几张|几张|有几个|几个|多少)\s*(张|个)?\s*(表|数据表)|"
+        r"表清单|数据表清单")),
     ("rows", re.compile(r"(多少|几)\s*(行|条|个记录|条记录)|数据量|有多少数据|数据条数|记录数")),
     ("columns", re.compile(r"(有哪些|有什么|哪些|多少个|几)\s*(字段|列|列名)|字段列表|表结构|字段含义|字段是什么意思|"
                             r"有哪些指标|字段说明")),
@@ -68,10 +70,29 @@ def _cn_names(domain: str) -> dict:
         return {}
 
 
-def _pick_tables(question: str, schemas: list[dict]) -> list[dict]:
-    """问题里点名了某张表就只答那张表，否则答全部"""
+def _pick_tables(question: str, schemas: list[dict], cn: dict | None = None) -> list[dict]:
+    """问题里点名了某张表就只答那张表，否则答全部。
+
+    命名匹配要同时认三种写法（真实案例：问"客户表有哪些字段"，只按
+    table_name='clients' 匹配必然落空，于是答成了清单前三张表，第一张是
+    managers——用户会以为系统连表都认错了）：
+      · 英文表名 clients
+      · 中文表名 客户表
+      · 去掉"表"后缀的简称 客户
+    """
     q = (question or "").lower()
-    hit = [s for s in schemas if s["table_name"].lower() in q]
+    cn = cn or {}
+    hit: list[dict] = []
+    for s in schemas:
+        name = str(s["table_name"])
+        aliases = {name.lower()}
+        cn_name = str((cn.get(name) or {}).get("table_cn") or "").strip()
+        if cn_name:
+            aliases.add(cn_name.lower())
+            if cn_name.endswith("表") and len(cn_name) >= 3:
+                aliases.add(cn_name[:-1].lower())
+        if any(a and a in q for a in aliases):
+            hit.append(s)
     return hit or schemas
 
 
@@ -91,7 +112,7 @@ def answer_meta(question: str, domain: str) -> str | None:
         return "当前数据域还没有导入任何数据，请先在「上传数据」里导入文件。"
 
     cn = _cn_names(domain)
-    picked = _pick_tables(question, schemas)
+    picked = _pick_tables(question, schemas, cn)
     total_rows = sum(s.get("row_count", 0) for s in schemas)
 
     if kind == "describe":

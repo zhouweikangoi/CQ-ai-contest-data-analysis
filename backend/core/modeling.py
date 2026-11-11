@@ -9,6 +9,7 @@ import numpy as np
 
 from config import Config
 from core.llm import call_deepseek
+from core.pii_mask import mask_rows
 from core.text2sql import generate_sql, fix_sql
 from core.safety import validate_sql
 from core.db import execute_query
@@ -326,7 +327,7 @@ async def _decide_mode(date_col: str | None, columns: list[str], rows: list[list
         return fast
 
     # ── 模糊区：LLM 语义判型 ──
-    sample = rows[:5]
+    sample = mask_rows(columns, rows, limit=5)
     sample_text = "\n".join(
         "  " + " | ".join(str(v) if v is not None else "" for v in row[:8])
         for row in sample

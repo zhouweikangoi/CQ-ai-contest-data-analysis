@@ -29,7 +29,10 @@ from core.modeling import analyze
 from core.table_qa import answer_question, match_question
 from core.session import add_turn, get_history
 from core.errors import friendly_error
+from core import capabilities
+from core.capabilities import FAQ_ANSWER  # 兼容旧引用（测试与外部仍 from api.ask import FAQ_ANSWER）
 from core import auth as auth_core
+from core import demo_replay
 
 router = APIRouter()
 
@@ -49,19 +52,7 @@ BASE_SUMMARY_OPTIONS = [
 # 日期列关键词（规则生成"时间趋势"选项）
 _DATE_COLUMN_KEYWORDS = ("date", "time", "月份", "日期", "年份", "季度", "时间")
 
-# 系统功能咨询固定回答（intent=faq，纯规则零 API 成本）
-# 注意：示例问题必须与内置数据域真实可查（finance 域无"城市"维度，
-# 此前「各城市销售额排名」会触发 LLM 列名幻觉导致查询失败）
-FAQ_ANSWER = (
-    "我是智能数据分析助手，支持以下能力：\n"
-    "① 自然语言查询：直接提问即可自动生成 SQL 并返回结果（如「各产品类型的交易总金额」）；\n"
-    "② 智能图表：根据查询结果自动匹配适合的图表；\n"
-    "③ 层次化回答：结果较多时先给概括和追问选项；\n"
-    "④ 数据建模：预测趋势、异常检测、回归分析（如「分析销售额的趋势变化」）；\n"
-    "⑤ 决策报告：生成分析报告与建议（如「生成一份客户资产分析决策报告」）；\n"
-    "⑥ 多数据域：finance / healthcare / telecom 三个数据域，也可以上传自己的数据。\n"
-    "你可以直接提问，比如「各产品类型的交易总金额」或「统计各风险等级的客户数量」。"
-)
+# 注：系统功能咨询的固定回答已随能力一起迁到 core.capabilities.FAQ_ANSWER
 
 
 def _build_rule_options(columns: list[str], rows: list[list]) -> list[str]:
@@ -206,7 +197,16 @@ async def execute_query_with_retry(
     from core.chart_infer import infer_chart_type
     from core.text2sql import fix_sql
 
-    def _exec(s: str, timeout: float | None = None):
+    async def _exec(s: str, timeout: float | None = None):
+        """执行 SQL。
+
+        sqlite3 是**阻塞**调用，直接在协程里跑会把整个事件循环卡住：
+        实测一个 4 秒的查询会让同期到达的 /api/health 从 19ms 涨到 296ms
+        （P95 放大 13.8 倍）。放进线程池后，慢查询只占住自己那条线程。
+        """
+        return await asyncio.to_thread(_exec_sync, s, timeout)
+
+    def _exec_sync(s: str, timeout: float | None = None):
         qr = execute_query(s, domain=domain, timeout=timeout)
         return qr["columns"], qr["rows"]
 
@@ -216,7 +216,7 @@ async def execute_query_with_retry(
     #    匹配不上就原样执行
     sql, _ = rewrite_latest_per_group(sql)
     try:
-        columns, rows = _exec(sql, timeout=Config.SQL_TIMEOUT_EXECUTE_SECONDS)
+        columns, rows = await _exec(sql, timeout=Config.SQL_TIMEOUT_EXECUTE_SECONDS)
     except QueryTimeoutError as te:
         # ② 仍超时 → LLM 语义等价改写（严格提示词）作最后手段；
         #    LLM 改写有改语义的风险（曾把外层 is_alert=1 下推进聚合子查询，
@@ -226,7 +226,7 @@ async def execute_query_with_retry(
         if not rewritten:
             raise
         sql = rewritten
-        columns, rows = _exec(sql, timeout=Config.SQL_TIMEOUT_EXECUTE_SECONDS)
+        columns, rows = await _exec(sql, timeout=Config.SQL_TIMEOUT_EXECUTE_SECONDS)
 
     # 0 结果 + 带 WHERE → 自动修复一次（防"静默假结论"）：
     # date('now') 相对时间 → 历史快照无当前数据，去掉时间条件；
@@ -261,7 +261,7 @@ async def execute_query_with_retry(
         try:
             fixed = await fix_sql(question, sql, fix_msg, domain=domain, conv_history=conv_history)
             if fixed.get("sql"):
-                columns2, rows2 = _exec(fixed["sql"])
+                columns2, rows2 = await _exec(fixed["sql"])
                 if not is_empty_result(rows2):
                     sql, columns, rows = fixed["sql"], columns2, rows2
                     value_corrected = True
@@ -289,7 +289,7 @@ async def execute_query_with_retry(
                 # 直接执行（已通过 fix_sql 风格的 prompt，假定基本合法；
                 # 若仍 invalid 由 execute_query 抛出）
                 try:
-                    columns2, rows2 = _exec(hop2_sql)
+                    columns2, rows2 = await _exec(hop2_sql)
                     if not is_empty_result(rows2):
                         sql, columns, rows = hop2_sql, columns2, rows2
                         value_corrected = True
@@ -418,6 +418,15 @@ def _domain_error_msg(domain: str) -> str:
     return f"数据域「{domain}」不存在或尚未导入数据，请在顶部重新选择数据域"
 
 
+def _demo_miss_msg(domain: str) -> str:
+    """replay 模式的未命中提示：明确说清「没联网」与「可用问题」"""
+    qs = demo_replay.available(domain, limit=8)
+    head = "【演示模式】该问题未收录在演示清单中，已阻止联网调用。"
+    if qs:
+        return head + "可用问题：" + "；".join(qs)
+    return head + "当前没有录制条目，请先运行 scripts/record_demo.py 录制演示问题。"
+
+
 @router.post("/ask", response_model=AskResponse)
 # ─── 回答层不变量（与通道无关，挡住整类不一致） ─────────────────
 
@@ -427,6 +436,17 @@ async def ask(req: AskRequest):
         return AskResponse(error="问题不能为空")
     if _domain_missing(req.domain):
         return AskResponse(error=_domain_error_msg(req.domain))
+
+    # ── 演示回放（DEMO_MODE）：命中录制直接返回，不联网、不落库 ──
+    if demo_replay.enabled():
+        hit = demo_replay.lookup(req.domain, req.question)
+        if hit:
+            data = dict(hit.get("ask") or {})
+            data["conversation_id"] = None
+            return AskResponse(**{k: v for k, v in data.items()
+                                  if k in AskResponse.model_fields})
+        if demo_replay.replay_only():
+            return AskResponse(error=_demo_miss_msg(req.domain))
 
     # 多轮对话上下文：登录用户读落库历史，游客读内存会话
     user = auth_core.get_user_by_token(req.token) if req.token else None
@@ -440,7 +460,8 @@ async def ask(req: AskRequest):
         conv_history = get_history(req.session_id) if req.session_id else []
 
     # ── 数据说明类问题（有哪些表/多少行/字段含义/取值/空值）：确定性回答，不执行 SQL ──
-    meta_answer = answer_meta(req.question, req.domain)
+    # 判元问题 + 读表结构（逐表 COUNT(*)）都是同步 SQLite IO，放线程池避免阻塞事件循环
+    meta_answer = await asyncio.to_thread(answer_meta, req.question, req.domain)
     if meta_answer:
         resp = AskResponse(intent="meta", answer=meta_answer)
         if user:
@@ -451,72 +472,19 @@ async def ask(req: AskRequest):
 
     intent = classify_intent(req.question)
 
-    # ── 系统功能咨询/问候：直接文字回答，不执行 SQL ──
-    if intent == "faq":
-        resp = AskResponse(intent="faq", answer=FAQ_ANSWER)
-        if user:
+    # ── 注册表能力（faq / table_qa / model / report）：统一信封 ──
+    # 主链路只剩这一处分支；新增能力只需改 data/capabilities.json + 实现 handler
+    cap_result = await capabilities.dispatch(
+        intent,
+        capabilities.CapabilityContext(
+            question=req.question, domain=req.domain, user=user, conv_history=conv_history),
+    )
+    if cap_result is not None:
+        resp = AskResponse(**{k: v for k, v in cap_result.document.items()
+                              if k in AskResponse.model_fields})
+        if user and cap_result.persist is not None:
             resp.conversation_id = _save_turn(
-                user, req.conversation_id, req.domain, req.question,
-                {"question": resp.answer})
-        return resp
-
-    # ── 表格题意图：从题库匹配并作答 ──
-    if intent == "table_qa":
-        matched = match_question(req.question)
-        if not matched:
-            resp = AskResponse(
-                intent="table_qa",
-                error="未在题库中找到匹配的表格题目，请到「表格题库」中选择具体题目作答",
-            )
-        else:
-            result = await answer_question(matched["task"], matched["id"], matched["question"])
-            resp = AskResponse(
-                intent="table_qa",
-                answer=result.get("answer", ""),
-                matched_question=matched["question"],
-                error=result.get("error"),
-            )
-        if user:
-            resp.conversation_id = _save_turn(
-                user, req.conversation_id, req.domain, req.question,
-                {"question": resp.answer or "", "error": resp.error or ""})
-        return resp
-
-    # ── 建模意图 ──
-    if intent == "model":
-        result = await analyze(req.question, domain=req.domain)
-        resp = AskResponse(
-            intent="model",
-            summary=result.get("summary", ""),
-            modeling=result.get("modeling", {}),
-            sql=result.get("sql", ""),
-            columns=result.get("columns", []),
-            rows=result.get("rows", []),
-            error=friendly_error(result.get("error")),
-        )
-        if user:
-            resp.conversation_id = _save_turn(
-                user, req.conversation_id, req.domain, req.question,
-                {"sql": resp.sql, "columns": resp.columns, "rows": resp.rows,
-                 "row_count": len(resp.rows), "error": resp.error or ""})
-        return resp
-
-    # ── 报告意图 ──
-    if intent == "report":
-        result = await generate_report(req.question, domain=req.domain)
-        resp = AskResponse(
-            intent="report",
-            report=result.get("report", ""),
-            sql=result.get("sql", ""),
-            columns=result.get("columns", []),
-            rows=result.get("rows", []),
-            error=friendly_error(result.get("error")),
-        )
-        if user:
-            resp.conversation_id = _save_turn(
-                user, req.conversation_id, req.domain, req.question,
-                {"sql": resp.sql, "columns": resp.columns, "rows": resp.rows,
-                 "row_count": len(resp.rows), "error": resp.error or ""})
+                user, req.conversation_id, req.domain, req.question, cap_result.persist)
         return resp
 
     # ── 默认：SQL 查询 ──
@@ -684,6 +652,25 @@ async def ask_stream(req: AskRequest):
             yield _sse_event("error", {"message": msg})
         return StreamingResponse(_err(), media_type="text/event-stream")
 
+    # ── 演示回放（DEMO_MODE）：命中录制即按原节奏重放 SSE，不联网、不落库 ──
+    if demo_replay.enabled():
+        hit = demo_replay.lookup(req.domain, req.question)
+        if hit:
+            chunks = demo_replay.replay_chunks(hit)
+
+            async def _replay():
+                for c in chunks:
+                    yield c
+                    await asyncio.sleep(demo_replay.delay_after(c))
+
+            return StreamingResponse(_replay(), media_type="text/event-stream")
+        if demo_replay.replay_only():
+            miss = _demo_miss_msg(req.domain)
+
+            async def _miss():
+                yield _sse_event("error", {"message": miss})
+            return StreamingResponse(_miss(), media_type="text/event-stream")
+
     user = auth_core.get_user_by_token(req.token) if req.token else None
     conv_history: list[dict] = []
     if user:
@@ -695,7 +682,7 @@ async def ask_stream(req: AskRequest):
         conv_history = get_history(req.session_id) if req.session_id else []
 
     # ── 数据说明类问题：确定性回答（不生成 SQL），直接以 result 事件返回 ──
-    meta_answer = answer_meta(req.question, req.domain)
+    meta_answer = await asyncio.to_thread(answer_meta, req.question, req.domain)
     if meta_answer:
         async def _meta_stream():
             yield _sse_event("intent", {"intent": "meta"})
@@ -719,94 +706,26 @@ async def ask_stream(req: AskRequest):
         # 发送意图识别结果
         yield _sse_event("intent", {"intent": intent})
 
-        # ── 表格题 ──
-        if intent == "table_qa":
-            matched = match_question(req.question)
-            if not matched:
-                if user:
+        # ── 注册表能力（table_qa / model / report / faq）：与非流式共用同一个信封 ──
+        cap_result = await capabilities.dispatch(
+            intent,
+            capabilities.CapabilityContext(
+                question=req.question, domain=req.domain, user=user,
+                conv_history=conv_history),
+        )
+        if cap_result is not None:
+            if cap_result.fatal:
+                if user and cap_result.persist is not None:
                     _save_turn(user, req.conversation_id, req.domain, req.question,
-                               {"error": "未在题库中找到匹配的题目"})
-                yield _sse_event("error", {"message": "未在题库中找到匹配的题目"})
+                               cap_result.persist)
+                yield _sse_event("error", {
+                    "message": cap_result.document.get("error") or "能力执行失败"})
                 return
-            result = await answer_question(matched["task"], matched["id"], matched["question"])
-            # 登录用户落库（与 /ask 非流式行为一致，保证会话列表完整）
             conv_id = None
-            if user:
+            if user and cap_result.persist is not None:
                 conv_id = _save_turn(
-                    user, req.conversation_id, req.domain, req.question,
-                    {"question": result.get("answer", ""),
-                     "error": result.get("error") or ""})
-            yield _sse_event("result", {
-                "intent": "table_qa",
-                "answer": result.get("answer", ""),
-                "matched_question": matched["question"],
-                "error": result.get("error"),
-                "conversation_id": conv_id,
-            })
-            yield _sse_event("done", {})
-            return
-
-        # ── 建模 ──
-        if intent == "model":
-            result = await analyze(req.question, domain=req.domain)
-            conv_id = None
-            if user:
-                conv_id = _save_turn(
-                    user, req.conversation_id, req.domain, req.question,
-                    {"sql": result.get("sql", ""),
-                     "columns": result.get("columns", []),
-                     "rows": result.get("rows", []),
-                     "row_count": len(result.get("rows", [])),
-                     "error": friendly_error(result.get("error")) or ""})
-            yield _sse_event("result", {
-                "intent": "model",
-                "summary": result.get("summary", ""),
-                "modeling": result.get("modeling", {}),
-                "sql": result.get("sql", ""),
-                "columns": result.get("columns", []),
-                "rows": result.get("rows", []),
-                "error": friendly_error(result.get("error")),
-                "conversation_id": conv_id,
-            })
-            yield _sse_event("done", {})
-            return
-
-        # ── 报告 ──
-        if intent == "report":
-            result = await generate_report(req.question, domain=req.domain)
-            conv_id = None
-            if user:
-                conv_id = _save_turn(
-                    user, req.conversation_id, req.domain, req.question,
-                    {"sql": result.get("sql", ""),
-                     "columns": result.get("columns", []),
-                     "rows": result.get("rows", []),
-                     "row_count": len(result.get("rows", [])),
-                     "error": friendly_error(result.get("error")) or ""})
-            yield _sse_event("result", {
-                "intent": "report",
-                "report": result.get("report", ""),
-                "sql": result.get("sql", ""),
-                "columns": result.get("columns", []),
-                "rows": result.get("rows", []),
-                "error": friendly_error(result.get("error")),
-                "conversation_id": conv_id,
-            })
-            yield _sse_event("done", {})
-            return
-
-        # ── 系统功能咨询/问候：直接文字回答，不执行 SQL ──
-        if intent == "faq":
-            conv_id = None
-            if user:
-                conv_id = _save_turn(
-                    user, req.conversation_id, req.domain, req.question,
-                    {"question": FAQ_ANSWER})
-            yield _sse_event("result", {
-                "intent": "faq",
-                "answer": FAQ_ANSWER,
-                "conversation_id": conv_id,
-            })
+                    user, req.conversation_id, req.domain, req.question, cap_result.persist)
+            yield _sse_event("result", {**cap_result.document, "conversation_id": conv_id})
             yield _sse_event("done", {})
             return
 

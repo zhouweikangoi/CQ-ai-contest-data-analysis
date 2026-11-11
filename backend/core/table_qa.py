@@ -23,6 +23,7 @@ import numpy as np
 import pandas as pd
 
 from core.llm import call_deepseek
+from core.pii_mask import mask_dataframe, mask_rows, mask_text_table
 from core.db import get_connection, _install_timeout
 from core.sql_rewrite import rewrite_latest_per_group
 from config import Config
@@ -347,24 +348,24 @@ _ANSWER_SYSTEM = """你是一个数据分析专家。根据查询结果回答原
 
 
 def _build_schema_prompt(df: pd.DataFrame, table_name: str = "t") -> str:
-    """构建表结构描述 + 示例数据"""
+    """构建表结构描述 + 示例数据（示例数据出网前脱敏）"""
     cols_desc = []
     for col in df.columns:
         dtype = "数值" if pd.api.types.is_numeric_dtype(df[col]) else "文本"
         cols_desc.append(f"  {col} ({dtype})")
     schema = "列:\n" + "\n".join(cols_desc)
 
-    samples = df.head(10).to_string()
+    samples = mask_dataframe(df).head(10).to_string()
     return f"表名: {table_name}（SQL 中必须使用该表名）\n表结构:\n{schema}\n\n示例数据(前10行):\n{samples}"
 
 
 # ─── 小表直接推理 ─────────────────────────────────────────────
 
 async def _answer_small(question: str, table_text: str) -> dict:
-    """小表：直接给 LLM 推理"""
+    """小表：直接给 LLM 推理（整表出网，发前按表头脱敏）"""
     messages = [
         {"role": "system", "content": _SMALL_SYSTEM},
-        {"role": "user", "content": f"表格:\n{table_text}\n\n问题: {question}\n答案:"},
+        {"role": "user", "content": f"表格:\n{mask_text_table(table_text)}\n\n问题: {question}\n答案:"},
     ]
     try:
         answer = await call_deepseek(messages, temperature=0.1, max_tokens=256)
@@ -555,7 +556,8 @@ async def _answer_large(question: str, df: pd.DataFrame) -> dict:
         if not columns:
             return {"answer": "", "route": "sql", "error": "SQL 无返回结果"}
 
-        result_str = f"列: {columns}\n" + "\n".join(str(r) for r in rows[:50])
+        result_str = f"列: {columns}\n" + "\n".join(
+            str(r) for r in mask_rows(columns, rows, limit=50))
 
         # Step 3: LLM 转最终答案
         messages = [

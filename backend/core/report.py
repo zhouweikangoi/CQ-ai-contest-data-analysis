@@ -12,6 +12,7 @@ import re
 
 from config import Config
 from core.llm import call_deepseek
+from core.pii_mask import mask_rows
 from core.text2sql import generate_sql, fix_sql, build_table_context
 from core.safety import validate_sql
 from core.db import execute_query
@@ -112,6 +113,34 @@ async def _decompose(question: str, domain: str) -> list[str]:
         return []
 
 
+def build_report_prompt(question: str, sub_results: list[dict]) -> str:
+    """拼决策报告的提示词；子查询结果集在此脱敏（前 MAX_RESULTS 行整段出网）。"""
+    sections = []
+    for i, sr in enumerate(sub_results):
+        header = f"### 子问题{i + 1}: {sr['question']}"
+        if sr.get("error"):
+            sections.append(f"{header}\n查询失败: {sr['error']}")
+            continue
+        if not sr.get("rows"):
+            sections.append(f"{header}\n查询结果为空")
+            continue
+        safe_rows = mask_rows(sr["columns"], sr["rows"], limit=MAX_RESULTS)
+        rows_text = "\n".join(
+            " | ".join(str(v) for v in row) for row in safe_rows
+        )
+        if len(sr["rows"]) > MAX_RESULTS:
+            rows_text += f"\n... 共 {len(sr['rows'])} 行"
+        sections.append(f"{header}\n列: {sr['columns']}\n{rows_text}")
+
+    return f"""# 用户问题
+{question}
+
+# 分析子问题及查询结果
+{chr(10).join(sections)}
+
+请综合以上多维分析结果，生成决策分析报告。"""
+
+
 async def generate_report(question: str, domain: str = "finance") -> dict:
     """
     Agent 化生成决策报告
@@ -133,31 +162,9 @@ async def generate_report(question: str, domain: str = "finance") -> dict:
     ]
 
     # Step 3: 汇总结果给 LLM 生成报告
-    sections = []
-    for i, sr in enumerate(sub_results):
-        header = f"### 子问题{i + 1}: {sr['question']}"
-        if sr["error"]:
-            sections.append(f"{header}\n查询失败: {sr['error']}")
-            continue
-        if not sr["rows"]:
-            sections.append(f"{header}\n查询结果为空")
-            continue
-        rows_text = "\n".join(
-            " | ".join(str(v) for v in row) for row in sr["rows"][:MAX_RESULTS]
-        )
-        if len(sr["rows"]) > MAX_RESULTS:
-            rows_text += f"\n... 共 {len(sr['rows'])} 行"
-        sections.append(f"{header}\n列: {sr['columns']}\n{rows_text}")
-
     messages = [
         {"role": "system", "content": REPORT_SYSTEM},
-        {"role": "user", "content": f"""# 用户问题
-{question}
-
-# 分析子问题及查询结果
-{chr(10).join(sections)}
-
-请综合以上多维分析结果，生成决策分析报告。"""},
+        {"role": "user", "content": build_report_prompt(question, sub_results)},
     ]
 
     try:

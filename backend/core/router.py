@@ -1,49 +1,16 @@
 """
-意图路由：根据问题关键词智能分类，路由到对应分析链路
+意图路由：委托给能力注册表（core/capabilities.py）
 
-意图类型：
-- table_qa → 非结构化表格问答（命中表格特征词，从题库匹配）
-- model    → 自动数据建模
-- report   → 决策报告生成
-- faq      → 系统功能咨询/问候（直接文字回答，不执行 SQL）
-- chat     → 结构化 SQL 查询（默认）
+意图类型与匹配规则已迁移到 backend/data/capabilities.json，本模块只保留：
+- classify_intent：能力匹配的薄封装（保持既有调用点与测试不变）
+- classify_granularity：问题粒度判断（宽泛/具体），用于层次化回答，与能力无关
 
-优化点：规则优先（零成本），不需要每次调用 LLM 分类
+历史：这里原本写死 4 组关键词 + 4 条正则，新增能力要同时改本文件、
+/api/ask 的非流式与流式两处分支、AskResponse 与前端。现在规则是数据
+（manifest 里的 match），优先级是数字（priority），执行是 handler。
 """
 import re
 
-# 表格题特征词（命中后走题库匹配）
-TABLE_KEYWORDS = [
-    "表格", "列名", "第1列", "第2列", "第3列", "第4列", "第5列",
-    "列被称为", "列的名称", "单元格", "数据编码", "数据从", "行名称",
-    "字段名", "表中", "表内",
-]
-
-# 建模类关键词
-MODEL_KEYWORDS = [
-    "趋势", "预测", "异常", "建模", "回归", "未来", "走势",
-    "拐点", "波动", "周期性", "平稳性", "预测值",
-]
-
-# 报告类关键词
-REPORT_KEYWORDS = [
-    "报告", "建议", "决策", "汇报", "总结", "洞察",
-    "分析报告", "行动项", "改进方案",
-]
-
-# 系统功能咨询/问候（命中后直接文字回答，不执行 SQL）
-# 注意：带 你|系统|助手 等锚定词，避免误伤数据问题
-# （如"产品的功能是什么"是数据查询，不应命中）
-FAQ_PATTERNS = [
-    # 能力类："你有什么功能" / "你能做什么" / "系统有哪些功能"
-    re.compile(r"(你|系统|助手|软件|应用|平台).{0,6}(功能|能做什么|会什么|能干什么|做什么|有什么)"),
-    # 用法类："怎么用" / "怎么使用" / "如何使用" / "使用说明"
-    re.compile(r"(怎么用|怎么使用|如何使用|使用说明|操作指南|帮助中心|教程)"),
-    # 身份类："你是谁" / "你叫什么"
-    re.compile(r"^(你|系统|助手)(是|叫)(谁|什么)"),
-    # 问候类："你好" / "您好" / "hello"
-    re.compile(r"^(你好|您好|嗨|哈喽|hello|hi|在吗|在不在|早上好|中午好|下午好|晚上好)"),
-]
 
 # ─── 问题粒度（层次化回答）────────────────────────────────
 
@@ -92,28 +59,10 @@ def classify_granularity(question: str) -> str:
 
 def classify_intent(question: str) -> str:
     """
-    规则分类：返回 table_qa / model / report / faq / chat
+    规则分类：table_qa / model / report / faq / chat
 
-    优先级：table_qa > model > report > faq > chat
+    规则与优先级来自 backend/data/capabilities.json（见 core/capabilities.py）。
     """
-    q = question.strip()
-    if not q:
-        return "chat"
+    from core.capabilities import match
 
-    # 表格题优先（特征词明显指向表格内容理解）
-    if any(k in q for k in TABLE_KEYWORDS):
-        return "table_qa"
-
-    # 建模
-    if any(k in q for k in MODEL_KEYWORDS):
-        return "model"
-
-    # 报告
-    if any(k in q for k in REPORT_KEYWORDS):
-        return "report"
-
-    # 系统功能咨询/问候（"你有什么功能"等 → 文字回答，不走 SQL）
-    if any(p.search(q) for p in FAQ_PATTERNS):
-        return "faq"
-
-    return "chat"
+    return match(question)

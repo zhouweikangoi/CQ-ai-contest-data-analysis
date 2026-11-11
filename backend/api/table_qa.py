@@ -13,6 +13,7 @@ from core.table_qa import (
     parse_table, TASK_FILES,
 )
 from core import rag
+from core import demo_replay
 
 router = APIRouter()
 
@@ -56,6 +57,19 @@ async def table_qa(req: TableQaRequest):
     """非结构化数据问答"""
     if req.task not in TASK_FILES:
         return TableQaResponse(error=f"不支持的任务类型: {req.task}")
+
+    # ── 演示回放（DEMO_MODE）：命中录制直接返回，不联网、不依赖题库加载 ──
+    # 必须放在题目定位之前：回放只看题号，题库缺失/损坏也不该影响现场演示
+    if demo_replay.enabled():
+        hit = demo_replay.lookup_key(
+            demo_replay.key_table_qa(req.task, req.question_id or "", req.question))
+        if hit:
+            data = dict(hit.get("table_qa") or {})
+            return TableQaResponse(**{k: v for k, v in data.items()
+                                      if k in TableQaResponse.model_fields})
+        if demo_replay.replay_only():
+            return TableQaResponse(
+                error="【演示模式】该表格题未收录在演示清单中，已阻止联网调用。")
 
     # 通过 question_id 定位题目
     if req.question_id:

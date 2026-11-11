@@ -1,0 +1,992 @@
+{
+ "f01": {
+  "top1_score": 1.0,
+  "top1_question": "列出所有姓王的客户信息",
+  "top1_sql": "SELECT * FROM clients WHERE client_name LIKE '王%'",
+  "text_ratio": 1.0,
+  "sql_ratio": 1.0,
+  "leak": "same_question",
+  "top3": [
+   {
+    "question": "列出所有姓王的客户信息",
+    "score": 1.0
+   },
+   {
+    "question": "列出所有客户信息",
+    "score": 0.9909
+   },
+   {
+    "question": "找出所有姓张或姓李的客户，请输出对应SQL语句",
+    "score": 0.7365
+   }
+  ]
+ },
+ "f02": {
+  "top1_score": 1.0,
+  "top1_question": "统计不同类型的客户数量",
+  "top1_sql": "SELECT client_type, COUNT(*) AS cnt FROM clients GROUP BY client_type",
+  "text_ratio": 1.0,
+  "sql_ratio": 1.0,
+  "leak": "same_question",
+  "top3": [
+   {
+    "question": "统计不同类型的客户数量",
+    "score": 1.0
+   },
+   {
+    "question": "统计各风险等级的客户数量",
+    "score": 0.9963
+   },
+   {
+    "question": "统计每种客户类型的客户数量，请输出对应SQL语句",
+    "score": 0.9937
+   }
+  ]
+ },
+ "f03": {
+  "top1_score": 1.0,
+  "top1_question": "找出总资产超过1000万的客户",
+  "top1_sql": "SELECT * FROM clients WHERE total_assets > 10000000",
+  "text_ratio": 1.0,
+  "sql_ratio": 1.0,
+  "leak": "same_question",
+  "top3": [
+   {
+    "question": "找出总资产超过1000万的客户",
+    "score": 1.0
+   },
+   {
+    "question": "找出所有管理资产总额超过1亿的客户经理ID，请输出对应SQL语句",
+    "score": 0.9878
+   },
+   {
+    "question": "找出所有客户类型为'家族信托'且资产超过1亿的客户，请输出对应SQL语句",
+    "score": 0.9822
+   }
+  ]
+ },
+ "f04": {
+  "top1_score": 1.0,
+  "top1_question": "显示所有活跃的产品",
+  "top1_sql": "SELECT * FROM products WHERE is_active = 1",
+  "text_ratio": 1.0,
+  "sql_ratio": 1.0,
+  "leak": "same_question",
+  "top3": [
+   {
+    "question": "显示所有活跃的产品",
+    "score": 1.0
+   },
+   {
+    "question": "列出所有活跃的产品（is_active为true），请输出对应SQL语句",
+    "score": 0.9577
+   },
+   {
+    "question": "显示所有有效的理财产品（产品），请输出对应SQL语句",
+    "score": 0.8738
+   }
+  ]
+ },
+ "f05": {
+  "top1_score": 1.0,
+  "top1_question": "按职级统计客户经理的平均绩效",
+  "top1_sql": "SELECT position_level, AVG(performance_score) AS avg_score FROM managers GROUP BY position_level",
+  "text_ratio": 1.0,
+  "sql_ratio": 1.0,
+  "leak": "same_question",
+  "top3": [
+   {
+    "question": "按职级统计客户经理的平均绩效",
+    "score": 1.0
+   },
+   {
+    "question": "按客户的职业分布统计人数",
+    "score": 0.9854
+   },
+   {
+    "question": "按部门统计客户经理数量，请输出对应SQL语句",
+    "score": 0.9437
+   }
+  ]
+ },
+ "f06": {
+  "top1_score": 1.0,
+  "top1_question": "显示每个客户经理管理的客户数量",
+  "top1_sql": "SELECT manager_id, COUNT(*) AS client_count FROM clients GROUP BY manager_id",
+  "text_ratio": 1.0,
+  "sql_ratio": 1.0,
+  "leak": "same_question",
+  "top3": [
+   {
+    "question": "显示每个客户经理管理的客户数量",
+    "score": 1.0
+   },
+   {
+    "question": "统计每个客户经理管理的客户总数，请输出对应SQL语句",
+    "score": 0.9942
+   },
+   {
+    "question": "统计不同类型的客户数量",
+    "score": 0.9937
+   }
+  ]
+ },
+ "f07": {
+  "top1_score": 1.0,
+  "top1_question": "找出夏普比率大于1的投资组合",
+  "top1_sql": "SELECT * FROM risk_metrics WHERE sharp_ratio > 1",
+  "text_ratio": 1.0,
+  "sql_ratio": 1.0,
+  "leak": "same_question",
+  "top3": [
+   {
+    "question": "找出夏普比率大于1的投资组合",
+    "score": 1.0
+   },
+   {
+    "question": "找出夏普比率大于1的组合，请输出对应SQL语句",
+    "score": 0.9974
+   },
+   {
+    "question": "找出所有夏普比率大于1的投资组合，并显示其当前市值和创建用户，请输出对应SQL语句",
+    "score": 0.9969
+   }
+  ]
+ },
+ "f08": {
+  "top1_score": 1.0,
+  "top1_question": "按币种统计产品数量",
+  "top1_sql": "SELECT currency, COUNT(*) AS cnt FROM products GROUP BY currency",
+  "text_ratio": 1.0,
+  "sql_ratio": 1.0,
+  "leak": "same_question",
+  "top3": [
+   {
+    "question": "按币种统计产品数量",
+    "score": 1.0
+   },
+   {
+    "question": "各币种的产品数量分布",
+    "score": 0.9994
+   },
+   {
+    "question": "统计各币种的产品数量，请输出对应SQL语句",
+    "score": 0.9923
+   }
+  ]
+ },
+ "f09": {
+  "top1_score": 1.0,
+  "top1_question": "统计各风险等级的客户数量",
+  "top1_sql": "SELECT risk_level, COUNT(*) AS cnt FROM clients GROUP BY risk_level",
+  "text_ratio": 1.0,
+  "sql_ratio": 1.0,
+  "leak": "same_question",
+  "top3": [
+   {
+    "question": "统计各风险等级的客户数量",
+    "score": 1.0
+   },
+   {
+    "question": "统计不同类型的客户数量",
+    "score": 0.9974
+   },
+   {
+    "question": "风险等级为高风险的客户数量",
+    "score": 0.9933
+   }
+  ]
+ },
+ "f10": {
+  "top1_score": 1.0,
+  "top1_question": "查询每个客户的总持仓市值",
+  "top1_sql": "SELECT c.client_id, c.client_name, SUM(h.market_value) AS total_mv FROM clients c JOIN portfolios p ON c.client_id = p.client_id JOIN holdings h ON p.portfolio_id = h.portfolio_id GROUP BY c.client_id, c.client_name",
+  "text_ratio": 1.0,
+  "sql_ratio": 1.0,
+  "leak": "same_question",
+  "top3": [
+   {
+    "question": "查询每个客户的总持仓市值",
+    "score": 1.0
+   },
+   {
+    "question": "统计每个客户经理名下客户的总资产",
+    "score": 0.9914
+   },
+   {
+    "question": "查询每个客户的总资产（来自clients表）与其所有投资组合的当前总市值（来自portfolios表）之间的差额，并找出差额绝对值最大的前5个客户，请输出对应SQL语句",
+    "score": 0.9912
+   }
+  ]
+ },
+ "f11": {
+  "top1_score": 1.0,
+  "top1_question": "统计各产品类型的交易总金额",
+  "top1_sql": "SELECT pr.product_type, SUM(t.transaction_amount) AS total_amount FROM transactions t JOIN products pr ON t.product_id = pr.product_id GROUP BY pr.product_type",
+  "text_ratio": 1.0,
+  "sql_ratio": 1.0,
+  "leak": "same_question",
+  "top3": [
+   {
+    "question": "统计各产品类型的交易总金额",
+    "score": 1.0
+   },
+   {
+    "question": "各产品类型的交易总金额",
+    "score": 0.9999
+   },
+   {
+    "question": "查询每个产品类型的平均30天滚动交易金额（买入+卖出），并按平均金额降序排列，请输出对应SQL语句",
+    "score": 0.9924
+   }
+  ]
+ },
+ "f12": {
+  "top1_score": 1.0,
+  "top1_question": "找出交易金额最大的前10笔交易",
+  "top1_sql": "SELECT * FROM transactions ORDER BY transaction_amount DESC LIMIT 10",
+  "text_ratio": 1.0,
+  "sql_ratio": 1.0,
+  "leak": "same_question",
+  "top3": [
+   {
+    "question": "找出交易金额最大的前10笔交易",
+    "score": 1.0
+   },
+   {
+    "question": "显示所有交易金额超过100万的交易，请输出对应SQL语句",
+    "score": 0.9357
+   },
+   {
+    "question": "找出交易频率最高的前10个产品，请输出对应SQL语句",
+    "score": 0.9303
+   }
+  ]
+ },
+ "f13": {
+  "top1_score": 1.0,
+  "top1_question": "统计每个客户经理名下客户的总资产",
+  "top1_sql": "SELECT m.manager_name, SUM(c.total_assets) AS total_assets FROM managers m JOIN clients c ON m.manager_id = c.manager_id GROUP BY m.manager_name ORDER BY total_assets DESC",
+  "text_ratio": 1.0,
+  "sql_ratio": 1.0,
+  "leak": "same_question",
+  "top3": [
+   {
+    "question": "统计每个客户经理名下客户的总资产",
+    "score": 1.0
+   },
+   {
+    "question": "找出每个客户经理管理的所有客户的总资产规模之和，并按总规模降序排列，只显示前10名，请输出对应SQL语句",
+    "score": 0.9986
+   },
+   {
+    "question": "查询每个客户的总持仓市值",
+    "score": 0.997
+   }
+  ]
+ },
+ "f14": {
+  "top1_score": 1.0,
+  "top1_question": "找出风险警报的投资组合及其所属客户",
+  "top1_sql": "SELECT r.portfolio_id, p.client_id FROM risk_metrics r JOIN portfolios p ON r.portfolio_id = p.portfolio_id WHERE r.is_alert = 1",
+  "text_ratio": 1.0,
+  "sql_ratio": 1.0,
+  "leak": "same_question",
+  "top3": [
+   {
+    "question": "找出风险警报的投资组合及其所属客户",
+    "score": 1.0
+   },
+   {
+    "question": "找出所有风险预警（is_alert=true）的组合ID，请输出对应SQL语句",
+    "score": 0.9581
+   },
+   {
+    "question": "查询每个客户的风险等级以及他们拥有的投资组合数量，请输出对应SQL语句",
+    "score": 0.9548
+   }
+  ]
+ },
+ "f15": {
+  "top1_score": 1.0,
+  "top1_question": "列出未实现盈亏为正的持仓记录",
+  "top1_sql": "SELECT * FROM holdings WHERE unrealized_pnl > 0",
+  "text_ratio": 1.0,
+  "sql_ratio": 1.0,
+  "leak": "same_question",
+  "top3": [
+   {
+    "question": "列出未实现盈亏为正的持仓记录",
+    "score": 1.0
+   },
+   {
+    "question": "列出所有交易状态为'已成'且交易类型为'申购'的记录，请输出对应SQL语句",
+    "score": 0.1266
+   },
+   {
+    "question": "查出所有交易员ID为1001的交易记录，请输出对应SQL语句",
+    "score": 0.097
+   }
+  ]
+ },
+ "h01": {
+  "top1_score": 1.0,
+  "top1_question": "查下咱医院有多少个科室",
+  "top1_sql": "SELECT COUNT(*) AS cnt FROM departments_wards",
+  "text_ratio": 1.0,
+  "sql_ratio": 1.0,
+  "leak": "same_question",
+  "top3": [
+   {
+    "question": "查下咱医院有多少个科室",
+    "score": 1.0
+   },
+   {
+    "question": "统计各科室的就诊人数",
+    "score": 0.9195
+   },
+   {
+    "question": "找出总床位超过40张的科室有哪些，请输出对应SQL语句",
+    "score": 0.8998
+   }
+  ]
+ },
+ "h02": {
+  "top1_score": 0.9983,
+  "top1_question": "列出所有姓张的患者名字和手机号，请输出对应SQL语句",
+  "top1_sql": "SELECT patient_name, contact_phone FROM patient_master_index WHERE patient_name LIKE '张%';",
+  "text_ratio": 1.0,
+  "sql_ratio": 1.0,
+  "leak": "same_question",
+  "top3": [
+   {
+    "question": "列出所有姓张的患者名字和手机号，请输出对应SQL语句",
+    "score": 0.9983
+   },
+   {
+    "question": "列出所有患者姓名和他们的紧急联系人姓名及关系，请输出对应SQL语句",
+    "score": 0.5677
+   },
+   {
+    "question": "列出所有VIP患者的姓名和联系方式，请输出对应SQL语句",
+    "score": 0.5538
+   }
+  ]
+ },
+ "h03": {
+  "top1_score": 1.0,
+  "top1_question": "统计各科室的就诊人数",
+  "top1_sql": "SELECT department_id, COUNT(*) AS cnt FROM medical_encounters GROUP BY department_id",
+  "text_ratio": 1.0,
+  "sql_ratio": 1.0,
+  "leak": "same_question",
+  "top3": [
+   {
+    "question": "统计各科室的就诊人数",
+    "score": 1.0
+   },
+   {
+    "question": "统计各科室的医生人数",
+    "score": 0.9934
+   },
+   {
+    "question": "统计每个科室的平均就诊费用",
+    "score": 0.9839
+   }
+  ]
+ },
+ "h04": {
+  "top1_score": 1.0,
+  "top1_question": "查出库存不足的药品",
+  "top1_sql": "SELECT * FROM pharmacy_inventory WHERE current_quantity < reorder_level",
+  "text_ratio": 1.0,
+  "sql_ratio": 1.0,
+  "leak": "same_question",
+  "top3": [
+   {
+    "question": "查出库存不足的药品",
+    "score": 1.0
+   },
+   {
+    "question": "查出所有库存状态为'在库'的药品批次号和当前数量，请输出对应SQL语句",
+    "score": 0.9296
+   },
+   {
+    "question": "找找看单价低于5元的药品库存记录，请输出对应SQL语句",
+    "score": 0.92
+   }
+  ]
+ },
+ "h05": {
+  "top1_score": 1.0,
+  "top1_question": "统计各性别患者数量",
+  "top1_sql": "SELECT gender, COUNT(*) AS cnt FROM patient_master_index GROUP BY gender",
+  "text_ratio": 1.0,
+  "sql_ratio": 1.0,
+  "leak": "same_question",
+  "top3": [
+   {
+    "question": "统计各性别患者数量",
+    "score": 1.0
+   },
+   {
+    "question": "统计不同性别的患者数量，请输出对应SQL语句",
+    "score": 0.9878
+   },
+   {
+    "question": "统计不同性别医护人员的数量，请输出对应SQL语句",
+    "score": 0.9776
+   }
+  ]
+ },
+ "h06": {
+  "top1_score": 1.0,
+  "top1_question": "找出总费用超过10000元的就诊记录",
+  "top1_sql": "SELECT * FROM medical_encounters WHERE total_cost > 10000",
+  "text_ratio": 1.0,
+  "sql_ratio": 1.0,
+  "leak": "same_question",
+  "top3": [
+   {
+    "question": "找出总费用超过10000元的就诊记录",
+    "score": 1.0
+   },
+   {
+    "question": "找出费用最高的前5次就诊记录，请输出对应SQL语句",
+    "score": 0.9012
+   },
+   {
+    "question": "找出所有未支付的就诊记录ID和总费用，请输出对应SQL语句",
+    "score": 0.8378
+   }
+  ]
+ },
+ "h07": {
+  "top1_score": 1.0,
+  "top1_question": "统计各科室的医生人数",
+  "top1_sql": "SELECT d.name, COUNT(*) AS cnt FROM medical_staff s JOIN departments_wards d ON s.department_id = d.dept_ward_id WHERE s.job_title LIKE '%医师%' GROUP BY d.name",
+  "text_ratio": 1.0,
+  "sql_ratio": 0.333,
+  "leak": "same_question",
+  "top3": [
+   {
+    "question": "统计各科室的医生人数",
+    "score": 1.0
+   },
+   {
+    "question": "统计各科室的就诊人数",
+    "score": 0.998
+   },
+   {
+    "question": "统计各科室的医护人员数量，请输出对应SQL语句",
+    "score": 0.975
+   }
+  ]
+ },
+ "h08": {
+  "top1_score": 1.0,
+  "top1_question": "查出患者自付金额最高的前10笔账单",
+  "top1_sql": "SELECT * FROM billing_transactions ORDER BY patient_paid DESC LIMIT 10",
+  "text_ratio": 1.0,
+  "sql_ratio": 1.0,
+  "leak": "same_question",
+  "top3": [
+   {
+    "question": "查出患者自付金额最高的前10笔账单",
+    "score": 1.0
+   },
+   {
+    "question": "患者自付金额超过5000的记录，请输出对应SQL语句",
+    "score": 0.7814
+   },
+   {
+    "question": "找出费用最高的前5次就诊记录，请输出对应SQL语句",
+    "score": 0.4399
+   }
+  ]
+ },
+ "h09": {
+  "top1_score": 1.0,
+  "top1_question": "统计各支付状态的账单数量",
+  "top1_sql": "SELECT payment_status, COUNT(*) AS cnt FROM billing_transactions GROUP BY payment_status",
+  "text_ratio": 1.0,
+  "sql_ratio": 1.0,
+  "leak": "same_question",
+  "top3": [
+   {
+    "question": "统计各支付状态的账单数量",
+    "score": 1.0
+   },
+   {
+    "question": "查查各支付方式的金额分布，请输出对应SQL语句",
+    "score": 0.9155
+   },
+   {
+    "question": "列出所有已支付的账单号和患者支付金额，请输出对应SQL语句",
+    "score": 0.7852
+   }
+  ]
+ },
+ "h10": {
+  "top1_score": 1.0,
+  "top1_question": "统计每个科室的平均就诊费用",
+  "top1_sql": "SELECT department_id, AVG(total_cost) AS avg_cost FROM medical_encounters GROUP BY department_id",
+  "text_ratio": 1.0,
+  "sql_ratio": 1.0,
+  "leak": "same_question",
+  "top3": [
+   {
+    "question": "统计每个科室的平均就诊费用",
+    "score": 1.0
+   },
+   {
+    "question": "统计各科室的就诊人数",
+    "score": 0.9943
+   },
+   {
+    "question": "找出总费用超过10000元的就诊记录",
+    "score": 0.9613
+   }
+  ]
+ },
+ "h11": {
+  "top1_score": 1.0,
+  "top1_question": "找出就诊次数最多的患者",
+  "top1_sql": "SELECT patient_id, COUNT(*) AS cnt FROM medical_encounters GROUP BY patient_id ORDER BY cnt DESC LIMIT 1",
+  "text_ratio": 1.0,
+  "sql_ratio": 1.0,
+  "leak": "same_question",
+  "top3": [
+   {
+    "question": "找出就诊次数最多的患者",
+    "score": 1.0
+   },
+   {
+    "question": "找出每个医生看过的病人总数，并列出看诊人数最多的前10位医生姓名，请输出对应SQL语句",
+    "score": 0.975
+   },
+   {
+    "question": "找出所有在同一天内有两次及以上就诊记录的患者ID和就诊日期，请输出对应SQL语句",
+    "score": 0.9168
+   }
+  ]
+ },
+ "h12": {
+  "top1_score": 1.0,
+  "top1_question": "统计每位医生的就诊次数并按次数排序",
+  "top1_sql": "SELECT doctor_id, COUNT(*) AS cnt FROM medical_encounters GROUP BY doctor_id ORDER BY cnt DESC",
+  "text_ratio": 1.0,
+  "sql_ratio": 1.0,
+  "leak": "same_question",
+  "top3": [
+   {
+    "question": "统计每位医生的就诊次数并按次数排序",
+    "score": 1.0
+   },
+   {
+    "question": "统计各科室的就诊人数",
+    "score": 0.9953
+   },
+   {
+    "question": "找出就诊次数最多的患者",
+    "score": 0.9848
+   }
+  ]
+ },
+ "h13": {
+  "top1_score": 1.0,
+  "top1_question": "统计各科室可用床位占比",
+  "top1_sql": "SELECT name, available_beds, total_beds, CAST(available_beds AS REAL) / total_beds AS avail_ratio FROM departments_wards WHERE total_beds > 0",
+  "text_ratio": 1.0,
+  "sql_ratio": 1.0,
+  "leak": "same_question",
+  "top3": [
+   {
+    "question": "统计各科室可用床位占比",
+    "score": 1.0
+   },
+   {
+    "question": "查询各科室的床位使用率，请输出对应SQL语句",
+    "score": 0.9899
+   },
+   {
+    "question": "算算每个科室的平均床位使用率，请输出对应SQL语句",
+    "score": 0.9457
+   }
+  ]
+ },
+ "h14": {
+  "top1_score": 1.0,
+  "top1_question": "找出库存将在3个月内过期的药品",
+  "top1_sql": "SELECT * FROM pharmacy_inventory WHERE expiration_date >= date('now') AND expiration_date <= date('now', '+3 months')",
+  "text_ratio": 1.0,
+  "sql_ratio": 1.0,
+  "leak": "same_question",
+  "top3": [
+   {
+    "question": "找出库存将在3个月内过期的药品",
+    "score": 1.0
+   },
+   {
+    "question": "看看哪些药品快过期了（3个月内），请输出对应SQL语句",
+    "score": 0.9512
+   },
+   {
+    "question": "查出库存不足的药品",
+    "score": 0.9367
+   }
+  ]
+ },
+ "h15": {
+  "top1_score": 1.0,
+  "top1_question": "统计各科室的设备使用总时长",
+  "top1_sql": "SELECT department_id, SUM(duration_minutes) AS total_minutes FROM medical_equipment_usage GROUP BY department_id",
+  "text_ratio": 1.0,
+  "sql_ratio": 1.0,
+  "leak": "same_question",
+  "top3": [
+   {
+    "question": "统计各科室的设备使用总时长",
+    "score": 1.0
+   },
+   {
+    "question": "统计各设备的使用状态，请输出对应SQL语句",
+    "score": 0.8533
+   },
+   {
+    "question": "统计各科室可用床位占比",
+    "score": 0.7594
+   }
+  ]
+ },
+ "t01": {
+  "top1_score": 1.0,
+  "top1_question": "找出所有在北京的用户",
+  "top1_sql": "SELECT customer_id, customer_name FROM customers WHERE address_json LIKE '%北京%'",
+  "text_ratio": 1.0,
+  "sql_ratio": 1.0,
+  "leak": "same_question",
+  "top3": [
+   {
+    "question": "找出所有在北京的用户",
+    "score": 1.0
+   },
+   {
+    "question": "列出最近3个月有活动的用户",
+    "score": 0.4725
+   },
+   {
+    "question": "找出微信办理的用户，请输出对应SQL语句",
+    "score": 0.3156
+   }
+  ]
+ },
+ "t02": {
+  "top1_score": 0.9926,
+  "top1_question": "列出所有欠费的用户，请输出对应SQL语句",
+  "top1_sql": "SELECT customer_id, customer_name, customer_status FROM customers WHERE customer_status = '欠费'",
+  "text_ratio": 1.0,
+  "sql_ratio": 1.0,
+  "leak": "same_question",
+  "top3": [
+   {
+    "question": "列出所有欠费的用户，请输出对应SQL语句",
+    "score": 0.9926
+   },
+   {
+    "question": "找出欠费金额最高的10个客户",
+    "score": 0.9711
+   },
+   {
+    "question": "显示连续欠费2个月以上的用户，请输出对应SQL语句",
+    "score": 0.768
+   }
+  ]
+ },
+ "t03": {
+  "top1_score": 1.0,
+  "top1_question": "统计各类产品的订购数量",
+  "top1_sql": "SELECT product_id, COUNT(*) AS cnt FROM subscriptions GROUP BY product_id",
+  "text_ratio": 1.0,
+  "sql_ratio": 1.0,
+  "leak": "same_question",
+  "top3": [
+   {
+    "question": "统计各类产品的订购数量",
+    "score": 1.0
+   },
+   {
+    "question": "各产品类型的订购数量",
+    "score": 0.9997
+   },
+   {
+    "question": "统计各客户类型的数量",
+    "score": 0.9974
+   }
+  ]
+ },
+ "t04": {
+  "top1_score": 1.0,
+  "top1_question": "显示所有5G套餐",
+  "top1_sql": "SELECT * FROM products WHERE product_name LIKE '%5G%'",
+  "text_ratio": 1.0,
+  "sql_ratio": 1.0,
+  "leak": "same_question",
+  "top3": [
+   {
+    "question": "显示所有5G套餐",
+    "score": 1.0
+   },
+   {
+    "question": "找出所有5G套餐，请输出对应SQL语句",
+    "score": 0.979
+   },
+   {
+    "question": "找出用户及其订购的套餐名称",
+    "score": 0.3195
+   }
+  ]
+ },
+ "t05": {
+  "top1_score": 1.0,
+  "top1_question": "统计各客户类型的数量",
+  "top1_sql": "SELECT customer_type, COUNT(*) AS cnt FROM customers GROUP BY customer_type",
+  "text_ratio": 1.0,
+  "sql_ratio": 1.0,
+  "leak": "same_question",
+  "top3": [
+   {
+    "question": "统计各客户类型的数量",
+    "score": 1.0
+   },
+   {
+    "question": "统计各客户类型的平均消费金额",
+    "score": 0.9975
+   },
+   {
+    "question": "统计各营销活动类型的数量",
+    "score": 0.9919
+   }
+  ]
+ },
+ "t06": {
+  "top1_score": 1.0,
+  "top1_question": "找出本月通话时长前10的用户",
+  "top1_sql": "SELECT msisdn, SUM(duration_seconds) AS total_duration FROM cdr_detail GROUP BY msisdn ORDER BY total_duration DESC LIMIT 10",
+  "text_ratio": 1.0,
+  "sql_ratio": 1.0,
+  "leak": "same_question",
+  "top3": [
+   {
+    "question": "找出本月通话时长前10的用户",
+    "score": 1.0
+   },
+   {
+    "question": "列出最近3个月有活动的用户",
+    "score": 0.9526
+   },
+   {
+    "question": "找出通话时长超过10分钟的记录，请输出对应SQL语句",
+    "score": 0.8305
+   }
+  ]
+ },
+ "t07": {
+  "top1_score": 1.0,
+  "top1_question": "统计各营销活动类型的数量",
+  "top1_sql": "SELECT campaign_type, COUNT(*) AS cnt FROM marketing_campaigns GROUP BY campaign_type",
+  "text_ratio": 1.0,
+  "sql_ratio": 1.0,
+  "leak": "same_question",
+  "top3": [
+   {
+    "question": "统计各营销活动类型的数量",
+    "score": 1.0
+   },
+   {
+    "question": "统计各客户类型的数量",
+    "score": 0.9936
+   },
+   {
+    "question": "统计各类活动数量，请输出对应SQL语句",
+    "score": 0.9707
+   }
+  ]
+ },
+ "t08": {
+  "top1_score": 1.0,
+  "top1_question": "找出欠费金额最高的10个客户",
+  "top1_sql": "SELECT customer_id, SUM(unpaid_amount) AS total_unpaid FROM monthly_bills GROUP BY customer_id ORDER BY total_unpaid DESC LIMIT 10",
+  "text_ratio": 1.0,
+  "sql_ratio": 1.0,
+  "leak": "same_question",
+  "top3": [
+   {
+    "question": "找出欠费金额最高的10个客户",
+    "score": 1.0
+   },
+   {
+    "question": "找出消费最高的用户，请输出对应SQL语句",
+    "score": 0.8405
+   },
+   {
+    "question": "列出欠费超过100的账单，请输出对应SQL语句",
+    "score": 0.6666
+   }
+  ]
+ },
+ "t09": {
+  "top1_score": 1.0,
+  "top1_question": "统计各渠道的服务记录数量",
+  "top1_sql": "SELECT service_channel, COUNT(*) AS cnt FROM service_records GROUP BY service_channel",
+  "text_ratio": 1.0,
+  "sql_ratio": 1.0,
+  "leak": "same_question",
+  "top3": [
+   {
+    "question": "统计各渠道的服务记录数量",
+    "score": 1.0
+   },
+   {
+    "question": "统计各客户类型的数量",
+    "score": 0.9713
+   },
+   {
+    "question": "统计各地区的网络资源数量",
+    "score": 0.9427
+   }
+  ]
+ },
+ "t10": {
+  "top1_score": 1.0,
+  "top1_question": "统计每位客户的月度账单总额并排序",
+  "top1_sql": "SELECT customer_id, SUM(total_amount) AS total_amount FROM monthly_bills GROUP BY customer_id ORDER BY total_amount DESC",
+  "text_ratio": 1.0,
+  "sql_ratio": 1.0,
+  "leak": "same_question",
+  "top3": [
+   {
+    "question": "统计每位客户的月度账单总额并排序",
+    "score": 1.0
+   },
+   {
+    "question": "统计各客户类型的平均消费金额",
+    "score": 0.981
+   },
+   {
+    "question": "统计各客户类型的数量",
+    "score": 0.98
+   }
+  ]
+ },
+ "t11": {
+  "top1_score": 1.0,
+  "top1_question": "找出用户及其订购的套餐名称",
+  "top1_sql": "SELECT c.customer_name, p.product_name FROM customers c JOIN subscriptions s ON c.customer_id = s.customer_id JOIN products p ON s.product_id = p.product_id",
+  "text_ratio": 1.0,
+  "sql_ratio": 1.0,
+  "leak": "same_question",
+  "top3": [
+   {
+    "question": "找出用户及其订购的套餐名称",
+    "score": 1.0
+   },
+   {
+    "question": "找出套餐变更过的用户，请输出对应SQL语句",
+    "score": 0.5981
+   },
+   {
+    "question": "找出所有5G套餐，请输出对应SQL语句",
+    "score": 0.5704
+   }
+  ]
+ },
+ "t12": {
+  "top1_score": 1.0,
+  "top1_question": "统计各通话类型的通话次数和总时长",
+  "top1_sql": "SELECT call_type, COUNT(*) AS cnt, SUM(duration_seconds) AS total_duration FROM cdr_detail GROUP BY call_type",
+  "text_ratio": 1.0,
+  "sql_ratio": 1.0,
+  "leak": "same_question",
+  "top3": [
+   {
+    "question": "统计各通话类型的通话次数和总时长",
+    "score": 1.0
+   },
+   {
+    "question": "统计各类通话数量，请输出对应SQL语句",
+    "score": 0.9668
+   },
+   {
+    "question": "统计各渠道的服务记录数量",
+    "score": 0.8607
+   }
+  ]
+ },
+ "t13": {
+  "top1_score": 1.0,
+  "top1_question": "找出高价值客户（忠诚度超过12个月且消费总额前100）",
+  "top1_sql": "SELECT customer_id, customer_name, total_spend FROM customers WHERE loyalty_months > 12 ORDER BY total_spend DESC LIMIT 100",
+  "text_ratio": 1.0,
+  "sql_ratio": 1.0,
+  "leak": "same_question",
+  "top3": [
+   {
+    "question": "找出高价值客户（忠诚度超过12个月且消费总额前100）",
+    "score": 1.0
+   },
+   {
+    "question": "找出累计消费前20的用户，请输出对应SQL语句",
+    "score": 0.9321
+   },
+   {
+    "question": "找出消费最高的用户，请输出对应SQL语句",
+    "score": 0.9042
+   }
+  ]
+ },
+ "t14": {
+  "top1_score": 1.0,
+  "top1_question": "统计各地区的网络资源数量",
+  "top1_sql": "SELECT administrative_region, COUNT(*) AS cnt FROM network_resources GROUP BY administrative_region",
+  "text_ratio": 1.0,
+  "sql_ratio": 1.0,
+  "leak": "same_question",
+  "top3": [
+   {
+    "question": "统计各地区的网络资源数量",
+    "score": 1.0
+   },
+   {
+    "question": "统计各渠道的服务记录数量",
+    "score": 0.9583
+   },
+   {
+    "question": "列出每个地区的网络设备数量，请输出对应SQL语句",
+    "score": 0.7989
+   }
+  ]
+ },
+ "t15": {
+  "top1_score": 1.0,
+  "top1_question": "统计各客户类型的平均消费金额",
+  "top1_sql": "SELECT customer_type, AVG(total_spend) AS avg_spend FROM customers GROUP BY customer_type",
+  "text_ratio": 1.0,
+  "sql_ratio": 1.0,
+  "leak": "same_question",
+  "top3": [
+   {
+    "question": "统计各客户类型的平均消费金额",
+    "score": 1.0
+   },
+   {
+    "question": "统计各客户类型的数量",
+    "score": 0.9988
+   },
+   {
+    "question": "统计各类产品的订购数量",
+    "score": 0.9933
+   }
+  ]
+ }
+}
