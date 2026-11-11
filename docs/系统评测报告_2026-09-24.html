@@ -166,13 +166,17 @@
 <h2>八、行动项清单</h2>
 <table>
   <tr><th>优先级</th><th>行动项</th><th>类型</th><th>状态</th></tr>
-  <tr><td><span class="tag fail">P0</span></td><td>补交演示视频（.mp4）与展示 PPT（.pptx）</td><td>交付物</td><td>待办</td></tr>
-  <tr><td><span class="tag fail">P0</span></td><td>打包前清空 backend/.env 密钥、只留 .env.example</td><td>安全</td><td>待办</td></tr>
+  <tr><td><span class="tag fail">P0</span></td><td>补交演示视频（.mp4）：分镜脚本已就绪 <code>docs/演示视频分镜脚本.md</code>，视频本体待录屏</td><td>交付物</td><td>待办（仅此项）</td></tr>
+  <tr><td><span class="tag fail">P0</span></td><td>展示 PPT（.pptx）：14 页已生成 <code>docs/展示PPT_智能数据分析系统.pptx</code>，封面团队信息待填</td><td>交付物</td><td><span class="g">已完成（09-24）</span></td></tr>
+  <tr><td><span class="tag fail">P0</span></td><td>打包前清空 backend/.env 密钥、只留 .env.example</td><td>安全</td><td><span class="g">已完成：<code>pack_submission.py</code> 排除 .env、放行 .env.example；打包清单密钥扫描 0 命中</span></td></tr>
   <tr><td><span class="tag warn">P1</span></td><td>更新 README/技术文档过时数字：金标准 → 53.3% / 82.2% / 97.8%、非结构化 → 787/787、单测 → 309</td><td>文档</td><td><span class="g">已完成（09-24）</span></td></tr>
+  <tr><td><span class="tag warn">P1</span></td><td>非结构化口径如实化：787 题全部有答案，其中 70 题证据不足时输出「无法确定」、717 题实质作答</td><td>文档</td><td><span class="g">已完成（09-24）：README / 技术文档 4.2 / 作品运行结果 3.2 三处统一</span></td></tr>
   <tr><td><span class="tag warn">P1</span></td><td>提交前复核提交文件时效：非结构化旧导出补 5 条空答案、结构化旧目录已同步</td><td>交付物</td><td><span class="g">已完成（09-24）</span></td></tr>
   <tr><td><span class="tag warn">P1</span></td><td>评审/部署环境执行前 <code>pip install -r requirements.txt</code>（rank-bm25 曾缺失）</td><td>依赖</td><td><span class="g">本次已完成</span></td></tr>
+  <tr><td><span class="tag warn">P1</span></td><td>技术文档改用官方模板格式：<code>docs/技术文档.docx</code>（10 页，封皮 + 六章，含业务流程图与技术架构图），详细版保留为 <code>docs/技术文档_详细版.md</code></td><td>文档</td><td><span class="g">已完成（09-24）</span></td></tr>
   <tr><td><span class="tag info">P2</span></td><td>requirements.txt 锁定版本（16 个 &gt;= 可复现性风险）</td><td>工程</td><td>可选</td></tr>
-  <tr><td><span class="tag info">P2</span></td><td>压缩包瘦身（排除 backend/data 863MB / 赛题原始数据 92MB）</td><td>打包</td><td>可选</td></tr>
+  <tr><td><span class="tag info">P2</span></td><td>压缩包瘦身（已提供 <code>--no-db</code> 精简模式：18MB，解压后需 <code>python scripts/import_data.py</code>）</td><td>打包</td><td><span class="g">已完成（09-24）：含库版 137MB / 精简版 18MB</span></td></tr>
+  <tr><td><span class="tag info">P2</span></td><td>E2E 用例适配（9/9 失败：用例与简化后的网页版 UI 不同步，非产品缺陷）</td><td>测试</td><td>可选</td></tr>
 </table>
 
 <div class="divider"></div>
