@@ -81,7 +81,7 @@ def main():
 
     # ③ 交付物完整性
     deliverables = {
-        "技术文档": ROOT / "docs" / "技术文档.md",
+        "技术文档": ROOT / "docs" / "技术文档_详细版.md",
         "作品运行结果": ROOT / "docs" / "作品运行结果.md",
         "演示视频": None,
         "展示PPT": None,

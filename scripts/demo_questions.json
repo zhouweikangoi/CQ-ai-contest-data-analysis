@@ -1,0 +1,84 @@
+[
+  {
+    "group": "main",
+    "domain": "finance",
+    "question": "统计各风险等级的客户数量",
+    "note": "基础查询 + 自动图表"
+  },
+  {
+    "group": "main",
+    "domain": "finance",
+    "question": "那机构客户呢？",
+    "note": "多轮追问（必须与上一问同组，靠会话上下文）"
+  },
+  {
+    "group": "telecom",
+    "domain": "telecom",
+    "question": "找出所有在北京的用户",
+    "note": "跨域 + 地址 JSON 字段定位"
+  },
+  {
+    "group": "healthcare",
+    "domain": "healthcare",
+    "question": "统计各科室的医生人数",
+    "note": "跨域 + 科室维度"
+  },
+  {
+    "group": "honest_value",
+    "domain": "finance",
+    "question": "统计风险等级为'高风险'的客户数量",
+    "note": "取值不存在 → 自动映射真实取值并披露口径"
+  },
+  {
+    "group": "honest_dim",
+    "domain": "finance",
+    "question": "统计每个城市的客户数量",
+    "note": "维度不存在（城市）→ 改用可用维度并提示"
+  },
+  {
+    "group": "honest_dim2",
+    "domain": "finance",
+    "question": "按客户的职业分布统计人数",
+    "note": "维度不存在（职业）→ 改用最近维度 + 口径注释；演示「不编数据」"
+  },
+  {
+    "group": "meta",
+    "domain": "finance",
+    "question": "这个数据库有多少张表",
+    "note": "元问题确定性通道（不调模型直接答，毫秒级）"
+  },
+  {
+    "group": "meta2",
+    "domain": "finance",
+    "question": "客户表有哪些字段",
+    "note": "元问题 · 字段清单（不调模型，直接读表结构）"
+  },
+  {
+    "group": "report",
+    "domain": "finance",
+    "question": "生成一份客户资产分析报告",
+    "note": "Agent 编排决策报告"
+  },
+  {
+    "group": "model",
+    "domain": "finance",
+    "question": "分析每月交易金额的变化趋势",
+    "note": "异常检测 + 季节分解 + 回测"
+  },
+  {
+    "kind": "table_qa",
+    "task": "table_query",
+    "question_id": "03b8923724cf4b9",
+    "domain": "finance",
+    "question": "表格中第1列的列名是什么？",
+    "note": "非结构化题库 · 小表直接推理"
+  },
+  {
+    "kind": "table_qa",
+    "task": "domain_ops",
+    "question_id": "98a478f23b754a7",
+    "domain": "finance",
+    "question": "假设零售电价上涨并未发生，那么2016年的净收入会是多少，以百万美元计算？",
+    "note": "非结构化题库 · 反事实领域运算"
+  }
+]

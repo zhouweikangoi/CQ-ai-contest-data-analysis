@@ -1,0 +1,242 @@
+[
+ {
+  "id": "fh01",
+  "domain": "finance",
+  "difficulty": "simple",
+  "dims": "换表(counterparties) + 等值过滤",
+  "question": "列出所有信用评级为D的交易对手名称",
+  "expected_sql": "SELECT counterparty_name FROM counterparties WHERE credit_rating = 'D'"
+ },
+ {
+  "id": "fh02",
+  "domain": "finance",
+  "difficulty": "simple",
+  "dims": "换表(portfolios) + 分组计数",
+  "question": "统计各投资组合类型的数量",
+  "expected_sql": "SELECT portfolio_type, COUNT(*) AS cnt FROM portfolios GROUP BY portfolio_type"
+ },
+ {
+  "id": "fh03",
+  "domain": "finance",
+  "difficulty": "medium",
+  "dims": "聚合换维度(佣金而非金额) + 排序",
+  "question": "统计各交易类型的佣金总额，并按佣金总额从高到低排列",
+  "expected_sql": "SELECT transaction_type, SUM(commission_fee) AS total_fee FROM transactions GROUP BY transaction_type ORDER BY total_fee DESC"
+ },
+ {
+  "id": "fh04",
+  "domain": "finance",
+  "difficulty": "medium",
+  "dims": "均值聚合 + 新表新字段",
+  "question": "各投资组合类型的平均目标收益率是多少",
+  "expected_sql": "SELECT portfolio_type, AVG(target_return) AS avg_target FROM portfolios GROUP BY portfolio_type"
+ },
+ {
+  "id": "fh05",
+  "domain": "finance",
+  "difficulty": "hard",
+  "dims": "三表 JOIN + TopN",
+  "question": "找出波动率最高的10个投资组合，显示组合编号和所属客户名称",
+  "expected_sql": "SELECT p.portfolio_code, c.client_name FROM risk_metrics r JOIN portfolios p ON r.portfolio_id = p.portfolio_id JOIN clients c ON p.client_id = c.client_id ORDER BY r.volatility DESC LIMIT 10"
+ },
+ {
+  "id": "fh06",
+  "domain": "finance",
+  "difficulty": "hard",
+  "dims": "GROUP BY + HAVING 过滤聚合值",
+  "question": "统计各国交易对手的注册资金总额，只保留总额超过300亿元的国家",
+  "expected_sql": "SELECT country_code, SUM(registered_capital) AS total_capital FROM counterparties GROUP BY country_code HAVING SUM(registered_capital) > 30000000000"
+ },
+ {
+  "id": "fh07",
+  "domain": "finance",
+  "difficulty": "medium",
+  "dims": "三表 JOIN + 实体聚合 + TopN（组合市值而非客户资产）",
+  "question": "统计每个客户经理名下投资组合的当前总市值，取市值最高的前5位",
+  "expected_sql": "SELECT m.manager_name, SUM(p.current_value) AS total_value FROM managers m JOIN clients c ON c.manager_id = m.manager_id JOIN portfolios p ON p.client_id = c.client_id GROUP BY m.manager_id, m.manager_name ORDER BY total_value DESC LIMIT 5"
+ },
+ {
+  "id": "fh08",
+  "domain": "finance",
+  "difficulty": "hard",
+  "dims": "两表 JOIN + 按客户风险等级聚合组合限额",
+  "question": "统计各风险等级客户的组合平均最大回撤限额",
+  "expected_sql": "SELECT c.risk_level, AVG(p.max_drawdown_limit) AS avg_limit FROM clients c JOIN portfolios p ON p.client_id = c.client_id GROUP BY c.risk_level"
+ },
+ {
+  "id": "fh09",
+  "domain": "finance",
+  "difficulty": "medium",
+  "dims": "新字段聚合(管理费率)",
+  "question": "统计各产品类型的平均管理费率",
+  "expected_sql": "SELECT product_type, AVG(management_fee) AS avg_fee FROM products GROUP BY product_type"
+ },
+ {
+  "id": "fh10",
+  "domain": "finance",
+  "difficulty": "hard",
+  "dims": "时间维度按月聚合(年份过滤+月份提取)",
+  "question": "统计2021年各个月的交易笔数，按月份升序排列",
+  "expected_sql": "SELECT substr(trade_date, 1, 7) AS ym, COUNT(*) AS cnt FROM transactions WHERE trade_date LIKE '2021%' GROUP BY ym ORDER BY ym"
+ },
+ {
+  "id": "fh11",
+  "domain": "finance",
+  "difficulty": "hard",
+  "dims": "等值过滤 + 数值 TopN",
+  "question": "找出进取型客户中总资产最高的10位，显示客户名称和总资产",
+  "expected_sql": "SELECT client_name, total_assets FROM clients WHERE risk_level = '进取' ORDER BY total_assets DESC LIMIT 10"
+ },
+ {
+  "id": "hh01",
+  "domain": "healthcare",
+  "difficulty": "simple",
+  "dims": "职级精确过滤（易误用 LIKE '%医师%' 扩大范围）",
+  "question": "统计医院里主任医师一共有多少人",
+  "expected_sql": "SELECT COUNT(*) AS cnt FROM medical_staff WHERE job_title = '主任医师'"
+ },
+ {
+  "id": "hh02",
+  "domain": "healthcare",
+  "difficulty": "simple",
+  "dims": "布尔列过滤计数",
+  "question": "黑名单里的患者一共有多少",
+  "expected_sql": "SELECT COUNT(*) AS cnt FROM patient_master_index WHERE is_blacklist = 1"
+ },
+ {
+  "id": "hh03",
+  "domain": "healthcare",
+  "difficulty": "medium",
+  "dims": "换字段分组（支付方式 vs 支付状态）",
+  "question": "按支付方式统计账单数量",
+  "expected_sql": "SELECT payment_method, COUNT(*) AS cnt FROM billing_transactions GROUP BY payment_method"
+ },
+ {
+  "id": "hh04",
+  "domain": "healthcare",
+  "difficulty": "medium",
+  "dims": "换表(medical_orders) + 分组计数",
+  "question": "统计各类型医嘱的数量",
+  "expected_sql": "SELECT order_type, COUNT(*) AS cnt FROM medical_orders GROUP BY order_type"
+ },
+ {
+  "id": "hh05",
+  "domain": "healthcare",
+  "difficulty": "hard",
+  "dims": "批次表按单行取值 TopN（不做 SUM）",
+  "question": "找出库存总金额最高的10条药品库存记录，显示药品编号和库存总金额",
+  "expected_sql": "SELECT drug_id, total_cost FROM pharmacy_inventory ORDER BY total_cost DESC LIMIT 10"
+ },
+ {
+  "id": "hh06",
+  "domain": "healthcare",
+  "difficulty": "hard",
+  "dims": "执行人维度聚合（executing_nurse_id，非医生）",
+  "question": "统计每位护士执行的医嘱数量，取数量最多的前10位",
+  "expected_sql": "SELECT executing_nurse_id, COUNT(*) AS cnt FROM medical_orders GROUP BY executing_nurse_id ORDER BY cnt DESC LIMIT 10"
+ },
+ {
+  "id": "hh07",
+  "domain": "healthcare",
+  "difficulty": "medium",
+  "dims": "换维度（入院类型 vs 科室）分组计数",
+  "question": "统计各入院类型的就诊人次",
+  "expected_sql": "SELECT admission_type, COUNT(*) AS cnt FROM medical_encounters GROUP BY admission_type"
+ },
+ {
+  "id": "hh08",
+  "domain": "healthcare",
+  "difficulty": "medium",
+  "dims": "新字段分组计数(医保类型)",
+  "question": "统计各医保类型的患者人数",
+  "expected_sql": "SELECT insurance_type, COUNT(*) AS cnt FROM patient_master_index GROUP BY insurance_type"
+ },
+ {
+  "id": "hh09",
+  "domain": "healthcare",
+  "difficulty": "hard",
+  "dims": "JOIN + 比率计算(占比)",
+  "question": "统计各科室医保支付金额占就诊总费用的比例，按比例从高到低排列",
+  "expected_sql": "SELECT d.name, SUM(e.insurance_payment) * 1.0 / SUM(e.total_cost) AS insurance_ratio FROM medical_encounters e JOIN departments_wards d ON e.department_id = d.dept_ward_id GROUP BY d.dept_ward_id, d.name ORDER BY insurance_ratio DESC"
+ },
+ {
+  "id": "hh10",
+  "domain": "healthcare",
+  "difficulty": "hard",
+  "dims": "日期差值 + 分组均值 + TopN",
+  "question": "找出平均住院天数最长的5个科室，显示科室名称和平均住院天数",
+  "expected_sql": "SELECT d.name, AVG(julianday(e.discharge_date) - julianday(e.encounter_date)) AS avg_days FROM medical_encounters e JOIN departments_wards d ON e.department_id = d.dept_ward_id GROUP BY d.dept_ward_id, d.name ORDER BY avg_days DESC LIMIT 5"
+ },
+ {
+  "id": "th01",
+  "domain": "telecom",
+  "difficulty": "simple",
+  "dims": "资源类型等值过滤计数",
+  "question": "网络资源里有多少个基站",
+  "expected_sql": "SELECT COUNT(*) AS cnt FROM network_resources WHERE resource_type = '基站'"
+ },
+ {
+  "id": "th02",
+  "domain": "telecom",
+  "difficulty": "simple",
+  "dims": "等级列等值过滤计数",
+  "question": "钻石卡客户有多少人",
+  "expected_sql": "SELECT COUNT(*) AS cnt FROM customers WHERE vip_level = '钻石'"
+ },
+ {
+  "id": "th03",
+  "domain": "telecom",
+  "difficulty": "medium",
+  "dims": "换表(marketing_campaigns) + 均值聚合",
+  "question": "各类营销活动的平均ROI是多少",
+  "expected_sql": "SELECT campaign_type, AVG(roi) AS avg_roi FROM marketing_campaigns GROUP BY campaign_type"
+ },
+ {
+  "id": "th04",
+  "domain": "telecom",
+  "difficulty": "medium",
+  "dims": "均值聚合 + 满意度字段",
+  "question": "按服务渠道统计平均满意度得分",
+  "expected_sql": "SELECT service_channel, AVG(satisfaction_score) AS avg_score FROM service_records GROUP BY service_channel"
+ },
+ {
+  "id": "th05",
+  "domain": "telecom",
+  "difficulty": "hard",
+  "dims": "浮点升序 TopN + 资源类型过滤",
+  "question": "找出平均信号强度最弱的5个基站，显示资源编号和信号强度",
+  "expected_sql": "SELECT resource_id, avg_signal_strength FROM network_resources WHERE resource_type = '基站' ORDER BY avg_signal_strength ASC LIMIT 5"
+ },
+ {
+  "id": "th06",
+  "domain": "telecom",
+  "difficulty": "hard",
+  "dims": "明细表条件聚合 + NULL 组处理",
+  "question": "统计各漫游伙伴的漫游通话总费用",
+  "expected_sql": "SELECT roaming_partner, SUM(total_fee) AS total_fee FROM cdr_detail WHERE roaming_flag = 1 AND roaming_partner IS NOT NULL GROUP BY roaming_partner ORDER BY total_fee DESC"
+ },
+ {
+  "id": "th07",
+  "domain": "telecom",
+  "difficulty": "medium",
+  "dims": "多聚合（计数 + 金额求和）同维度输出",
+  "question": "统计各支付状态的账单数量以及未付金额合计",
+  "expected_sql": "SELECT payment_status, COUNT(*) AS cnt, SUM(unpaid_amount) AS unpaid_total FROM monthly_bills GROUP BY payment_status"
+ },
+ {
+  "id": "th08",
+  "domain": "telecom",
+  "difficulty": "medium",
+  "dims": "JOIN 产品表按类型聚合(而非按产品 id)",
+  "question": "统计各套餐类型的订购数量",
+  "expected_sql": "SELECT p.product_type, COUNT(*) AS cnt FROM subscriptions s JOIN products p ON s.product_id = p.product_id GROUP BY p.product_type"
+ },
+ {
+  "id": "th09",
+  "domain": "telecom",
+  "difficulty": "hard",
+  "dims": "时间维度按月聚合求和",
+  "question": "统计各月的账单总金额，按月份升序排列",
+  "expected_sql": "SELECT substr(billing_month, 1, 7) AS ym, SUM(total_amount) AS total FROM monthly_bills GROUP BY ym ORDER BY ym"
+ }
+]
