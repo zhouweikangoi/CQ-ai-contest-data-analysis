@@ -122,3 +122,34 @@ def test_locate_ignores_unrelated_questions():
     from core.table_qa import _locate_answer
     df = pd.DataFrame({"a": [1, 2], "b": [3, 4]})
     assert _locate_answer(df, "统计各产品的销量总和") is None  # 无定位特征 → 交回常规链路
+
+
+# ── 表格解析：HTML 分支不能静默降级 ──
+
+def test_parse_table_html_is_parsed_not_flattened():
+    """HTML 表格必须解析成多列。
+
+    缺 lxml 时 pd.read_html 抛 ImportError，被 parse_table 的 `except: pass` 吞掉，
+    随后整段 HTML 被当 markdown 解析成「一列、内容是整段 HTML」——题面问
+    「第 2 列叫什么」必然答错，而链路不报错。这是 2026-11 审计发现的真实缺陷，
+    requirements.txt 已显式声明 lxml；本测试同时充当依赖完整性闸门。
+    """
+    from core.table_qa import parse_table
+    html = (
+        "```html\n<table><thead><tr><th>0</th><th>1</th></tr></thead>"
+        "<tbody><tr><td>name</td><td>kenta</td></tr></tbody></table>\n```"
+    )
+    df = parse_table(html)
+    assert len(df.columns) == 2, f"HTML 未正确解析，得到 {len(df.columns)} 列：{list(df.columns)[:2]}"
+    assert list(df.columns) == ["0", "1"]
+    assert df.iloc[0, 0] == "name"
+
+
+def test_parse_table_markdown_keeps_empty_header_placeholder():
+    """markdown 双管道空表头要补 col_N，不能被吞成一列"""
+    from core.table_qa import parse_table
+    md = "| | 销量 | 金额 |\n|---|---|---|\n| A | 10 | 100 |\n| B | 20 | 200 |"
+    df = parse_table(md)
+    assert len(df.columns) == 3
+    assert df.columns[0] == "col_0"
+    assert list(df.iloc[0]) == ["A", "10", "100"]

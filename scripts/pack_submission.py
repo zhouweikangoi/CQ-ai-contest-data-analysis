@@ -33,7 +33,7 @@ DB_EXCLUDE = ["sample.db", "dirty_test.db", "ghost_test.db", "ghost_api.db"]
 
 # 目录级排除（含子目录）
 EXCLUDE_DIRS = [
-    ".git", ".idea", ".zcode", ".pytest_cache", "__pycache__",
+    ".git", ".idea", ".zcode", ".pytest_cache", "__pycache__", ".agents",
     "node_modules", "archive", "datasets", "output/_measure",
     "frontend/test-results", "frontend/playwright-report",
     "frontend_tmp", "smart-data-assistant", ".trae-html-share-packages",

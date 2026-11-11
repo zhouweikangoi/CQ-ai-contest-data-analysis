@@ -7,6 +7,10 @@ python-multipart>=0.0.6
 openpyxl>=3.1
 pandas>=2.0
 numpy>=1.24
+# HTML 表格解析：pd.read_html 缺 lxml 会直接 ImportError，被 except 吞掉后
+# 整段 HTML 会被当 markdown 解析成一列字符串（见 core/table_qa.py::parse_table）
+lxml>=5.0
+html5lib>=1.1
 pymysql>=1.1
 psycopg2-binary>=2.9
 chromadb>=0.4
