@@ -88,3 +88,6 @@ ppt_assets/
 *.bak
 *.bak-*
 *.backup-*.json
+
+# Office 打开文件时的临时锁文件（~$xxx.pptx）
+~$*
