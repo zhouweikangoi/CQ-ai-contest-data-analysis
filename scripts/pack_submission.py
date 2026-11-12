@@ -47,8 +47,10 @@ EXCLUDE_DIRS = [
 #       （若列进 EXCLUDE_DIRS，排除判断会先短路，--no-exe 开关永远失效）
 # 注 3：赛题1：智能数据分析系统/结构化数据 同理，由 --with-raw 控制
 EXCLUDE_GLOBS = [
-    "*.log", "*.pyc", "*.bak", ".env", ".env.*", "~$*",
+    "*.log", "*.pyc", "*.bak", "*.bak-*",      # *.bak-* = 带时间戳的时点备份（PPT 改造前留的）
+    ".env", ".env.*", "~$*",
     "backend/.env.bak*", "*.tmp",
+    "_probe_*.py",                              # 一次性数据探测脚本，评审无价值
 ]
 # 交付物必需项（缺失即 FAIL）
 REQUIRED_ITEMS = {
