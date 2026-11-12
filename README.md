@@ -316,7 +316,9 @@ curl http://127.0.0.1:8000/api/metrics
 | **泛化验证：held-out 30 题逻辑正确率** | **100%**（30/30）；其中索引无任何近似题的严格子集 16 题为 **100%**（16/16）；结果集合一致 90.0%（27/30） |
 | **泛化验证：RAG 开/关对照** | 30 题逐题判定**完全相同**（提升 0、回退 0）——能力来自表结构上下文 + 静态 few-shot + 规则，非检索记忆 |
 | 官方样例答案匹配（6 道） | 完全一致 |
-| 后端单元测试 | **503 passed / 26 skipped**（skipped 为需真实 LLM 的分层用例，加 `LLM_SMOKE=1 SEMANTIC_REGRESSION=1` 后 26 passed） |
+| 后端单元测试 | **562 passed / 26 skipped**（skipped 为需真实 LLM 的分层用例，加 `LLM_SMOKE=1 SEMANTIC_REGRESSION=1` 后 26 passed） |
+| 桌面端单元测试 | **32 passed**（`frontend` 下 `npm run test:desktop`，覆盖悬浮球几何 / `app://` 路径解析 / netstat 解析，不需要 Electron 运行时） |
+| 异构库导入测试 | **58 passed**（模拟驱动锁逻辑）+ **真实 MySQL 8.0.45 端到端**（`verify_mysql_live.py`，6 项值校验全过）+ **真实 PostgreSQL 17.10 端到端**（`verify_pg_live.py`，31 项断言全过，含 26 列「声明类型 vs `typeof()`」核对） |
 
 ## 📚 文档
 

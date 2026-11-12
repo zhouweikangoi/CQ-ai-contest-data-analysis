@@ -9,6 +9,7 @@
     "lint": "oxlint",
     "preview": "vite preview",
     "test:e2e": "playwright test",
+    "test:desktop": "node --test electron/test/",
     "desktop": "electron electron/main.cjs",
     "build:desktop": "vite build && electron-builder --win"
   },
@@ -41,6 +42,7 @@
     "productName": "智能数据分析助手",
     "files": [
       "electron/**",
+      "!electron/test/**",
       "dist/**",
       "package.json"
     ],

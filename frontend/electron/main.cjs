@@ -12,6 +12,13 @@ const path = require("path");
 const fs = require("fs");
 const { pathToFileURL } = require("url");
 
+// 纯逻辑抽到 lib/：几何计算、app:// 路径解析、netstat 解析都不依赖
+// Electron 运行时，可以用 `npm run test:desktop` 直接测（node:test）。
+// 主进程只保留"需要 Electron API 的那一层"，避免逻辑和副作用绑死。
+const geom = require("./lib/geometry.cjs");
+const appurl = require("./lib/appurl.cjs");
+const netstat = require("./lib/netstat.cjs");
+
 // 托盘图标（32x32 紫色渐变圆，与悬浮球视觉一致，base64 内嵌免外部资源）
 const TRAY_ICON_B64 = [
   "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABCElEQVR4nOVXUQrCMAxN0v56RpWB",
@@ -27,12 +34,8 @@ const TRAY_ICON_B64 = [
 // - 面板形态 PANEL_H：点击球打开的面板占满窗口
 // 球固定在窗口垂直中间（top: 50%）：120 高窗口球在 y=60，700 高窗口球在
 // y=350 → 形态切换时窗口 y 偏移 (PANEL_H-BALL_H)/2 = 290 保持球屏幕位置不变
-const WIN_W = 440;
-const BALL_H = 120;
-const PANEL_H = 700;
-// 全屏展开尺寸（对话内全屏查看）
-const EXPAND_W = 1440;
-const EXPAND_H = 900;
+// 尺寸常量与几何计算统一放在 lib/geometry.cjs（可单测）
+const { WIN_W, BALL_H, PANEL_H } = geom;
 
 // 打包版（app.isPackaged=true）加载内置 dist；开发模式加载 vite dev
 const isDev = !app.isPackaged;
@@ -57,12 +60,20 @@ function savePos(x, y) {
 
 // 边界保护：窗口至少 60px 留在主屏幕工作区内，防止飞出屏幕后无法找回
 // winH 参数化：球形态（120）与面板形态（700）的可达 y 范围不同
+// 计算本体在 lib/geometry.cjs，这里只补上 Electron 的 workArea 来源
 function clampToScreen(x, y, winH = PANEL_H) {
+  return geom.clampToScreen(x, y, winH, screen.getPrimaryDisplay().workArea);
+}
+
+// 回到面板形态（440×700）：位置记忆优先，无记忆则右侧居中后钳制。
+// 全屏还原与快捷键呼出两处都要用，合并成一处避免两份拷贝走偏。
+function restoreToPanel() {
+  if (!win) return;
   const { workArea } = screen.getPrimaryDisplay();
-  return {
-    x: Math.max(workArea.x - WIN_W + 60, Math.min(workArea.x + workArea.width - 60, x)),
-    y: Math.max(workArea.y, Math.min(workArea.y + workArea.height - winH, y)),
-  };
+  const base = loadPos() || geom.defaultPos(workArea, PANEL_H);
+  const { x, y } = geom.clampToScreen(base.x, base.y, PANEL_H, workArea);
+  win.setBounds({ x, y, width: WIN_W, height: PANEL_H });
+  windowExpanded = false;
 }
 
 // 后端进程（打包后自动拉起）
@@ -146,14 +157,10 @@ async function waitBackendOrHint(win, maxMs = 25000, stepMs = 1500) {
 
 function createWindow() {
   const { workArea } = screen.getPrimaryDisplay();
-  const saved = loadPos();
   // 越界修正：旧版本 bug 可能把窗口位置保存到屏幕外（球不可见），强制拉回
   // 启动为球形态（BALL_H 高）
-  const { x, y } = clampToScreen(
-    saved ? saved.x : workArea.x + workArea.width - WIN_W - 8,
-    saved ? saved.y : workArea.y + Math.round((workArea.height - BALL_H) / 2),
-    BALL_H
-  );
+  const base = loadPos() || geom.defaultPos(workArea, BALL_H);
+  const { x, y } = geom.clampToScreen(base.x, base.y, BALL_H, workArea);
 
   win = new BrowserWindow({
     width: WIN_W,
@@ -195,22 +202,25 @@ function createWindow() {
       const url = new URL(req.url);
       // app:// 是标准协议，app://xxx.html 会把 xxx.html 解析成 host、pathname 变成 ""，
       // 这里统一还原为路径，否则 app://backend-offline.html 会被映射到 index.html
-      let pathname = url.pathname;
-      if (url.hostname && (pathname === "/" || pathname === "")) pathname = "/" + url.hostname;
+      const pathname = appurl.normalizeAppPath(url.hostname, url.pathname);
+
       // API 转发
-      if (pathname.startsWith("/api/")) {
+      if (appurl.isApiPath(pathname)) {
         const target = "http://127.0.0.1:8000" + pathname + url.search;
         return net.fetch(target, {
           method: req.method,
           headers: req.headers,
-          body: ["POST", "PUT", "PATCH"].includes(req.method) ? await req.arrayBuffer() : undefined,
+          body: appurl.hasRequestBody(req.method) ? await req.arrayBuffer() : undefined,
         });
       }
-      // 静态文件（路径穿越防护）
-      let filePath = path.join(distDir, decodeURIComponent(pathname));
-      if (pathname === "/" || pathname === "") filePath = path.join(distDir, "index.html");
-      if (!filePath.startsWith(distDir)) return new Response("forbidden", { status: 403 });
-      return net.fetch(pathToFileURL(filePath).toString());
+      // 静态文件：穿越防护用 path.relative 判越界（startsWith 会被同前缀
+      // 兄弟目录绕过，且畸形 %编码 会抛 URIError 让请求挂起）
+      const resolved = appurl.resolveStaticPath(distDir, pathname);
+      if (!resolved.ok) {
+        const escape = resolved.reason === "escape";
+        return new Response(escape ? "forbidden" : "bad request", { status: escape ? 403 : 400 });
+      }
+      return net.fetch(pathToFileURL(resolved.filePath).toString());
     });
     win.loadURL("app://index.html?desktop=1");
     // 后端若始终起不来，界面会一直空转 —— 改为显示明确的启动指引页
@@ -300,23 +310,24 @@ ipcMain.on("get-cursor-pos", (e) => {
 
 // ── IPC：面板形态切换（球形态 440×120 ↔ 面板形态 440×700） ──
 // 球固定在窗口垂直中间（top: 50%）：120 高窗口球在 y=60，700 高窗口球在
-// y=350 → 切换时窗口 y 偏移 (PANEL_H-BALL_H)/2 = 290，保持球屏幕位置基本
-// 不变（面板形态 clamp 到屏幕内，极端位置会有 ≤6px 修正）。
+// y=350 → 切换时窗口 y 偏移 (PANEL_H-BALL_H)/2 = 290，中部区域球屏幕位置
+// 严格不变。注意贴底/贴顶时不成立：面板 700 高放不进屏幕下半部分，只能
+// clamp 到边界，球会被推高最多 290px（设计约束，见 geometry.test.cjs）。
 // 幂等：先按当前高度判断形态，同形态直接返回（防重复调用导致 y 反复偏移）
 const panelMode = () => {
   if (!win) return "ball";
-  return win.getBounds().height >= 500 ? "panel" : "ball";
+  return geom.isPanelMode(win.getBounds().height) ? "panel" : "ball";
 };
 ipcMain.on("window-panel-open", () => {
   if (!win || panelMode() === "panel") return;
   const [wx, wy] = win.getPosition();
-  const { x, y } = clampToScreen(wx, wy - (PANEL_H - BALL_H) / 2, PANEL_H);
+  const { x, y } = clampToScreen(wx, wy + geom.panelShift("open"), PANEL_H);
   win.setBounds({ x, y, width: WIN_W, height: PANEL_H });
 });
 ipcMain.on("window-panel-close", () => {
   if (!win || panelMode() === "ball") return;
   const [wx, wy] = win.getPosition();
-  const { x, y } = clampToScreen(wx, wy + (PANEL_H - BALL_H) / 2, BALL_H);
+  const { x, y } = clampToScreen(wx, wy + geom.panelShift("close"), BALL_H);
   win.setBounds({ x, y, width: WIN_W, height: BALL_H });
 });
 
@@ -337,16 +348,7 @@ ipcMain.on("window-expand", () => {
 });
 // 全屏查看还原 → 面板形态（440×700）
 ipcMain.on("window-restore", () => {
-  if (!win) return;
-  const { workArea } = screen.getPrimaryDisplay();
-  const saved = loadPos();
-  const { x, y } = clampToScreen(
-    saved ? saved.x : workArea.x + workArea.width - WIN_W - 8,
-    saved ? saved.y : workArea.y + Math.round((workArea.height - PANEL_H) / 2),
-    PANEL_H
-  );
-  win.setBounds({ x, y, width: WIN_W, height: PANEL_H });
-  windowExpanded = false;
+  restoreToPanel();
 });
 
 // ── 全局快捷键：Ctrl+Alt+Space 呼出/隐藏（复用托盘切换逻辑） ──
@@ -361,17 +363,8 @@ function showHideWindow() {
   if (!win) return;
   if (win.isVisible()) win.hide();
   else {
-    if (windowExpanded) {
-      const { workArea } = screen.getPrimaryDisplay();
-      const saved = loadPos();
-      const { x, y } = clampToScreen(
-        saved ? saved.x : workArea.x + workArea.width - WIN_W - 8,
-        saved ? saved.y : workArea.y + Math.round((workArea.height - PANEL_H) / 2),
-        PANEL_H
-      );
-      win.setBounds({ x, y, width: WIN_W, height: PANEL_H });
-      windowExpanded = false;
-    }
+    // 全屏状态下呼出：先回面板形态，否则 1440×900 定格挡住整个桌面
+    if (windowExpanded) restoreToPanel();
     win.show();
     win.focus();
   }
@@ -414,23 +407,22 @@ function createTray() {
 // 覆盖两种启动方式：打包模式（Electron spawn 的后端，含 uvicorn --reload
 // 孙进程）与开发模式（bat 独立 cmd 窗口起的后端/vite）
 function killPortProcess(port) {
+  let out;
   try {
-    const out = execSync(`netstat -ano | findstr :${port} | findstr LISTENING`, {
+    // 这里不做 LISTENING 二次过滤：状态判断交给 parseListeners，
+    // 它对 TCP 要求 LISTENING、UDP 全收，且按端口精确比对（findstr 是子串匹配）
+    out = execSync(`netstat -ano | findstr :${port}`, {
       encoding: "utf8",
       windowsHide: true,
     });
-    const pids = new Set(
-      out
-        .split(/\r?\n/)
-        .map((l) => l.trim().split(/\s+/).pop())
-        .filter(Boolean)
-    );
-    for (const pid of pids) {
-      try {
-        execSync(`taskkill /T /F /PID ${pid}`, { stdio: "ignore", windowsHide: true });
-      } catch { /* 进程可能已退出 */ }
-    }
-  } catch { /* 端口无监听 */ }
+  } catch {
+    return; // 端口无监听：findstr 无匹配时退出码非 0
+  }
+  for (const pid of netstat.parseListeners(out, port)) {
+    try {
+      execSync(`taskkill /T /F /PID ${pid}`, { stdio: "ignore", windowsHide: true });
+    } catch { /* 进程可能已退出 */ }
+  }
 }
 
 function quitAll() {

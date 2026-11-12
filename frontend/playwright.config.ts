@@ -19,7 +19,9 @@ export default defineConfig({
   },
   webServer: [
     {
-      command: "python -m uvicorn main:app --host 127.0.0.1 --port 8000",
+      // 允许用 PYTHON 指定解释器：系统 python 的依赖可能被其他项目污染，
+      // 这里指到项目自带的 venv 更稳（默认仍走 PATH 里的 python）
+      command: `${process.env.PYTHON ?? "python"} -m uvicorn main:app --host 127.0.0.1 --port 8000`,
       cwd: "../backend",
       url: "http://127.0.0.1:8000/api/health",
       reuseExistingServer: true,

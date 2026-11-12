@@ -10,7 +10,9 @@ import logging
 import re
 import sqlite3
 import unicodedata
+import uuid
 from datetime import date, datetime, time, timedelta
+from decimal import Decimal
 from pathlib import Path
 
 import openpyxl
@@ -549,14 +551,133 @@ def import_csv(file_path: str, domain: str, table_name: str | None = None, progr
 
 # ─── 数据库类型映射 ────────────────────────────────────────────
 
+# 方言相关 SQL 集中一处：便于逐条断言"没有把 MySQL 的语句抄到 PG 分支"。
+# 历史 bug 的类型：SHOW TABLES / DESCRIBE 是 MySQL 专有，pg_tables 是 PG 专有，
+# 两者混用会直接报语法错误（而不是返回空），用户看到的是"连接成功但零张表"。
+REMOTE_SQL = {
+    "mysql": {
+        "list_tables": "SHOW TABLES",
+        # MySQL 标识符用反引号
+        "describe": "DESCRIBE `{table}`",
+        "select_all": "SELECT * FROM `{table}`",
+    },
+    "postgresql": {
+        # pg_tables 只含当前库，且 schemaname='public' 才是用户默认 schema
+        "list_tables": "SELECT tablename FROM pg_tables WHERE schemaname = 'public'",
+        # information_schema 的列名是 snake_case 小写，%s 为 psycopg2 占位符
+        "describe": (
+            "SELECT column_name, data_type FROM information_schema.columns "
+            "WHERE table_name = %s AND table_schema = 'public' ORDER BY ordinal_position"
+        ),
+        # PG 标识符用双引号（大写/保留字表名不加引号会被折叠成小写）
+        "select_all": 'SELECT * FROM "{table}"',
+    },
+}
+
+# 整数型 token（按完整词匹配，不能用子串——见下方 _map_db_type_to_sqlite）
+_INT_TOKENS = {
+    "int", "integer", "bigint", "smallint", "tinyint", "mediumint",
+    "int2", "int4", "int8",
+    "serial", "bigserial", "smallserial", "serial2", "serial4", "serial8",
+}
+_REAL_TOKENS = {
+    "float", "float4", "float8", "double", "real",
+    "decimal", "numeric", "dec", "fixed",
+}
+# `money` 故意不放进 _REAL_TOKENS：psycopg2 把 PG 的 money 解成**按 lc_monetary
+# 本地化的字符串**（实测 `'$1,234.56'`），不是 float/Decimal。声明成 REAL 会
+# 让数值列里躺着无法解析的文本——SQLite 动态类型不报错，但 SUM()/AVG() 会把它
+# 当 0，聚合静默出错（真机实测：c_money 声明 REAL、typeof() 返回 text）。
+# 落到 TEXT 至少声明与内容一致；需要数值分析时应在查询里显式 `money::numeric`。
+_BOOL_TOKENS = {"boolean", "bool"}
+
+# SQLite 的 INTEGER 是有符号 64 位；MySQL 的 BIGINT UNSIGNED 能存到 2^64-1。
+# 实测 18446744073709551615 绑定会抛 OverflowError 并中断整批。
+_SQLITE_INT_MIN = -(2 ** 63)
+_SQLITE_INT_MAX = 2 ** 63 - 1
+
+
 def _map_db_type_to_sqlite(type_str: str) -> str:
-    """将 MySQL/PostgreSQL 类型映射为 SQLite 类型"""
-    t = type_str.upper()
-    if any(k in t for k in ("INT", "SERIAL", "BIGINT", "SMALLINT", "TINYINT")):
+    """将 MySQL/PostgreSQL 类型映射为 SQLite 类型
+
+    必须按**完整词**匹配：旧实现用 `"INT" in t` 判断，`POINT`（几何点）、
+    `INTERVAL`（时间间隔）、`PRINT` 都会命中 `INT`，被错误建成 INTEGER 列。
+    同理 `REAL` 是 `REALTY` 等词的前缀，子串匹配同样会误伤。
+
+    解析步骤：去掉长度/精度修饰 → 小写 → 按空格与下划线切词 → 集合取交。
+    `numeric(10,2)` → {numeric}；`timestamp with time zone` → {timestamp, with,
+    time, zone}（落到 TEXT）；`double precision` → {double, precision}（REAL）。
+    """
+    t = (type_str or "").strip()
+    base = re.sub(r"\([^)]*\)", "", t).strip().lower()
+    tokens = set(re.split(r"[\s_]+", base))
+    if tokens & _BOOL_TOKENS:
         return "INTEGER"
-    if any(k in t for k in ("FLOAT", "DOUBLE", "DECIMAL", "NUMERIC", "REAL", "MONEY")):
+    # BIGINT UNSIGNED 上限 2^64-1 超出 SQLite 有符号 64 位，落 TEXT 保精度。
+    # 不能落 REAL：18 位整数转双精度只剩 15~16 位有效数字，主键会撞号。
+    if "bigint" in tokens and "unsigned" in tokens:
+        return "TEXT"
+    if tokens & _INT_TOKENS:
+        return "INTEGER"
+    if tokens & _REAL_TOKENS:
         return "REAL"
     return "TEXT"
+
+
+def _coerce_value(v):
+    """把远程驱动返回的 Python 原生对象压成 sqlite3 可绑定的类型
+
+    psycopg2 默认把 PG 类型解成真实 Python 对象，而 sqlite3 的绑定层只认
+    None/int/float/str/bytes。探针实测（scripts/_probe_pg_types.py）：
+
+        Decimal(NUMERIC)   FAIL  InterfaceError
+        UUID(uuid)         FAIL  InterfaceError
+        dict(list)(jsonb)  FAIL  InterfaceError
+        list(ARRAY)        FAIL  InterfaceError
+        timedelta(interval)FAIL  InterfaceError
+
+    关键点：`executemany` 遇到任一不可绑定值会抛异常并**整批放弃**，
+    结果是整张表进 failed —— 不是某一格 NULL，是一张表都没进来。
+    一个含 NUMERIC 金额或 UUID 主键的 PG 库，基本上每张表都会踩到。
+
+    取舍说明：NUMERIC→float 会丢十进制精度（SQLite 无 Decimal 类型，
+    REAL 只有双精度）。金额场景若需绝对精确，应在查询层用 ROUND 收敛，
+    而不是指望存储层保留 Decimal —— SQLite 本身做不到。
+    """
+    if v is None:
+        return None
+    # bool 是 int 的子类，必须排在 int 判断之前（否则会原样透传 True）
+    if isinstance(v, bool):
+        return int(v)
+    if isinstance(v, int):
+        # 超范围整数（MySQL BIGINT UNSIGNED 最大 2^64-1）转文本保精度。
+        # 不能转 float：18 位整数进双精度会丢末尾数字，主键直接撞号。
+        if v < _SQLITE_INT_MIN or v > _SQLITE_INT_MAX:
+            return str(v)
+        return v
+    if isinstance(v, (float, str)):
+        return v
+    if isinstance(v, bytes):
+        return v
+    if isinstance(v, Decimal):
+        return float(v)
+    if isinstance(v, memoryview):
+        return bytes(v)
+    if isinstance(v, uuid.UUID):
+        return str(v)
+    if isinstance(v, timedelta):
+        # str(timedelta) 形如 "1 day, 0:00:00"，可读且可逆性要求不高
+        return str(v)
+    if isinstance(v, datetime):
+        # 用空格分隔（而非 isoformat 默认的 T），与 SQLite 默认适配器保持一致，
+        # 避免新旧数据混存两种写法导致字符串比较排序错乱
+        return v.isoformat(sep=" ")
+    if isinstance(v, (date, time)):
+        return v.isoformat()
+    if isinstance(v, (dict, list, tuple)):
+        # jsonb / ARRAY：存 JSON 文本，下游用 json_extract 取值
+        return json.dumps(v, ensure_ascii=False, default=str)
+    return str(v)
 
 
 # ─── MySQL / PostgreSQL 导入 ──────────────────────────────────
@@ -607,32 +728,20 @@ def _import_from_db(
         if tables_to_import:
             table_names = tables_to_import
         else:
-            if db_type == "mysql":
-                remote_cursor.execute("SHOW TABLES")
-            else:
-                remote_cursor.execute(
-                    "SELECT tablename FROM pg_tables WHERE schemaname = 'public'"
-                )
+            remote_cursor.execute(REMOTE_SQL[db_type]["list_tables"])
             table_names = [row[0] for row in remote_cursor.fetchall()]
 
         for tname in table_names:
             safe_name = re.sub(r"[^\w]", "_", tname)
             try:
+                describe_sql = REMOTE_SQL[db_type]["describe"]
                 if db_type == "mysql":
-                    remote_cursor.execute(f"DESCRIBE `{tname}`")
-                    columns_info = remote_cursor.fetchall()
-                    col_names = [col[0] for col in columns_info]
-                    col_types_raw = [col[1] for col in columns_info]
+                    remote_cursor.execute(describe_sql.format(table=tname))
                 else:
-                    remote_cursor.execute("""
-                        SELECT column_name, data_type
-                        FROM information_schema.columns
-                        WHERE table_name = %s AND table_schema = 'public'
-                        ORDER BY ordinal_position
-                    """, (tname,))
-                    columns_info = remote_cursor.fetchall()
-                    col_names = [col[0] for col in columns_info]
-                    col_types_raw = [col[1] for col in columns_info]
+                    remote_cursor.execute(describe_sql, (tname,))
+                columns_info = remote_cursor.fetchall()
+                col_names = [col[0] for col in columns_info]
+                col_types_raw = [col[1] for col in columns_info]
 
                 if not col_names:
                     continue
@@ -664,10 +773,7 @@ def _import_from_db(
                 )
                 local_conn.commit()
 
-                if db_type == "mysql":
-                    remote_cursor.execute(f"SELECT * FROM `{tname}`")
-                else:
-                    remote_cursor.execute(f'SELECT * FROM "{tname}"')
+                remote_cursor.execute(REMOTE_SQL[db_type]["select_all"].format(table=tname))
 
                 quoted_h = ", ".join(f'"{h}"' for h in col_names)
                 placeholders = ", ".join(["?" for _ in col_names])
@@ -679,7 +785,10 @@ def _import_from_db(
                     rows = remote_cursor.fetchmany(5000)
                     if not rows:
                         break
-                    batch = [tuple(row) for row in rows]
+                    # 必须逐值压平：psycopg2 会返回 Decimal/UUID/dict/timedelta，
+                    # 这些类型 sqlite3 绑定层不认，executemany 会整批失败，
+                    # 表现为"这张表没导进来"而不是"这几格为空"。
+                    batch = [tuple(_coerce_value(v) for v in row) for row in rows]
                     local_cursor.executemany(sql_insert, batch)
                     actual_count += len(batch)
                 local_conn.commit()
@@ -690,6 +799,16 @@ def _import_from_db(
                 # error=None，用户以为 N 张表都进来了，实际少了几张——数据缺失
                 # 在下游是查不出来的（查询只是结果偏少，不会报错）。改为记账上报。
                 failed.append({"table": tname, "error": f"{type(e).__name__}: {e}"})
+                # 已写入的行要撤销：executemany 逐行执行，中途抛错不会回滚前面
+                # 的行。实测 huge_ids 报 failed 但表里留了 1 行——failed 的语义
+                # 是"整表没导入"，半截表比没表更危险（下游查到少量数据，看不出
+                # 少了一半）。这里回滚并删表，保持"要么整张、要么没有"。
+                try:
+                    local_conn.rollback()
+                    local_conn.execute(f'DROP TABLE IF EXISTS "{safe_name}"')
+                    local_conn.commit()
+                except Exception:
+                    pass
                 continue
 
         if failed and not imported_tables:
