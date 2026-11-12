@@ -86,4 +86,5 @@ ppt_assets/
 # 工具与本地备份（不入库）
 .agents/
 *.bak
+*.bak-*
 *.backup-*.json
