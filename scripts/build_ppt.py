@@ -560,7 +560,7 @@ tb(s, M + 0.22, 3.86, 4.11, 0.44,
     (" 题", {"size": 13, "color": ACCENT, "bold": True})], inline=True, anchor="b")
 tb(s, M + 0.22, 4.30, 4.11, 0.28, "全部交付 · 赛题唯一客观分项", size=12, color=ACCENT, bold=True)
 tb(s, M + 0.22, 4.66, 4.11, 0.62,
-   ["680 条结构化零执行失败 ＋ 787 道非结构化全量产出",
+   ["680 条 SQL 零执行失败 ＋ 787 道非结构化全量产出",
     "id 逐条校验：无缺失、无多余、无重复、无空值"],
    size=11, color=TEXT, spacing=1.25, space_after=2)
 vline(s, 5.35, 1.40, 4.05)
@@ -621,14 +621,15 @@ tb(s, M, 6.05, 12.13, 0.80,
 s = prs.slides.add_slide(prs.slide_layouts[6])
 page_base(s, "多数据源接入与脏数据加固", "工程鲁棒性")
 tb(s, M, 1.45, 5.6, 0.3, "支持 5 类数据源（赛题要求 ≥ 3 类）", size=13.5, color=ACCENT, bold=True)
-srcs = [("SQLite", "本地文件，开箱即用"), ("Excel / CSV", "自动识别表头与编码"),
-        ("MySQL", "一次性迁移为本地只读快照"), ("PostgreSQL", "同上，避免线上直连风险")]
-yy = 1.88
+srcs = [("SQLite", "本地文件，开箱即用"), ("Excel", ".xlsx 多行表头自动合并"),
+        ("CSV", "GBK / UTF-8 自动嗅探"), ("MySQL", "一次性迁移为本地只读快照"),
+        ("PostgreSQL", "同上，避免线上直连风险")]
+yy = 1.86
 for name, desc in srcs:
     dot(s, M + 0.02, yy + 0.09)
     tb(s, M + 0.28, yy, 1.75, 0.3, name, size=13, color=PRIMARY, bold=True)
     tb(s, M + 2.05, yy + 0.015, 3.5, 0.3, desc, size=12, color=TEXT)
-    yy += 0.44
+    yy += 0.42
 vline(s, 6.30, 1.45, 3.60)
 tb(s, 6.85, 1.45, 5.6, 0.3, "脏数据加固（都来自真实踩坑）", size=13.5, color=ACCENT, bold=True)
 hard = [
