@@ -1,9 +1,16 @@
 # -*- coding: utf-8 -*-
 """生成赛题展示 PPT（15 页）。
 
-【注意】当前答辩用的是 docs/展示PPT_智能数据分析系统.pptx，那是手工迭代过的
-15 页版本；本脚本产出的版式与文字仅为早期基线，重生成会覆盖掉后续手工改进。
-改 PPT 请直接改 pptx，改完同步本脚本对应条目即可，不要拿脚本覆盖线上文件。
+【11-13 重设计】本脚本已与线上 15 页版本逐页对齐（文本集合一致），并作为
+唯一真源使用：`python scripts/build_ppt.py` 可直接重生成线上文件。
+
+改版依据 docs/答辩叙事_赛题对齐.md：
+- 换掉两页"自嗨项"（混合 RAG → 并发与横向扩展；慢 SQL 治理 → 数据边界与安全）
+- P4 首行证据并入 1467 题（赛题唯一客观分）
+- P10 把"1467 题全量交付"从脚注提到台面，补左下空档
+- 修正陈旧数字：单测 309/562 → 569；提示规则 27 条 → 17 条
+
+改 PPT 的流程：改本脚本 → 重生成 → `scripts/check_ppt_layout.py` 自检 → 抽页核看。
 
 所有数字均取自仓库实测，来源：
 - backend/data/benchmark_results.json（金标准 45 题）
@@ -27,7 +34,7 @@ from pptx.enum.chart import XL_CHART_TYPE, XL_LABEL_POSITION, XL_LEGEND_POSITION
 from pptx.enum.shapes import MSO_SHAPE
 from pptx.enum.text import MSO_ANCHOR, PP_ALIGN
 from pptx.oxml import parse_xml
-from pptx.oxml.ns import qn
+from pptx.oxml.ns import nsdecls, qn
 from pptx.util import Emu, Inches, Pt
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -176,6 +183,15 @@ def dot(slide, x, y, d=0.085, color=ACCENT):
     return o
 
 
+def hide_label(series, idx):
+    """关掉某个数据点的标签（段太薄时标签会压到相邻段上）。"""
+    el = series.points[idx].data_label._get_or_add_dLbl()
+    for child in list(el):
+        if child.tag != qn("c:idx"):
+            el.remove(child)
+    el.append(parse_xml(f'<c:delete {nsdecls("c")} val="1"/>'))
+
+
 def pic(slide, path, x, y, w=None, h=None, *, border=True, caption=None):
     """按原始比例放入 (x,y,w,h) 框内，居中；可选细边框与图注。"""
     iw, ih = Image.open(path).size
@@ -213,18 +229,23 @@ def page_base(slide, title, kicker=None):
        f"2026 重庆人工智能竞赛 · 赛题一　　 {PAGE['n']:02d}", size=9.5, color=MUTED, align="r")
 
 
-def stat_row(slide, y, items, *, num_size=34, gap_rule=True, x=M, w=None, h=0.95):
-    """一排大数字 + 说明，用极细分隔线分栏（不用色条）。"""
+def stat_row(slide, y, items, *, num_size=34, gap_rule=True, x=M, w=None, h=0.95,
+             num_color=ACCENT, label_color=MUTED):
+    """一排大数字 + 说明，用极细分隔线分栏（不用色条）。
+
+    封面色底是深色，需传 num_color/label_color，否则默认的深色文字看不见。
+    """
     w = w if w is not None else (W - 2 * M)
     n = len(items)
     cell = w / n
     for i, (num, unit, label) in enumerate(items):
         cx = x + i * cell
-        runs = [(num, {"size": num_size, "color": ACCENT, "bold": True})]
+        runs = [(num, {"size": num_size, "color": num_color, "bold": True})]
         if unit:
-            runs.append((unit, {"size": 13, "color": ACCENT, "bold": True}))
+            runs.append((unit, {"size": 13, "color": num_color, "bold": True}))
         tb(slide, cx, y, cell - 0.25, 0.66, runs, align="l", anchor="b", inline=True)
-        tb(slide, cx, y + 0.62, cell - 0.25, 0.5, label, size=12.5, color=MUTED, spacing=1.15)
+        tb(slide, cx, y + 0.62, cell - 0.25, 0.50, label, size=12.5, color=label_color,
+           spacing=1.15)
         if gap_rule and i:
             vline(slide, cx - 0.16, y + 0.05, 0.95)
 
@@ -249,7 +270,7 @@ prs = Presentation()
 prs.slide_width = Inches(W)
 prs.slide_height = Inches(H)
 prs.core_properties.title = "智能数据分析系统 · 展示 PPT"
-prs.core_properties.author = "匿名提交（按赛事要求隐去团队信息）"
+prs.core_properties.author = "计科追梦人 · 周伟康 曹然军 陈亭宇 阳思宇"
 
 # ── 1. 封面 ──────────────────────────────────────────
 s = prs.slides.add_slide(prs.slide_layouts[6])
@@ -263,10 +284,10 @@ tb(s, M, 1.78, 11.5, 1.15, "智能数据分析系统", size=52, color=WHITE, bol
 tb(s, M, 3.00, 11.5, 0.45, "用自然语言与数据对话 —— 提问即分析，秒出 SQL、图表与专业报告",
    size=19, color="C3CDDD")
 stat_row(s, 4.05, [
-    ("91.1", " %", "45 题金标准人工裁决的逻辑正确率"),
+    ("91.1", "%", "45 题金标准人工逐题裁决的逻辑正确率"),
     ("1467", " 题", "赛题 680 + 787 道全部交付"),
     ("133.7", " 万行", "三域 24 张表的真实数据规模"),
-], num_size=32)
+], num_size=32, num_color=ACCENT_ON_DARK, label_color="93A6C0")
 tb(s, M, 5.95, 11.5, 0.9,
    [("2026 年 11 月", {"size": 14, "color": "DCE3EE", "bold": True}),
     ("参赛队：计科追梦人　｜　周伟康 · 曹然军 · 陈亭宇 · 阳思宇　｜　指导教师：吴勇、蒋春利", {"size": 12.5, "color": "8A9BB0"})],
@@ -285,7 +306,7 @@ pairs = [
 ]
 ans = [
     ("说人话就能查", "中文提问直出 SQL 与结果，附执行成功的 SQL 原文可核对"),
-    ("口径内置在引擎里", "27 条分层提示规则约束分组粒度、时间锚点与 JOIN 取舍"),
+    ("口径内置在引擎里", "17 条分层提示规则约束分组粒度、时间锚点与 JOIN 取舍"),
     ("分析与报告自动跟上", "图表、决策报告、异常检测与趋势预测随查询一次给全"),
 ]
 y = 1.85
@@ -294,7 +315,7 @@ for (k, v), (k2, v2) in zip(pairs, ans):
     tb(s, M, y + 0.33, 5.4, 0.6, v, size=12.5, color=TEXT, spacing=1.3)
     tb(s, 7.0, y, 5.4, 0.3, k2, size=15, color=ACCENT, bold=True)
     tb(s, 7.0, y + 0.33, 5.4, 0.6, v2, size=12.5, color=TEXT, spacing=1.3)
-    y += 1.32
+    y += 1.42
 rect(s, 0, 6.12, W, 0.62, fill=ACCENT_LT)
 tb(s, M, 6.12, 11.5, 0.62, "目标：把「提问 → SQL → 结果 → 结论」整条链路压缩成一次对话。",
    size=14.5, color=ACCENT, bold=True, anchor="m")
@@ -308,7 +329,7 @@ layers = [
     ("能力层", ["Text2SQL 引擎", "混合 RAG 检索", "决策报告生成", "自动数据建模", "表格智能问答"]),
     ("护栏层", ["安全校验链 S1→S2→S3", "执行预算 30s / 90s", "确定性 SQL 等价改写"]),
     ("数据层", ["SQLite 多域库（24 表 / 133.7 万行）", "本地向量与 BM25 索引", "Excel/CSV/MySQL/PG 接入"]),
-    ("模型层", ["DeepSeek 主通道", "平台推理备用通道（故障自动降级）"]),
+    ("模型层", ["DeepSeek 主通道", "九天 / 焕新私有化通道（.env 一行切换）"]),
 ]
 y, rh, gap = 1.45, 0.70, 0.155
 for i, (name, chips) in enumerate(layers):
@@ -329,7 +350,7 @@ tb(s, M, 6.68, 12.13, 0.3,
 s = prs.slides.add_slide(prs.slide_layouts[6])
 page_base(s, "赛题要求 → 我们的实现 → 可验证证据", "能力对照")
 rows = [
-    ("结构化数据自然语言查询", "Text2SQL 引擎 ＋ S1→S3 安全校验链", "680 / 680 零执行失败（S1→S3 校验 + 定向重试兜底）"),
+    ("结构化数据自然语言查询", "Text2SQL 引擎 ＋ 17 条规则 ＋ S1→S3 校验", "1467 题全量交付（唯一客观分）；680 条 SQL 零执行失败"),
     ("多数据源适配（≥ 3 类）", "SQLite / Excel / CSV / MySQL / PostgreSQL", "5 类 > 要求 3 类；MySQL 与 PostgreSQL 真机跑通"),
     ("结果呈现（表格 / 图表 / SQL）", "结果表 ＋ 自动图表 ＋ SQL 原文折叠展示", "6 组样例，随包提交逐条可核"),
     ("智能决策报告生成", "多维子查询拆解 ＋ 报告结构编排", "报告样例，随包提交可核"),
@@ -362,17 +383,15 @@ steps = [
     ("① 表结构语义增强", "中文表名/字段说明 + 取值样例，让模型看懂业务含义"),
     ("② 值域注入", "枚举列的真实取值随提示词一起下发，避免编造分类值"),
     ("③ 17 条分层规则", "分组粒度、时间锚点、JOIN 取舍、输出列选择逐条约束"),
-    ("④ 三层安全校验", "S1 正则预检 → S2 sqlparse 语法 → S3 EXPLAIN dry-run"),
+    ("④ 三层安全校验", "S1 正则预检 → S2 sqlparse → S3 EXPLAIN 试跑"),
     ("⑤ 定向修正重试", "按报错类型（无此列 / 语法错 / 0 行）回灌重生成"),
 ]
-cw, ov = 2.48, 0.26
+cw, gap = (12.13 - 4 * 0.14) / 5, 0.14
 for i, (t, d) in enumerate(steps):
-    cx = M + i * (cw - ov)
+    cx = M + i * (cw + gap)
     rect(s, cx, 1.62, cw, 1.42, fill=CARD if i < 4 else ACCENT_LT, line=RULE, radius=0.10)
     tb(s, cx + 0.16, 1.76, cw - 0.32, 0.3, t, size=12.5, color=PRIMARY, bold=True)
     tb(s, cx + 0.16, 2.12, cw - 0.32, 0.85, d, size=11, color=TEXT, spacing=1.25)
-    if i < 4:
-        arrow(s, cx + cw - 0.20, 2.24, 0.16, 0.18, color="CDD3E4")
 rect(s, M, 3.42, 12.13, 1.02, fill=ACCENT_LT, radius=0.06)
 tb(s, M + 0.24, 3.42, 11.6, 1.02,
    [("时间口径硬约束：", {"size": 13.5, "color": ACCENT, "bold": True}),
@@ -386,36 +405,53 @@ stat_row(s, 4.78, [
     ("0", " 条", "慢 SQL 巡检复查中的执行超时"),
 ], num_size=33)
 
-# ── 6. 混合 RAG ───────────────────────────────────────
+# ── 6. 并发与横向扩展 ─────────────────────────────────
 s = prs.slides.add_slide(prs.slide_layouts[6])
-page_base(s, "混合 RAG：让模型「见过」同类问题再动笔", "核心能力二")
-stages = [
-    ("① 双路召回", "bge-m3 向量（1024 维）\n+ BM25（jieba 分词）", PRIMARY_LT, PRIMARY),
-    ("② RRF 融合", "k=60 排名倒数融合\n规避单一召回的偏科", CARD, PRIMARY),
-    ("③ 交叉编码器重排", "bge-reranker-base\n对候选精排取 Top-N", CARD, PRIMARY),
-    ("④ Few-shot 注入", "最相似的历史问答\n作为示例写进提示词", ACCENT_LT, ACCENT),
+page_base(s, "同时用会怎样：压过，也扩过", "工程承载")
+stat_row(s, 1.42, [
+    ("496", " QPS", "单机 50 并发 /api/health（治理前 59）"),
+    ("4.3", " ×", "慢请求对无关请求的 P95 放大（治理前 13.8×）"),
+    ("1.42", " ×", "2 worker 对 1 worker 总吞吐（907 → 1285）"),
+], num_size=31)
+hline(s, M, 2.76, 12.13)
+
+tb(s, M, 2.92, 5.95, 0.3, "多 worker 的难点不是开进程，是四处进程内状态",
+   size=13, color=PRIMARY, bold=True)
+states = [
+    ("①", "上传进度", "POST 落在 A、进度查询落在 B → 进度条停在 waiting"),
+    ("②", "表结构缓存", "各 worker 各自失效 → SQL 引用已被删除的列"),
+    ("③", "值域缓存", "同上，值域提示过期 → 枚举值幻觉回潮"),
+    ("④", "监控落库", "WAL 单写者，逐请求 commit → 加 worker 白加"),
 ]
-cw2 = (12.13 - 3 * 0.34) / 4
-for i, (t, d, bg, fg) in enumerate(stages):
-    cx = M + i * (cw2 + 0.34)
-    rect(s, cx, 1.55, cw2, 1.55, fill=bg, line=RULE, radius=0.10)
-    tb(s, cx + 0.18, 1.70, cw2 - 0.36, 0.3, t, size=13.5, color=fg, bold=True)
-    tb(s, cx + 0.18, 2.08, cw2 - 0.36, 0.9, d.split("\n"), size=12, color=TEXT, spacing=1.35,
-       space_after=2)
-    if i < 3:
-        arrow(s, cx + cw2 + 0.045, 2.22, 0.25, 0.2, color="CDD3E4")
-stat_row(s, 3.40, [
-    ("768", " 条", "SQL few-shot 语料（官方样例 + 金标准 + 线上自积累）"),
-    ("787", " 条", "表格问答题目索引，支撑题库语义匹配"),
-    ("3", " 项", "启动自检项：嵌入维度 / BM25 索引 / 重排模型"),
-], num_size=32)
-rect(s, M, 4.62, 12.13, 1.02, fill=ACCENT_LT, radius=0.06)
-tb(s, M + 0.24, 4.62, 11.6, 1.02,
-   [("为什么值得做：", {"size": 13.5, "color": ACCENT, "bold": True}),
-    ("索引维度不匹配、BM25 文件缺失、重排模型未缓存这三类故障，原本都会被 try/except 吞掉并静默降级为"
-     "「检索返回空」。现在启动时逐项自检并在日志告警，坏掉会说出来，而不是悄悄变笨。",
-     {"size": 12.5, "color": TEXT})],
-   anchor="m", spacing=1.3, inline=True)
+yy = 3.34
+for num, name, desc in states:
+    tb(s, M, yy, 0.34, 0.3, num, size=12.5, color=ACCENT, bold=True)
+    tb(s, M + 0.36, yy, 1.58, 0.3, name, size=12.5, color=PRIMARY, bold=True)
+    tb(s, M + 1.98, yy, 3.95, 0.46, desc, size=11.5, color=TEXT, spacing=1.2)
+    yy += 0.46
+
+vline(s, 6.62, 2.92, 2.10)
+tb(s, 6.95, 2.92, 5.80, 0.3, "解法：共享库存版本号，不引 Redis", size=13, color=ACCENT, bold=True)
+sols = [
+    "进程内状态外置到 SQLite（WAL ＋ busy_timeout），同机跨进程可见",
+    "命中缓存前比对 epoch 版本号，1 秒节流；进度改存快照，SSE 改轮询",
+    "不引 Redis：交付形态是「一个 zip 解压即用」，加 Redis 就破坏零依赖",
+]
+yy = 3.34
+for t_ in sols:
+    dot(s, 6.97, yy + 0.09, color=ACCENT)
+    tb(s, 7.23, yy, 5.45, 0.42, t_, size=11.5, color=TEXT, spacing=1.2)
+    yy += 0.60
+
+rect(s, M, 5.24, 12.13, 0.98, fill=ACCENT_LT, radius=0.06)
+tb(s, M + 0.24, 5.24, 11.60, 0.98,
+   [("边界：", {"size": 13, "color": ACCENT, "bold": True}),
+    ("单机已扩到多进程——WORKERS 默认 1，改一行环境变量即开；跨机器要 Redis ＋ 反向代理与 PostgreSQL，"
+     "这层没做，也不声称做了。", {"size": 12, "color": TEXT})],
+   anchor="m", spacing=1.28, inline=True)
+tb(s, M, 6.44, 12.13, 0.3,
+   "压测脚本随包提交可复现；绝对 QPS 随机器状态浮动，故报量级不报精确值。",
+   size=11.5, color=MUTED)
 
 # ── 7. 自动建模 ───────────────────────────────────────
 s = prs.slides.add_slide(prs.slide_layouts[6])
@@ -425,43 +461,62 @@ kv_rows(s, 1.52, [
                 "（偏离几个 σ / 超出哪个 IQR 区间），结论可逐点追溯。"),
     ("趋势与预测", "线性回归 ＋ 指数平滑；留出尾部 3 期做回测，给出 MAE / RMSE / MAPE，"
                  "并与「沿用训练段最后一个值」的朴素基线对比，回答「预测到底准不准」。"),
-    ("季节检测", "对周期 [3, 4, 6, 12] 做强度分解（纯 numpy 实现），强度 ≥ 0.3 才判定存在季节性，"
-               "避免把噪声说成周期。"),
+    ("季节检测", "对周期 [3, 4, 6, 12] 做强度分解（纯 numpy 实现），强度 ≥ 0.3 才判定存在季节性——"
+               "阈值是我们的经验值，宁可漏判，也不把噪声说成周期。"),
     ("边界护栏", "横截面数据自动分流为分布分析，不硬套趋势与预测；无时间列时明确标注「趋势基于行序，仅供参考」；"
                "数据点不足时先尝试生成明细行 SQL，仍不足就如实报「数值不足」而不硬建模。"),
-], label_w=2.1, row_h=0.86, gap=0.42)
+], label_w=2.1, row_h=0.80, gap=0.34)
 tb(s, M, 6.22, 12.13, 0.55,
    [("这一层的幻觉面接近于零：", {"size": 13, "color": ACCENT, "bold": True}),
     ("所有统计量（含预测值与回测指标）均由 Python 计算，大模型只负责把它们翻译成人话。",
      {"size": 12.5, "color": TEXT})], spacing=1.3, inline=True)
 
-# ── 8. 慢 SQL 治理 ────────────────────────────────────
+# ── 8. 数据边界与安全 ─────────────────────────────────
 s = prs.slides.add_slide(prs.slide_layouts[6])
-page_base(s, "一次真实的性能事故：从 150 秒到 0.16 秒", "核心能力四 · 可靠性")
-rect(s, M, 1.48, 5.85, 1.62, fill=CARD, line=RULE, radius=0.08)
-tb(s, M + 0.28, 1.62, 5.3, 0.32, "治理前", size=13, color=MUTED, bold=True)
-tb(s, M + 0.28, 1.94, 5.3, 0.76,
-   [("150", {"size": 40, "color": "9AA1AE", "bold": True}),
-    (" 秒以上未完成", {"size": 13.5, "color": "9AA1AE", "bold": True})], anchor="b", inline=True)
-tb(s, M + 0.28, 2.74, 5.3, 0.3, "10 万行风险监控表，355 个组合，相关子查询逐行重算",
+page_base(s, "数据能出去多少：三道闸门，一行配置", "To B 交付")
+gates = [
+    ("① 库不出本机", ["SQLite 文件、SQL 执行、聚合与图表", "全在本地完成，全量数据不出本机。"]),
+    ("② 出网只带样本", ["问题文本、表结构，与最多 50 行结果样本", "（摘要/报告 30、问答 50、判型 5）。"]),
+    ("③ 样本先脱敏", ["姓名 / 电话 / 证件 / 邮箱 / 卡号 / 地址", "掩码为 张*、138****1234；数值列原样"]),
+]
+cw3 = (12.13 - 2 * 0.30) / 3
+for i, (t, d) in enumerate(gates):
+    cx = M + i * (cw3 + 0.30)
+    rect(s, cx, 1.44, cw3, 1.42, fill=CARD, line=RULE, radius=0.08)
+    tb(s, cx + 0.22, 1.60, cw3 - 0.44, 0.3, t, size=13, color=ACCENT, bold=True)
+    tb(s, cx + 0.22, 1.96, cw3 - 0.44, 0.80, d, size=11.5, color=TEXT, spacing=1.3, space_after=1)
+
+tb(s, M, 3.06, 5.85, 0.3, "账号与权限：做了的", size=13, color=PRIMARY, bold=True)
+done = [
+    "注册 / 登录 / 登出，token 7 天，会话按用户隔离",
+    "管理接口双控：本机回环放行；远程须带 X-Admin-Token，常量时间比对，未配置一律拒绝",
+    "判断来源不信任 X-Forwarded-For，该头可伪造",
+]
+for t_, yy in zip(done, (3.48, 3.96, 4.68)):
+    dot(s, M + 0.02, yy + 0.09, color=PRIMARY_MD)
+    tb(s, M + 0.26, yy, 5.50, 0.46, t_, size=11.5, color=TEXT, spacing=1.22)
+
+vline(s, 6.52, 3.06, 1.90)
+tb(s, 6.85, 3.06, 5.85, 0.3, "没做的，如实说", size=13, color=MUTED, bold=True)
+todo = [
+    "RBAC 角色体系与行级数据权限",
+    "独立审计流水（现在只能查会话与消息）",
+    "SSO / 统一身份对接",
+]
+for t_, yy in zip(todo, (3.48, 3.96, 4.44)):
+    dot(s, 6.87, yy + 0.09, color="B9BEC9")
+    tb(s, 7.13, yy, 5.50, 0.3, t_, size=11.5, color=TEXT)
+
+rect(s, M, 5.30, 12.13, 1.06, fill=ACCENT_LT, radius=0.06)
+tb(s, M + 0.24, 5.42, 11.60, 0.34,
+   [("要全程内网：", {"size": 13, "color": ACCENT, "bold": True}),
+    ("LLM_PROVIDER 从 deepseek 切到 platform（焕新 / 九天私有化推理），改一行 .env，上层代码零改动。",
+     {"size": 12, "color": TEXT})], inline=True)
+tb(s, M + 0.24, 5.82, 11.60, 0.32,
+   "这也是我们对「国产化」的答法——模型不是硬编码，是一个配置项。", size=11.5, color=TEXT)
+tb(s, M, 6.50, 12.13, 0.3,
+   "说准一句话：提示词里含表结构与值域样例，这部分会到模型侧——我们说「数据不出本机」，不说「数据不出域」。",
    size=11.5, color=MUTED)
-rect(s, 6.88, 1.48, 5.85, 1.62, fill=ACCENT_LT, line=ACCENT, radius=0.08)
-tb(s, 7.16, 1.62, 5.3, 0.32, "确定性等价改写后", size=13, color=ACCENT, bold=True)
-tb(s, 7.16, 1.94, 5.3, 0.76,
-   [("0.16", {"size": 40, "color": ACCENT, "bold": True}),
-    (" 秒", {"size": 13.5, "color": ACCENT, "bold": True})], anchor="b", inline=True)
-tb(s, 7.16, 2.74, 5.3, 0.3, "改写为 IN + GROUP BY 子查询，结果集与原写法逐行一致",
-   size=11.5, color=TEXT)
-arrow(s, 6.46, 2.18, 0.34, 0.24, color="CDD3E4")
-kv_rows(s, 3.24, [
-    ("病因", "A.col = (SELECT MAX(x) FROM T WHERE T.k = A.k) 这类相关子查询，对外层每一行"
-             "重复执行一次内层查询，代价是 O(N×M)：10 万行 × 355 组，10 万行数据 150 秒都跑不完。"),
-    ("止血一 · 真超时", "SQLite 没有 query_timeout pragma，PRAGMA 设置无效。改用 set_progress_handler "
-                     "按单调时钟中断，实现校验 30 秒、最终执行 90 秒的两档预算。"),
-    ("止血二 · 确定性改写", "改写为 (A.k, A.col) IN (SELECT k, MAX(x) FROM T GROUP BY k)：不调用大模型、"
-                       "保留并列行、匹配不上时原样执行，所以不会引入语义漂移。"),
-    ("验证", "对 680 条提交 SQL 做全量慢查询巡检：0 条超时、0 条报错，最慢 2.83 秒；9 条 1 秒以上已逐条复查。"),
-], label_w=2.5, row_h=0.68, gap=0.28, body_size=12.5)
 
 # ── 9. 难点与取舍 ─────────────────────────────────────
 s = prs.slides.add_slide(prs.slide_layouts[6])
@@ -483,15 +538,32 @@ tb(s, M, 6.28, 12.13, 0.5,
 # ── 10. 评测结果 ──────────────────────────────────────
 s = prs.slides.add_slide(prs.slide_layouts[6])
 page_base(s, "评测结果", "实测数据")
-tb(s, M, 1.45, 4.6, 4.7,
-   [("91.1%", {"size": 30, "color": ACCENT, "bold": True, "space_after": 2}),
-    ("金标准评测逻辑正确（41 / 45 题人工裁决）", {"size": 12, "color": MUTED, "space_after": 20}),
-    ("77.8%", {"size": 30, "color": ACCENT, "bold": True, "space_after": 2}),
-    ("逐字完全匹配（35 / 45 题）", {"size": 12, "color": MUTED, "space_after": 20}),
-    ("4 题", {"size": 30, "color": ACCENT, "bold": True, "space_after": 2}),
-    ("未达一致的失败样本，已逐题归因", {"size": 12, "color": MUTED})],
-   spacing=1.1)
-vline(s, 5.35, 1.48, 4.65)
+tb(s, M, 1.30, 4.55, 0.72,
+   [("91.1", {"size": 42, "color": ACCENT, "bold": True}),
+    ("%", {"size": 22, "color": ACCENT, "bold": True})],
+   anchor="b", inline=True)
+tb(s, M, 2.10, 4.55, 0.30, "45 题金标准 · 逻辑正确（41 题，逐题人工裁决）", size=12, color=MUTED)
+hline(s, M, 2.56, 4.55)
+tb(s, M, 2.66, 1.55, 0.34,
+   [("77.8", {"size": 22, "color": TEXT, "bold": True}),
+    ("%", {"size": 12, "color": TEXT, "bold": True})], inline=True, anchor="b")
+tb(s, M + 1.52, 2.72, 3.00, 0.3, "逐字完全匹配（35 / 45）", size=11.5, color=MUTED)
+tb(s, M, 3.08, 1.55, 0.34,
+   [("4", {"size": 22, "color": TEXT, "bold": True}),
+    (" 题", {"size": 12, "color": TEXT, "bold": True})], inline=True, anchor="b")
+tb(s, M + 1.52, 3.14, 3.00, 0.3, "未达一致，已逐题归因", size=11.5, color=MUTED)
+
+# 赛题唯一的客观分项，从脚注提到台面
+rect(s, M, 3.78, 4.55, 1.62, fill=ACCENT_LT, radius=0.06)
+tb(s, M + 0.22, 3.86, 4.11, 0.44,
+   [("1467", {"size": 26, "color": ACCENT, "bold": True}),
+    (" 题", {"size": 13, "color": ACCENT, "bold": True})], inline=True, anchor="b")
+tb(s, M + 0.22, 4.30, 4.11, 0.28, "全部交付 · 赛题唯一客观分项", size=12, color=ACCENT, bold=True)
+tb(s, M + 0.22, 4.66, 4.11, 0.62,
+   ["680 条结构化零执行失败 ＋ 787 道非结构化全量产出",
+    "id 逐条校验：无缺失、无多余、无重复、无空值"],
+   size=11, color=TEXT, spacing=1.25, space_after=2)
+vline(s, 5.35, 1.40, 4.05)
 cd = CategoryChartData()
 cd.categories = ["简单（12 题）", "中等（15 题）", "困难（18 题）"]
 cd.add_series("逐字完全匹配", (91.7, 80.0, 66.7))
@@ -520,17 +592,25 @@ plot.has_data_labels = True
 dl = plot.data_labels
 dl.number_format = '0.0"%"'
 dl.number_format_is_linked = False
-dl.font.size = Pt(10.5)
+dl.font.size = Pt(9.5)
 dl.font.color.rgb = RGBColor.from_string(WHITE)
 dl.font.name = CJK
 dl.position = XL_LABEL_POSITION.CENTER
+# 最浅那段（未达一致）底浅，白字看不清，单独换深灰
+for _p in plot.series[2].points:
+    _p.data_label.font.size = Pt(9)
+    _p.data_label.font.color.rgb = RGBColor.from_string("4B5563")
+    _p.data_label.font.name = CJK
+# 简单列的「未达一致」只有 8.3%，段太薄；中等列该值为 0，标签会飘在柱顶 → 都隐藏
+hide_label(plot.series[2], 0)
+hide_label(plot.series[2], 1)
 ch.value_axis.maximum_scale = 100.0
 ch.value_axis.has_major_gridlines = True
 ch.value_axis.major_gridlines.format.line.color.rgb = RGBColor.from_string(RULE)
 ch.value_axis.major_gridlines.format.line.width = Pt(0.5)
 ch.value_axis.tick_labels.font.size = Pt(10)
 ch.category_axis.tick_labels.font.size = Pt(11)
-tb(s, M, 6.10, 12.13, 0.62,
+tb(s, M, 6.05, 12.13, 0.80,
    [("口径说明：", {"size": 12, "color": ACCENT, "bold": True}),
     ("（本页为示例库清洗后口径：已停用 11 条含原题的示例）「逐字完全匹配」= 与参考答案 SQL 逐字等价；"
      "「结果或行数一致」= 结果集一致或行数一致，仅写法/个别值不同；"
@@ -563,11 +643,11 @@ for h_ in hard:
     dot(s, 6.87, yy + 0.09, color="B9BEC9")
     tb(s, 7.13, yy, 5.6, 0.3, h_, size=12, color=TEXT)
     yy += 0.42
-rect(s, M, 4.02, 12.13, 1.00, fill=ACCENT_LT, radius=0.06)
-tb(s, M + 0.24, 4.02, 11.6, 1.00,
+rect(s, M, 4.02, 12.13, 0.92, fill=ACCENT_LT, radius=0.06)
+tb(s, M + 0.24, 4.02, 11.6, 0.92,
    [("一个具体案例：", {"size": 13, "color": ACCENT, "bold": True}),
     ("成绩域里存在名为「通用学术英语 1」的列，列名含空格与数字，未加双引号时 SQLite 直接报 "
-     "near \"1\": syntax error。我们在字段渲染、提示规则第 27 条、语法报错提示三处同时修好。",
+     "near \"1\": syntax error。我们在字段渲染、提示规则、语法报错提示三处同时修好。",
      {"size": 12, "color": TEXT})], anchor="m", spacing=1.3, inline=True)
 kv_rows(s, 5.18, [
     ("上传即用", "上传 Excel / CSV 后自动建库、抽取表结构与值域、生成该域的问答上下文，无需手工建模。"),
@@ -578,7 +658,7 @@ kv_rows(s, 5.18, [
 s = prs.slides.add_slide(prs.slide_layouts[6])
 page_base(s, "工程质量与可靠性", "交付质量")
 stat_row(s, 1.42, [
-    ("309", " 个", "后端单元测试通过（另有 26 个需真实 LLM 的分层用例跳过）"),
+    ("569", " 个", ["后端单元测试通过（含 7 条多 worker 测试）", "另 26 个需真实 LLM 的用例跳过"]),
     ("11", " 轮", "对话流仿真全部通过：查询 / 追问 / 元问题 / 报告 / 建模 / 异常输入"),
     ("0", " 条", "注入与越权探测成功；只读白名单 + 语法校验 + dry-run 三层拦截"),
 ], num_size=32)
@@ -586,8 +666,8 @@ kv_rows(s, 3.05, [
     ("稳定性", "双通道大模型互备：主通道故障自动降级到备用推理服务，启动时校验备用通道参数是否齐全。"),
     ("可观测", "启动自检输出嵌入维度、索引条数、BM25 与重排模型状态；另有慢 SQL 巡检脚本与结果行列数指标。"),
     ("可复现", "同一问题的时间口径锚定数据快照基准日，不随运行日期漂移；提交 SQL 与答案文件随包提交，可逐条复核。"),
-    ("安全与合规", "接口密钥只存 .env（不入库、不进提交包）；打包脚本自动排除数据库、上传目录与缓存，"
-               "并校验必需交付物是否齐全。"),
+    ("安全与合规", "密钥只存 .env：开发 Key 不入库，包内仅附额度受限的评审 Key；打包排除数据库、上传目录与缓存，"
+               "并校验交付物齐全。"),
 ], label_w=1.9, row_h=0.68, gap=0.30, body_size=12.5)
 
 # ── 13. 系统界面 ──────────────────────────────────────
