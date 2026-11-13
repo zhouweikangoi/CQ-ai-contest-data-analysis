@@ -331,6 +331,27 @@ def clear_column_values_cache(domain: str | None = None) -> None:
         _ranges_cache.clear()
         _asof_demoted.update(DOMAIN_ASOF)
 
+    # 让别的 worker 也知道：它们的值域/基准日缓存同样过期了
+    try:
+        from core import runtime_state
+        runtime_state.bump_epoch("schema:*" if not domain else f"schema:{domain}")
+    except Exception:
+        pass
+
+
+def _maybe_invalidate(domain: str) -> None:
+    """别的 worker 上传/删域后，本进程这三份缓存也要失效（带秒级节流）"""
+    try:
+        from core.db import epoch_changed
+        if not epoch_changed(domain, "text2sql"):
+            return
+    except Exception:
+        return
+    _values_cache.pop(domain, None)
+    _asof_cache.pop(domain, None)
+    for k in [k for k in _ranges_cache if k[0] == domain]:
+        _ranges_cache.pop(k, None)
+
 
 # 推定基准日时排除的未来计划/排期类日期列（最大值可延伸到数据"现在"之后）
 _ASOF_EXCLUDE_KW = (
@@ -385,6 +406,7 @@ def get_domain_asof(domain: str) -> Optional[str]:
     降级或未登记域走动态扫描。基准日是历史快照数据里"距今/未来N月"类
     相对时间的锚点。
     """
+    _maybe_invalidate(domain)
     if domain in _asof_cache:
         return _asof_cache[domain]
     asof: Optional[str] = DOMAIN_ASOF.get(domain)
@@ -539,6 +561,7 @@ def _load_column_values(domain: str) -> dict:
     域如 education/contact 等也能注入）；DISTINCT 探测有早停，仅 ≤15 个取值
     且非纯数值的低基数列注入 prompt。
     """
+    _maybe_invalidate(domain)
     cached = _values_cache.get(domain)
     if cached is not None:
         return cached
@@ -592,6 +615,7 @@ def _load_table_ranges(domain: str, table: str, columns: list[dict]) -> dict:
     - JSON 文本列：模型猜错格式（如 {"股票": 0.8} 写成 "股票":8）
     """
     key = (domain, table)
+    _maybe_invalidate(domain)
     if key in _ranges_cache:
         return _ranges_cache[key]
 

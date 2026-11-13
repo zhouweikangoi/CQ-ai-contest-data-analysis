@@ -10,16 +10,66 @@ from pathlib import Path
 # 确保 backend 目录在 path 中
 
 from config import Config
+from core import runtime_state
 
 # ── 表结构缓存 ──
 # get_table_schemas 被 11 处调用（Text2SQL / 安全校验 / 列值域 / 元问题），
 # 且每次都要逐表 COUNT(*)；缓存后一次问答只读一次表结构。
 SCHEMA_CACHE_TTL_SECONDS = 60.0
-_SCHEMA_CACHE: dict[str, tuple[float, list[dict]]] = {}
+_SCHEMA_CACHE: dict[tuple[str, str], tuple[float, list[dict]]] = {}
 _SCHEMA_LOCK = threading.Lock()
 # 每个域一把构建锁：并发 miss 时只允许一个请求真正读库（防缓存击穿）
-_SCHEMA_BUILD_LOCKS: dict[str, threading.Lock] = {}
+_SCHEMA_BUILD_LOCKS: dict[tuple[str, str], threading.Lock] = {}
 _BUILD_LOCK_GUARD = threading.Lock()
+
+# ── 跨 worker 失效 ──
+# 上传/删表只发生在某一个 worker 上，它 clear 的只是自己的内存缓存。
+# 其它 worker 靠比对共享库里的版本号得知「表结构变了」，否则会一直用旧结构
+# 生成 SQL（引用已删除的列）。比对按 CACHE_EPOCH_CHECK_SECONDS 节流，
+# 默认 1 秒——比 TTL 便宜得多，也不会让每次问答都多打一次库。
+_EPOCH_SEEN: dict[tuple[str, str], tuple[float, tuple[int, int], str]] = {}
+_EPOCH_GUARD = threading.Lock()
+_EPOCH_KEY_ALL = "schema:*"
+
+
+def _epoch_key(domain: str) -> str:
+    return f"schema:{domain}"
+
+
+def _current_epoch(domain: str) -> tuple[int, int]:
+    return (runtime_state.get_epoch(_EPOCH_KEY_ALL),
+            runtime_state.get_epoch(_epoch_key(domain)))
+
+
+def _epoch_changed(domain: str, consumer: str = "db") -> bool:
+    """本域表结构在别的进程里被改过吗（带节流）
+
+    ``consumer`` 用来隔离各缓存自己的"上次看到的版本"——否则 schema 缓存读到
+    变化后把基线一更新，text2sql 的值域缓存就永远看不到这次变化了。
+    首次调用只记录基线并返回 False（不能因为"没见过"就无谓丢弃缓存）。
+    """
+    interval = float(getattr(Config, "CACHE_EPOCH_CHECK_SECONDS", 1.0) or 0)
+    if interval <= 0:
+        return False
+    slot = (consumer, domain)
+    path = getattr(Config, "RUNTIME_DB_PATH", "")
+    now = time.time()
+    with _EPOCH_GUARD:
+        seen = _EPOCH_SEEN.get(slot)
+        if seen and seen[2] != path:
+            seen = None          # 换了共享库（测试/切库）：基线作废，重新记录
+        if seen and now - seen[0] < interval:
+            return False
+    cur = _current_epoch(domain)
+    with _EPOCH_GUARD:
+        prev = _EPOCH_SEEN.get(slot)
+        _EPOCH_SEEN[slot] = (now, cur, path)
+    return prev is not None and prev[2] == path and prev[1] != cur
+
+
+def epoch_changed(domain: str, consumer: str) -> bool:
+    """给其它模块用的公开入口（text2sql 的值域/区间/基准日缓存）"""
+    return _epoch_changed((domain or Config.DEFAULT_DOMAIN).strip().lower(), consumer)
 
 
 def get_connection(domain: str = "", readonly: bool = True) -> sqlite3.Connection:
@@ -111,12 +161,21 @@ def get_table_schemas(domain: str = "", max_age: float | None = None) -> list[di
         max_age: 缓存有效期（秒），None 用默认 60 秒；传 0 可强制重读
     """
     key = (domain or Config.DEFAULT_DOMAIN).strip().lower()
+    # 缓存键必须带上库文件路径：同一个域名的库文件可能被换掉（重传、切换数据源、
+    # 测试里 monkeypatch 到临时库）。只按域名做键会把"另一个库的表结构"当成命中，
+    # 表现是生成 SQL 引用根本不存在的表——这类错很难从现象倒推回缓存。
+    cache_key = (key, str(Config.get_db_path(key)))
     ttl = SCHEMA_CACHE_TTL_SECONDS if max_age is None else float(max_age)
     now = time.time()
 
+    # 别的 worker 上传/删表后，本进程的缓存虽未过期但已经不对了
+    if _epoch_changed(key):
+        with _SCHEMA_LOCK:
+            _SCHEMA_CACHE.pop(cache_key, None)
+
     if ttl > 0:
         with _SCHEMA_LOCK:
-            hit = _SCHEMA_CACHE.get(key)
+            hit = _SCHEMA_CACHE.get(cache_key)
         if hit and now - hit[0] <= ttl:
             return hit[1]
 
@@ -125,31 +184,46 @@ def get_table_schemas(domain: str = "", max_age: float | None = None) -> list[di
     # 互相争抢磁盘 IO——实测单次 42ms 的读取在 20 并发下退化成 10 秒级。
     if ttl > 0:
         with _BUILD_LOCK_GUARD:
-            build_lock = _SCHEMA_BUILD_LOCKS.setdefault(key, threading.Lock())
+            build_lock = _SCHEMA_BUILD_LOCKS.setdefault(cache_key, threading.Lock())
         with build_lock:
             now = time.time()
             with _SCHEMA_LOCK:
-                hit = _SCHEMA_CACHE.get(key)
+                hit = _SCHEMA_CACHE.get(cache_key)
             if hit and now - hit[0] <= ttl:
                 return hit[1]
             schemas = _read_table_schemas(key)
             with _SCHEMA_LOCK:
-                _SCHEMA_CACHE[key] = (now, schemas)
+                _SCHEMA_CACHE[cache_key] = (now, schemas)
             return schemas
 
     schemas = _read_table_schemas(key)
     with _SCHEMA_LOCK:
-        _SCHEMA_CACHE[key] = (now, schemas)
+        _SCHEMA_CACHE[cache_key] = (now, schemas)
     return schemas
 
 
 def clear_schema_cache(domain: str | None = None) -> None:
-    """失效表结构缓存（导入/上传/删表后必须调用，否则会读到旧表结构）"""
+    """失效表结构缓存（导入/上传/删表后必须调用，否则会读到旧表结构）
+
+    除了清本进程内存，还要 bump 共享库里的版本号——否则多 worker 时
+    只有处理这次请求的那个进程知道表结构变了。
+    """
     with _SCHEMA_LOCK:
         if domain is None:
             _SCHEMA_CACHE.clear()
         else:
-            _SCHEMA_CACHE.pop((domain or Config.DEFAULT_DOMAIN).strip().lower(), None)
+            k = (domain or Config.DEFAULT_DOMAIN).strip().lower()
+            # 键是 (域名, 库路径)，要把该域名下所有库的条目都清掉
+            for ck in [c for c in _SCHEMA_CACHE if c[0] == k]:
+                _SCHEMA_CACHE.pop(ck, None)
+
+    try:
+        if domain is None:
+            runtime_state.bump_epoch(_EPOCH_KEY_ALL)
+        else:
+            runtime_state.bump_epoch(_epoch_key((domain or Config.DEFAULT_DOMAIN).strip().lower()))
+    except Exception:
+        pass  # 共享库不可用时退化为单进程可见性，不影响本次请求
 
 
 def _read_table_schemas(domain: str = "") -> list[dict]:

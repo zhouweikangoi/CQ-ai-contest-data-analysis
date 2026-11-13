@@ -1,7 +1,6 @@
 """
 FastAPI 应用入口
 """
-import asyncio
 import logging
 import time
 
@@ -18,7 +17,11 @@ from api.cap_meta import router as cap_meta_router
 from api.auth import router as auth_router
 from api.conversations import router as conversations_router
 from api.admin import router as admin_router
-from core.metrics import record_request, get_metrics
+from core.metrics import enqueue_request, flush_pending, get_metrics
+
+import atexit
+
+atexit.register(flush_pending)  # 进程退出前把监控队列刷干净
 
 logger = logging.getLogger(__name__)
 
@@ -88,9 +91,14 @@ async def _startup():
 class MetricsMiddleware(BaseHTTPMiddleware):
     """请求耗时统计（慢查询 >5s 打日志，供 /api/metrics 查询）
 
-    落库是**同步 SQLite IO**：直接在 async dispatch 里调用会阻塞事件循环，
-    实测 50 并发下 /api/health 的 P50 从 19ms 涨到 836ms（QPS 59）。
-    因此放线程池执行——单次请求的监控开销不该拖慢所有其它请求。
+    落库曾经是**同步 SQLite IO**：直接在 async dispatch 里调用会阻塞事件循环，
+    实测 50 并发下 /api/health 的 P50 从 19ms 涨到 836ms（QPS 59）——先改成
+    ``to_thread`` 放线程池。
+
+    但线程池只解决了"不阻塞事件循环"，没解决"所有请求抢同一个库的写锁"：
+    metrics.db 在 WAL 下仍只允许一个写者，于是它成了跨进程单点，实测加第二个
+    worker 只快 1.08 倍。现在改为 ``enqueue_request``：请求路径只进内存队列，
+    后台线程每 250ms/200 条批量落库。**请求路径上不再有任何监控 IO**。
     """
 
     async def dispatch(self, request, call_next):
@@ -98,11 +106,10 @@ class MetricsMiddleware(BaseHTTPMiddleware):
         response = await call_next(request)
         duration = time.perf_counter() - start
         try:
-            await asyncio.to_thread(
-                record_request, request.method, request.url.path,
-                duration, response.status_code)
+            enqueue_request(request.method, request.url.path,
+                            duration, response.status_code)
         except Exception as e:  # 监控失败绝不能影响业务响应
-            logger.debug("metrics 落库失败: %s", e)
+            logger.debug("metrics 入队失败: %s", e)
         return response
 
 
@@ -190,9 +197,24 @@ if __name__ == "__main__":
     # 需要被同网段其它设备访问时，显式设置 HOST=0.0.0.0。
     # reload 仅开发调试用（RELOAD=1）；生产默认关闭——
     # reloader 的子进程机制与 RAG 预热线程（torch）组合会阻塞事件循环
+    #
+    # WORKERS>1 = 多进程横向扩展。前提是进程内状态已经外置（见 core/runtime_state.py）：
+    # 进度快照与缓存版本号走 SQLite，所以上传与 SSE 落到不同 worker 也能对上。
+    # 代价：每个 worker 各加载一份 embedding/rerank 模型，内存随 worker 数线性增长；
+    # 本机 8GB 显存/16GB 内存的演示形态建议 ≤2。
+    _workers = int(os.getenv("WORKERS", "1") or "1")
+    _reload = os.getenv("RELOAD", "") == "1"
+    if _workers > 1 and _reload:
+        logger.warning("RELOAD=1 与多 worker 互斥，已按单 worker 启动")
+        _workers = 1
+    if _workers > 1:
+        logger.warning("多 worker 模式：workers=%d（进程内缓存在各 worker 独立，"
+                       "失效靠 SQLite 版本号同步）", _workers)
+
     uvicorn.run(
         "main:app",
         host=os.getenv("HOST", "127.0.0.1"),
         port=int(os.getenv("PORT", "8000")),
-        reload=os.getenv("RELOAD", "") == "1",
+        reload=_reload,
+        workers=_workers if not _reload else None,
     )

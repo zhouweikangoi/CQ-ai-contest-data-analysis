@@ -129,6 +129,17 @@ class Config:
     # 性能监控（请求明细持久化，保留 7 天）
     METRICS_DB_PATH: str = str(Path(__file__).parent / "data" / "metrics.db")
 
+    # 跨进程共享运行时状态（多 worker 下的进度快照 + 缓存版本号）
+    # 单机 SQLite + WAL：同一台机器上的多个 worker 进程共享同一份；
+    # 跨机器需换 Redis（那时数据层本来也要换 PostgreSQL）。见 core/runtime_state.py
+    RUNTIME_DB_PATH: str = os.getenv(
+        "RUNTIME_DB_PATH", str(Path(__file__).parent / "data" / "runtime.db"))
+
+    # 缓存版本号校验间隔（秒）。多 worker 下必须 > 0，否则别的 worker 上传后
+    # 本进程会一直用旧表结构；单 worker 想省掉这次库读可设为 0。
+    CACHE_EPOCH_CHECK_SECONDS: float = float(
+        os.getenv("CACHE_EPOCH_CHECK_SECONDS", "1.0"))
+
     # 非结构化数据目录（赛题数据，可通过环境变量覆盖）
     NONSTRUCTURED_DATA_DIR: str = os.getenv(
         "NONSTRUCTURED_DATA_DIR",

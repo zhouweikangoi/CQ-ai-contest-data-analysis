@@ -27,30 +27,32 @@ if __package__ in (None, ""):
 
 from core.db import get_table_schemas
 
-_schema_cols_cache: dict[str, dict] = {}   # domain -> {table_lower: set(cols_lower)}
 _alias_to_table: Optional[dict] = None
 
 
 def _domain_columns(domain: str) -> dict:
-    """{table_lower: set(col_lower)}；缓存（数据域结构基本不变，上传后 clear）"""
-    cached = _schema_cols_cache.get(domain)
-    if cached is not None:
-        return cached
+    """{table_lower: set(col_lower)}
+
+    这里**不再单独缓存**：``get_table_schemas`` 本身已有 TTL 缓存 + 跨 worker
+    版本号校验，再叠一层进程内缓存只会制造"表结构变了但这份没变"的窗口。
+    从 schema 列表重建这个映射是 O(表数×列数)，量级在几百次赋值，可以忽略。
+    """
     result: dict[str, set] = {}
     try:
         for s in get_table_schemas(domain):
             result[s["table_name"].lower()] = {c["name"].lower() for c in s["columns"]}
     except Exception:
         result = {}
-    _schema_cols_cache[domain] = result
     return result
 
 
 def clear_column_schema_cache(domain: str | None = None) -> None:
-    if domain:
-        _schema_cols_cache.pop(domain, None)
-    else:
-        _schema_cols_cache.clear()
+    """保留函数名以兼容调用方（upload.py）。
+
+    实际失效由 ``db.clear_schema_cache`` 的共享版本号完成，此处无需动作；
+    真正的缓存已在 ``get_table_schemas`` 里。
+    """
+    return None
 
 
 # ── 枚举值域预检（WHERE 等值字面量是否真实存在 → 反馈实际取值供修复） ──

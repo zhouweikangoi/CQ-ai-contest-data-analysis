@@ -5,6 +5,7 @@ SSE 进度推送 — GET /api/upload/progress/{upload_id}
 import asyncio
 import json
 import threading
+import time
 import uuid
 from pathlib import Path
 
@@ -222,30 +223,38 @@ async def upload_file(
 
 @router.get("/upload/progress/{upload_id}")
 async def upload_progress_sse(upload_id: str):
-    """SSE 推送上传/导入进度"""
-    tracker = get_tracker(upload_id)
-    if not tracker:
-        tracker = create_tracker(upload_id)
+    """SSE 推送上传/导入进度
+
+    轮询共享快照而不是等本地 asyncio.Event：多 worker 下 ``POST /api/upload``
+    与本次 GET 可能落在不同进程，靠本进程的 Event 永远等不到更新。
+    轮询间隔 250ms、状态未变则不发（每 5 秒一次心跳），对进度条足够。
+    """
+    from core.progress import snapshot
 
     async def event_stream():
+        last_sent = ""
+        last_beat = 0.0
+        deadline = time.time() + 600.0  # 兜底：10 分钟强制收尾，避免连接永久挂起
         while True:
-            evt = tracker.subscribe()
-            # 先发送当前状态
-            yield f"data: {json.dumps(tracker.to_dict())}\n\n"
+            state = snapshot(upload_id)
+            if state is None:
+                state = {"phase": "waiting", "progress": 0.0,
+                         "message": "等待上传...", "current_table": "",
+                         "tables_done": 0, "total_tables": 0,
+                         "rows_imported": 0, "error": None}
 
-            # 如果已结束，退出
-            if tracker.phase in ("done", "error"):
+            body = json.dumps(state, ensure_ascii=False)
+            now = time.time()
+            if body != last_sent or now - last_beat >= 5.0:
+                yield f"data: {body}\n\n"
+                last_sent = body
+                last_beat = now
+
+            if state.get("phase") in ("done", "error"):
                 break
-
-            # 等待更新（最多 15 秒超时，防止连接挂起）
-            try:
-                await asyncio.wait_for(evt.wait(), timeout=15.0)
-            except asyncio.TimeoutError:
-                # 超时也发一次心跳，保持连接（先移除本次订阅，避免 Event 对象泄漏）
-                tracker.unsubscribe(evt)
-                continue
-
-            tracker.unsubscribe(evt)
+            if now > deadline:
+                break
+            await asyncio.sleep(0.25)
 
     return StreamingResponse(
         event_stream(),
