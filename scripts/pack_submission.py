@@ -51,6 +51,7 @@ EXCLUDE_GLOBS = [
     ".env", ".env.*", "~$*",
     "backend/.env.bak*", "*.tmp",
     "_probe_*.py",                              # 一次性数据探测脚本，评审无价值
+    "作品封面_匿名.png",                        # 初赛盲评用的派生封面，决赛不匿名后无意义
 ]
 # 交付物必需项（缺失即 FAIL）
 REQUIRED_ITEMS = {
