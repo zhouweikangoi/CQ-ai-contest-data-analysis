@@ -81,7 +81,9 @@ frontend_tmp/
 dist_submit/
 
 # PPT 截图素材（用 scripts/shots_for_ppt.mjs 重新采集）
-ppt_assets/
+ppt_assets/*
+# 动态演示图由 scripts/make_ppt_motion.py 生成，PPT 重建依赖它们，故单独入库
+!ppt_assets/motion_*.gif
 
 # 工具与本地备份（不入库）
 .agents/
