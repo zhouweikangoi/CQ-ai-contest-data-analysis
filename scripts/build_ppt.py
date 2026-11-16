@@ -60,7 +60,7 @@ WHITE = "FFFFFF"
 CJK = "微软雅黑"
 
 PAGE = {"n": 0}
-TOTAL = 15
+TOTAL = 17
 
 
 # ══════════════════════ 基础工具 ══════════════════════
@@ -315,19 +315,27 @@ set_transition(s, "fade")
 # ── P2 端到端动线（动态图） ───────────────────────────────────
 s = prs.slides.add_slide(prs.slide_layouts[6])
 page_base(s, "一句中文，四秒，一份结论", "它是怎么工作的")
-pic(s, ASSETS / "motion_pipeline.gif", M, 1.56, w=CW)
-cards = [
-    ("01", "不用会写 SQL", "用中文说就行。生成的 SQL 原文折叠在结果下方，随时可以核对。"),
+# 真实录屏：1600×900 浏览器实录，未剪辑（scripts/capture-demo.mjs 产出）
+gw = 7.52
+pic(s, ASSETS / "motion_ask.gif", M, 1.50, w=gw)
+tb(s, M, 1.50 + gw / 1.776 + 0.10, gw, 0.26,
+   "真实录屏 · 网页版实录，非手绘示意图", size=10, color=MUTED, align="c")
+
+pts = [
+    ("01", "不用会写 SQL", "中文说就行；生成的 SQL 原文折叠在结果下方，可逐字核对。"),
     ("02", "不用懂数据口径", "17 条规则把分组粒度、时间锚点、JOIN 取舍写死在引擎里。"),
-    ("03", "不用再做分析", "表格、图表、结论与报告随查询一次给全，不用自己再画一遍。"),
+    ("03", "不用再做分析", "表格、图表、结论、报告随一次查询给全。"),
 ]
-cw3 = (CW - 2 * 0.26) / 3
-for i, (idx, t_, d_) in enumerate(cards):
-    num_card(s, M + i * (cw3 + 0.26), 3.72, cw3, 1.98, idx, t_, d_, body_size=12)
-footer(s, "动线上每一格都是真实链路：单次问答 4.0–4.7 秒（5 并发实测），"
-          "其中大部分时间花在大模型 API 的网络往返上。", y=6.16)
-notes(s, "指一下动线，只说三个「不用」。不要解释每一格，评委看得懂。"
-         "如果被问为什么 4 秒：瓶颈在 LLM API 往返，不在本地。")
+x0, cw_s = 8.32, 4.42
+yy = 1.56
+for idx, t_, d_ in pts:
+    tb(s, x0, yy, 0.42, 0.28, idx, size=11, color=ACCENT, bold=True)
+    tb(s, x0 + 0.44, yy - 0.02, cw_s - 0.44, 0.30, t_, size=14.5, color=PRIMARY, bold=True)
+    tb(s, x0 + 0.44, yy + 0.34, cw_s - 0.44, 0.78, d_, size=11.5, color=TEXT, spacing=1.32)
+    yy += 1.62
+footer(s, "单次问答 4.0–4.7 秒（5 并发实测），大部分时间花在大模型 API 的网络往返上。", y=6.42)
+notes(s, "这段是真实录屏，不是我画的图。指一下左半边，只说三个「不用」。"
+         "被问为什么 4 秒：瓶颈在 LLM API 往返，不在本地。")
 set_transition(s, "fade")
 
 # ── P3 六层架构（动态图） ────────────────────────────────────
@@ -452,6 +460,37 @@ notes(s, "核心一句：大部分题不需要写 SQL，直接读表更稳。写
          "被问拒答，就说 45 题、5.7%、有清单。")
 set_transition(s, "fade")
 
+# ── 表格题库：三层点进去（真实录屏） ────────────────────
+s = prs.slides.add_slide(prs.slide_layouts[6])
+page_base(s, "787 道题，三层点进去", "非结构化问答 · 真实界面")
+tw = 6.88
+pic(s, ASSETS / "motion_tqa.gif", M, 1.52, w=tw)
+tb(s, M, 1.52 + tw / 1.5714 + 0.10, tw, 0.26,
+   "真实录屏 · 点任务卡 → 随机出题 → AI 作答", size=10, color=MUTED, align="c")
+
+x0, cw_t = 7.62, 5.12
+tp = [
+    ("01", "任务类型 → 题目分组 → 题目详情", "三级导航，任何一层都能横向跳，不用退回首页。"),
+    ("02", "先给表格预览，再问要不要答", "前 5 行 + 总行数摆出来，判断这张表能不能答、该不该写 SQL。"),
+    ("03", "答案附路线标签", "「直接推理」还是「SQL 分析」写在答案旁边，SQL 可展开核对。"),
+]
+yy = 1.52
+for idx, t_, d_ in tp:
+    tb(s, x0, yy, 0.42, 0.28, idx, size=11, color=ACCENT, bold=True)
+    tb(s, x0 + 0.44, yy - 0.02, cw_t - 0.44, 0.30, t_, size=14, color=PRIMARY, bold=True)
+    tb(s, x0 + 0.44, yy + 0.36, cw_t - 0.44, 0.80, d_, size=11.5, color=TEXT, spacing=1.32)
+    yy += 1.30
+
+rect(s, x0, 5.44, cw_t, 1.02, fill=ACCENT_LT, radius=0.05)
+tb(s, x0 + 0.26, 5.44, cw_t - 0.52, 1.02,
+   [("787 道 = ", {"size": 12, "color": ACCENT, "bold": True}),
+    ("表格查询 500 · 领域运算 239 · 多步检索 48；"
+     "其中 45 道证据不足，输出「无法确定」并记原因。", {"size": 11.5, "color": TEXT})],
+   anchor="m", spacing=1.3, inline=True)
+footer(s, "题库不只是聊天框：它把「看表 → 选题 → 作答」拆成三步，每一步都由用户点出来。", y=6.72)
+notes(s, "这段也是真录屏。重点说一句：先给表格预览再作答，是为了让用户判断「该不该信」。")
+set_transition(s, "fade")
+
 # ── P7 自动建模 ─────────────────────────────────────────
 s = prs.slides.add_slide(prs.slide_layouts[6])
 page_base(s, "数字由 Python 算，模型只负责解读", "核心能力三")
@@ -527,6 +566,38 @@ for k, (t_, d_) in enumerate(side):
 footer(s, "这一层的幻觉面接近于零：含预测值与回测指标在内的所有统计量，都由 Python 计算。")
 notes(s, "指图说话：三处异常是系统自己标出来的，每个都带 reason。"
          "要强调「模型不参与算数」，这是可信度的来源。")
+set_transition(s, "fade")
+
+# ── 决策报告（真实生成结果） ─────────────────────────────
+s = prs.slides.add_slide(prs.slide_layouts[6])
+page_base(s, "四个子问题，一份说人话的报告", "决策报告 · 真实生成")
+rw = 6.72
+pic(s, ASSETS / "shot-report.png", M, 1.50, w=rw, border=True)
+tb(s, M, 1.50 + rw / 1.5625 + 0.10, rw, 0.26,
+   "以上为系统真实输出，未做任何文字修饰", size=10, color=MUTED, align="c")
+
+x0, cw_r = 7.50, 5.24
+rp = [
+    ("01", "先拆维度，再各查一次数", "「各类型数量占比」被拆成 4 个子问题：数量、风险分布、状态、资产规模。"),
+    ("02", "结论先说人话", "个人客户主导数量（59.79%），机构客户主导资产（83.6%）——一句话说完，数字在后面。"),
+    ("03", "数字全部可复跑", "1.14 万亿、83.6%、59.79% 都来自同一次执行结果，不是模型编的。"),
+]
+yy = 1.50
+for idx, t_, d_ in rp:
+    tb(s, x0, yy, 0.42, 0.28, idx, size=11, color=ACCENT, bold=True)
+    tb(s, x0 + 0.44, yy - 0.02, cw_r - 0.44, 0.30, t_, size=14, color=PRIMARY, bold=True)
+    tb(s, x0 + 0.44, yy + 0.36, cw_r - 0.44, 0.86, d_, size=11.5, color=TEXT, spacing=1.32)
+    yy += 1.36
+
+rect(s, x0, 5.62, cw_r, 0.96, fill=ACCENT_LT, radius=0.05)
+tb(s, x0 + 0.26, 5.62, cw_r - 0.52, 0.96,
+   [("它会自己挑毛病：", {"size": 12, "color": ACCENT, "bold": True}),
+    ("子问题之间口径不一致时，报告直接写「需优先核查数据质量」，不硬凑结论。",
+     {"size": 11.5, "color": TEXT})],
+   anchor="m", spacing=1.3, inline=True)
+footer(s, "报告不是把查询结果堆在一起：它先决定「查什么」，再决定「怎么说」。", y=6.72)
+notes(s, "这页展示的是真实生成的报告。要强调两点：先拆维度、结论先说人话；"
+         "以及它会自己指出口径不一致，不硬凑。")
 set_transition(s, "fade")
 
 # ── P8 并发与扩展 ────────────────────────────────────────
@@ -780,8 +851,8 @@ set_transition(s, "fade")
 s = prs.slides.add_slide(prs.slide_layouts[6])
 page_base(s, "两种形态，同一个后端", "产品形态")
 shots = [
-    ("01-home.png", "Web 网页版", "对话式问答 + 数据域概览，输入框支持表名字段名补全"),
-    ("shot-result-panel.png", "结果面板", "结果行列概览、自动图表、可折叠的 SQL 原文"),
+    ("shot-home.png", "Web 网页版", "对话式问答 + 数据域概览，输入框支持表名字段名补全"),
+    ("shot-dark.png", "暗色结果页", "结论卡、推理链、SQL、图表同屏；一域一色，随行业换主题"),
     ("shot-floating-panel.png", "桌面悬浮球", "Ctrl+Alt+Space 随时呼出，能力与网页版一致"),
 ]
 cw3 = (CW - 2 * 0.26) / 3
@@ -815,7 +886,7 @@ for i, (t_, d_) in enumerate(turns):
     tb(s, x + 0.72, y + 0.22, cw2 - 1.02, 0.32, t_, size=15.5, color=PRIMARY, bold=True)
     tb(s, x + 0.30, y + 0.72, cw2 - 0.60, 1.05, d_, size=11.5, color=TEXT, spacing=1.35)
 footer(s, "这份清单想说清楚：哪些是真做出来了，哪些是知道做不到。")
-notes(s, "P9 不上台，但被问「最难的是什么」时从这里挑一条答。")
+notes(s, "这页不上台，但被问「最难的是什么」时从这里挑一条答。")
 set_transition(s, "fade")
 
 # ── P15 封底 ──────────────────────────────────────────

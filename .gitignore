@@ -84,6 +84,13 @@ dist_submit/
 ppt_assets/*
 # 动态演示图由 scripts/make_ppt_motion.py 生成，PPT 重建依赖它们，故单独入库
 !ppt_assets/motion_*.gif
+# 实机截图：build_ppt.py 直接引用，缺了无法重建 PPT（只放行这四张）
+!ppt_assets/shot-home.png
+!ppt_assets/shot-dark.png
+!ppt_assets/shot-report.png
+!ppt_assets/shot-floating-panel.png
+# 录屏原始素材与中间帧属本地产物，不入库
+ppt_assets/_capture/
 
 # 工具与本地备份（不入库）
 .agents/
