@@ -85,6 +85,8 @@ ppt_assets/
 
 # 工具与本地备份（不入库）
 .agents/
+# WorkBuddy 项目记忆（本地会话与工作日志，含本机路径，绝不入库）
+.workbuddy/
 *.bak
 *.bak-*
 *.backup-*.json
