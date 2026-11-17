@@ -136,6 +136,46 @@ app.include_router(conversations_router, prefix="/api")
 app.include_router(admin_router, prefix="/api")
 
 
+@app.get("/api/model-info")
+async def model_info():
+    """当前推理模型标识（供界面展示「跑在哪个模型上」）
+
+    只返回模型身份与目标主机名，不返回完整 URL 与任何密钥。
+    多返回一个 `endpoint_host`：请求实际发往哪台主机。换供应商时主机名必然
+    不同（api.deepseek.com ↔ 平台域名），这是「真的换了」最省事的旁证——
+    界面上的模型名字可以写死，主机名写死就没请求了。
+    """
+    from urllib.parse import urlparse
+
+    from config import Config
+
+    def _host(url: str) -> str:
+        try:
+            return urlparse((url or "").strip()).hostname or ""
+        except Exception:
+            return ""
+
+    provider = (Config.LLM_PROVIDER or "deepseek").strip().lower()
+    if provider == "platform":
+        style = (Config.PLATFORM_API_STYLE or "openai").strip().lower()
+        return {
+            "provider": "platform",
+            "model": Config.PLATFORM_MODEL,
+            "style": style,
+            "label": "九天平台" if style == "mindie" else "平台推理服务",
+            "endpoint_host": _host(Config.PLATFORM_BASE_URL),
+            "fallback": (Config.LLM_FALLBACK_PROVIDER or "").strip().lower() or None,
+        }
+    return {
+        "provider": provider,
+        "model": Config.DEEPSEEK_MODEL,
+        "style": "openai",
+        "label": "DeepSeek",
+        "endpoint_host": _host(Config.DEEPSEEK_BASE_URL),
+        "fallback": (Config.LLM_FALLBACK_PROVIDER or "").strip().lower() or None,
+    }
+
+
 @app.get("/api/health")
 async def health_check():
     """健康检查（含演示回放状态，供录制脚本判断后端是否处于回放模式）"""

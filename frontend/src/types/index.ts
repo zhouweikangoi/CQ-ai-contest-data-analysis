@@ -61,6 +61,10 @@ export interface UploadResponse {
   tables: { name: string; rows: number }[];
   domain: string;
   error: string | null;
+  /** 以下三项仅只读直连时返回，用于在界面上自证「连了、没搬数据」 */
+  readonly_probe?: string;
+  server?: { version?: string | null; server_addr?: string | null };
+  local_artifact?: { exists: boolean; bytes: number };
 }
 
 /** 域信息 */

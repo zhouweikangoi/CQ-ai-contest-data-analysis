@@ -188,6 +188,68 @@ export async function importFromDatabase(params: DbImportRequest): Promise<Uploa
   return resp.json();
 }
 
+/** 当前推理模型标识（界面展示「跑在哪个模型上」） */
+export interface ModelInfo {
+  provider: string;
+  model: string;
+  style: string;
+  label: string;
+  fallback: string | null;
+  /** 请求实际发往的主机名（换供应商时必然变化） */
+  endpoint_host?: string;
+}
+
+export async function getModelInfo(): Promise<ModelInfo> {
+  const resp = await fetch(`${API_BASE}/model-info`);
+  if (!resp.ok) throw new Error(`获取模型信息失败 (${resp.status})`);
+  return resp.json();
+}
+
+/** 只读直连：只探测连通性与只读性，不复制数据 */
+export interface DbConnectRequest {
+  db_type: "mysql" | "postgresql";
+  host: string;
+  port: number;
+  user: string;
+  password: string;
+  database: string;
+  /** 登记后的域名，用于切换数据源 */
+  domain_name: string;
+  label?: string;
+}
+
+export interface DbConnectResponse {
+  ok: boolean;
+  domain?: string;
+  label?: string;
+  readonly?: boolean;
+  tables?: { name: string; rows: number }[];
+  error?: string;
+  /** 写入自检时服务端返回的原始报错——证明只读是服务端强制的 */
+  readonly_probe?: string;
+  /** 对端指纹：版本 + 服务端自身地址（导入的快照不可能有） */
+  server?: { version?: string | null; server_addr?: string | null };
+  /** 本地是否留有该域的 SQLite 落地文件（直连域恒为不存在） */
+  local_artifact?: { exists: boolean; bytes: number };
+  kind?: string;
+  table_count?: number;
+}
+
+export async function connectDatabase(params: DbConnectRequest): Promise<DbConnectResponse> {
+  const resp = await fetch(`${API_BASE}/connect-db`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(params),
+  });
+
+  if (!resp.ok) {
+    const text = await resp.text();
+    throw new Error(`连接失败 (${resp.status}): ${text}`);
+  }
+
+  return resp.json();
+}
+
 export async function askTableQa(req: TableQaRequest): Promise<TableQaResponse> {
   const resp = await fetch(`${API_BASE}/table-qa`, {
     method: "POST",

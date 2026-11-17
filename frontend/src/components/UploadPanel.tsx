@@ -1,7 +1,7 @@
 import { useState, useRef } from "react";
 import { FileSpreadsheet, Database, Loader2, Upload as UploadIcon, CheckCircle2, X, FileText, Trash2 } from "lucide-react";
 import type { DomainInfo, UploadResponse, UploadProgress } from "../types";
-import { uploadFile, importFromDatabase, deleteDomain } from "../api/chat";
+import { uploadFile, importFromDatabase, connectDatabase, deleteDomain } from "../api/chat";
 
 interface Props {
   domains: DomainInfo[];
@@ -39,6 +39,11 @@ export default function UploadPanel({ domains, currentDomain, onClose, onSuccess
   const [dbUser, setDbUser] = useState("root");
   const [dbPassword, setDbPassword] = useState("");
   const [dbName, setDbName] = useState("");
+  /** 接入方式：import = 整表搬进本地快照；live = 只读直连，不落地 */
+  const [dbMode, setDbMode] = useState<"import" | "live">("import");
+  const [liveDomain, setLiveDomain] = useState("");
+  /** 结果卡片文案区分：导入快照 vs 只读直连 */
+  const [resultMode, setResultMode] = useState<"import" | "live">("import");
 
   const handleFile = (f: File | null) => {
     if (!f) return;
@@ -145,6 +150,60 @@ export default function UploadPanel({ domains, currentDomain, onClose, onSuccess
     setDbUser(t === "mysql" ? "root" : "postgres");
   };
 
+  /** 只读直连：只做连通性/只读性探测，把库登记成一个可切换的域，不搬数据 */
+  const handleDbConnect = async () => {
+    if (!dbName.trim()) {
+      setError("请输入数据库名称");
+      return;
+    }
+    const name = liveDomain.trim();
+    if (!name) {
+      setError("请填写域名（英文/数字，用于切换数据源）");
+      return;
+    }
+    setUploading(true);
+    setError("");
+    setResult(null);
+    try {
+      const resp = await connectDatabase({
+        db_type: dbType,
+        host: dbHost,
+        port: parseInt(dbPort) || (dbType === "mysql" ? 3306 : 5432),
+        user: dbUser,
+        password: dbPassword,
+        database: dbName,
+        domain_name: name,
+        label: name,
+      });
+      if (!resp.ok || resp.error) {
+        setError(resp.error || "连接失败");
+        return;
+      }
+      const key = resp.domain || name;
+      // 后端 probe 返回的是表名列表（直连不预统计行数），这里归一成 {name, rows}；
+      // rows = -1 表示「未统计」，渲染时不显示行数
+      const raw = (resp.tables || []) as unknown as (string | { name: string; rows?: number })[];
+      setResultMode("live");
+      setResult({
+        tables: raw.map((t) =>
+          typeof t === "string" ? { name: t, rows: -1 } : { name: t.name, rows: t.rows ?? -1 }
+        ),
+        domain: key,
+        error: null,
+        // 三项自证信息原样带到结果卡
+        readonly_probe: resp.readonly_probe,
+        server: resp.server,
+        local_artifact: resp.local_artifact,
+      });
+      onDomainsChanged?.();
+      onSuccess(key);
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "连接失败");
+    } finally {
+      setUploading(false);
+    }
+  };
+
   // 删除自定义域（含确认；删除后通知父组件刷新域列表）
   const [deleting, setDeleting] = useState("");
   const handleDeleteDomain = async (d: DomainInfo) => {
@@ -225,12 +284,68 @@ export default function UploadPanel({ domains, currentDomain, onClose, onSuccess
       {error && <div className="upload-error">❌ {error}</div>}
       {result && (
         <div className="upload-success">
-          <p><CheckCircle2 size={14} style={{verticalAlign: "-2px"}} /> 导入成功！共 {result.tables.length} 张表：</p>
+          <p>
+            <CheckCircle2 size={14} style={{verticalAlign: "-2px"}} />{" "}
+            {resultMode === "live"
+              ? `直连成功（只读）！探测到 ${result.tables.length} 张表：`
+              : `导入成功！共 ${result.tables.length} 张表：`}
+          </p>
           <ul>
             {result.tables.map((t, i) => (
-              <li key={i}>{t.name} — {t.rows.toLocaleString()} 行</li>
+              <li key={i}>
+                {t.name}
+                {t.rows >= 0 ? ` — ${t.rows.toLocaleString()} 行` : ""}
+              </li>
             ))}
           </ul>
+          {resultMode === "live" && (
+            <>
+              {/* 自证清单：把「真的连了、真的没搬数据」变成可核对的字段，
+                  而不是一句承诺。三项分别由对端、本地文件系统、对端事务给出。 */}
+              {(result.server?.version || result.local_artifact || result.readonly_probe) && (
+                <div className="live-evidence">
+                  <div className="live-evidence-title">连接自证</div>
+                  {result.server?.version && (
+                    <div className="live-evidence-row">
+                      <span className="live-evidence-key">源库版本</span>
+                      <span className="live-evidence-val">
+                        {result.server.version}
+                        {/* 回环地址对「是不是直连」没有证明力，反而让人以为连的是本机，
+                            只在非回环时才把对端地址摆出来 */}
+                        {result.server.server_addr &&
+                          !/^(127\.|localhost|::1)/.test(result.server.server_addr) && (
+                            <span className="live-evidence-addr"> @ {result.server.server_addr}</span>
+                          )}
+                        <em>对端自述</em>
+                      </span>
+                    </div>
+                  )}
+                  {result.local_artifact && (
+                    <div className="live-evidence-row">
+                      <span className="live-evidence-key">本地落地</span>
+                      <span className="live-evidence-val">
+                        {result.local_artifact.exists
+                          ? `${(result.local_artifact.bytes / 1048576).toFixed(1)} MB（异常：直连域不应有落地文件）`
+                          : "无 · 0 字节"}
+                        <em>未复制数据</em>
+                      </span>
+                    </div>
+                  )}
+                  {result.readonly_probe && (
+                    <div className="live-evidence-row">
+                      <span className="live-evidence-key">写入校验</span>
+                      <span className="live-evidence-val">
+                        源库拒绝建表 <em>只读由服务端强制</em>
+                      </span>
+                    </div>
+                  )}
+                </div>
+              )}
+              <p className="upload-live-note">
+                已登记为数据源「{result.domain}」，查询时实时读源库、不复制数据；账号为只读。
+              </p>
+            </>
+          )}
         </div>
       )}
     </>
@@ -354,6 +469,30 @@ export default function UploadPanel({ domains, currentDomain, onClose, onSuccess
         {/* ── 数据库连接 Tab ── */}
         {tab === "db" && (
           <>
+            {/* 接入方式：搬数据 vs 直连 */}
+            <div className="db-row db-mode-row">
+              <label>接入方式：</label>
+              <div className="db-type-btns">
+                <button
+                  className={`db-type-btn ${dbMode === "import" ? "active" : ""}`}
+                  onClick={() => { setDbMode("import"); setError(""); setResult(null); }}
+                >
+                  导入快照
+                </button>
+                <button
+                  className={`db-type-btn ${dbMode === "live" ? "active" : ""}`}
+                  onClick={() => { setDbMode("live"); setError(""); setResult(null); }}
+                >
+                  只读直连
+                </button>
+              </div>
+            </div>
+            <p className="db-mode-hint">
+              {dbMode === "live"
+                ? "不复制数据，每次查询实时读源库；需只读账号，源库改了什么立刻能看到。"
+                : "整表搬进本地 SQLite，查询快、可离线、可复现，但数据会过期。"}
+            </p>
+
             <div className="db-form">
               <div className="db-row">
                 <label>数据库类型：</label>
@@ -393,16 +532,39 @@ export default function UploadPanel({ domains, currentDomain, onClose, onSuccess
               </div>
             </div>
 
-            {domainSelector}
+            {dbMode === "live" ? (
+              <div className="db-row">
+                <label>域名：</label>
+                <input
+                  className="db-name-input db-live-name"
+                  value={liveDomain}
+                  onChange={(e) => setLiveDomain(e.target.value)}
+                  placeholder="登记后的数据源名称，如：生产库"
+                />
+              </div>
+            ) : (
+              domainSelector
+            )}
             {statusDisplay}
 
             <div className="upload-actions">
               <button
                 className="upload-btn"
-                disabled={!dbName.trim() || uploading || (useCustom && !customName.trim())}
-                onClick={handleDbImport}
+                disabled={
+                  !dbName.trim() || uploading ||
+                  (dbMode === "live" ? !liveDomain.trim() : (useCustom && !customName.trim()))
+                }
+                onClick={dbMode === "live" ? handleDbConnect : handleDbImport}
               >
-                {uploading ? (<span key="loading" style={{ display: "inline-flex", alignItems: "center", gap: 6 }}><Loader2 size={15} className="spin" /> 导入中...</span>) : (<span key="ready" style={{ display: "inline-flex", alignItems: "center", gap: 6 }}><Database size={15} /> 连接并导入</span>)}
+                {uploading ? (
+                  <span key="loading" style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+                    <Loader2 size={15} className="spin" /> {dbMode === "live" ? "连接中..." : "导入中..."}
+                  </span>
+                ) : (
+                  <span key="ready" style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+                    <Database size={15} /> {dbMode === "live" ? "连接并登记" : "连接并导入"}
+                  </span>
+                )}
               </button>
               {result && <button className="upload-done-btn" onClick={onClose}>完成</button>}
             </div>

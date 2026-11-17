@@ -583,9 +583,12 @@ def _load_column_values(domain: str) -> dict:
                     if any(k in low for k in _EXCLUDE_COL_KW):
                         continue
                     try:
+                        # MySQL 的 CAST 不支持 AS TEXT（1064 语法错误），
+                        # 直连代理会给出该方言的文本转换类型
+                        _ct = getattr(conn, "text_cast", "TEXT")
                         rows = conn.execute(
                             f'SELECT DISTINCT "{col}" FROM "{t}" WHERE "{col}" IS NOT NULL '
-                            f"AND CAST(\"{col}\" AS TEXT) != '' LIMIT 21"
+                            f'AND CAST("{col}" AS {_ct}) != \'\' LIMIT 21'
                         ).fetchall()
                     except Exception:
                         continue

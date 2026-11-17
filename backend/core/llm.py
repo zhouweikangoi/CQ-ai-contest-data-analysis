@@ -39,6 +39,12 @@ def _get_client(*, use_proxy: bool = True) -> httpx.AsyncClient:
       避免被系统 HTTP_PROXY 劫持（实测会把 127.0.0.1 的请求代理成 502）
     """
     if not use_proxy:
+        # 平台推理服务默认强制直连：系统环境代理常被用来翻墙，会把这类请求
+        # 代理成 502/424。但 **显式配置** 的 HTTP_PROXY 例外——某些环境（专线、
+        # 内网出口、容器网关）必须经代理才能访问平台，这时以配置为准。
+        # 用 trust_env=False + 显式 proxy，避免其它环境变量干扰。
+        if Config.HTTP_PROXY:
+            return httpx.AsyncClient(proxy=Config.HTTP_PROXY, trust_env=False)
         return httpx.AsyncClient(trust_env=False)
     proxy = Config.HTTP_PROXY or None
     if proxy:
@@ -252,7 +258,17 @@ async def call_platform(
                 return _extract_text(resp.json(), style)
         except Exception as e:
             last_error = e
-            logger.warning("Platform inference attempt %d failed: %s", attempt + 1, e)
+            # 403/413 这类错误的关键信息在响应体里（比如"input too long"），
+            # httpx 的 HTTPStatusError 只带状态码，不打出来就查不下去
+            detail = ""
+            resp_ = getattr(e, "response", None)
+            if resp_ is not None:
+                try:
+                    detail = " | body=" + (resp_.text or "")[:240].replace("\n", " ")
+                except Exception:
+                    pass
+            logger.warning("Platform inference attempt %d failed: %s%s",
+                           attempt + 1, e, detail)
             if attempt < MAX_RETRIES:
                 await asyncio.sleep(1.5 * (attempt + 1))
                 continue
@@ -450,7 +466,10 @@ async def call_llm(
         return await _dispatch(primary, messages, temperature, max_tokens, timeout)
     except Exception as e:
         fb = _fallback_provider()
-        if not fb:
+        # 备用通道与主通道相同时没有意义：重试同一个已判死的通道只会把
+        # 失败响应再拖长一轮。允许常设 fallback=deepseek，这样「切到九天」
+        # 仍然只是改 LLM_PROVIDER 一行，兜底自动就位。
+        if not fb or fb == primary:
             raise
         logger.warning("主通道 %s 调用失败(%s)，降级到备用通道 %s",
                        primary, str(e)[:120], fb)
@@ -475,7 +494,7 @@ async def call_llm_stream(
         return
     except Exception as e:
         fb = _fallback_provider()
-        if not fb:
+        if not fb or fb == primary:
             raise
         logger.warning("主通道 %s 流式调用失败(%s)，降级到备用通道 %s",
                        primary, str(e)[:120], fb)

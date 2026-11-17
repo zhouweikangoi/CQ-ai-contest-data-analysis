@@ -72,21 +72,30 @@ def s3_dry_run(sql: str, domain: str = "") -> Tuple[bool, str]:
     """
     S3: dry-run — 用 EXPLAIN 验证 SQL 执行可行性
 
+    走 `get_connection` 而不是自己 `sqlite3.connect`：直连域没有本地库文件，
+    原先的硬编码路径会把一个连得通、有 6 张表的远程库判成「文件打开失败」，
+    进而让整条校验链失败、退化成「请尝试换一种问法」。
+    EXPLAIN 只做计划不做执行，PG / MySQL / SQLite 三种方言都支持。
+
     Returns: (通过?, 错误信息)
     """
-    import sqlite3
-    from config import Config
+    from core.db import get_connection
 
+    conn = None
     try:
-        db_path = Config.get_db_path(domain)
-        conn = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True)
+        conn = get_connection(domain, readonly=True)
         # 避免重复嵌套 EXPLAIN
         dry_sql = sql if sql.strip().upper().startswith("EXPLAIN") else f"EXPLAIN {sql}"
         conn.execute(dry_sql)
-        conn.close()
         return True, ""
     except Exception as e:
         return False, f"SQL 执行校验失败: {str(e)}"
+    finally:
+        if conn is not None:
+            try:
+                conn.close()
+            except Exception:
+                pass
 
 
 def validate_sql(sql: str, domain: str = "") -> Tuple[bool, str]:

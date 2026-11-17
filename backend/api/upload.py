@@ -267,14 +267,10 @@ async def upload_progress_sse(upload_id: str):
 
 
 def _count_tables(domain: str) -> int:
-    """统计域的表数量"""
+    """统计域的表数量（SQLite 与直连域统一走 get_table_schemas）"""
     try:
-        conn = get_connection(domain, readonly=True)
-        tables = conn.execute(
-            "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'"
-        ).fetchall()
-        conn.close()
-        return len(tables)
+        from core.db import get_table_schemas
+        return len(get_table_schemas(domain))
     except Exception:
         return 0
 
@@ -282,15 +278,8 @@ def _count_tables(domain: str) -> int:
 def _count_rows(domain: str) -> int:
     """统计域的总行数"""
     try:
-        conn = get_connection(domain, readonly=True)
-        tables = conn.execute(
-            "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'"
-        ).fetchall()
-        total = 0
-        for (tname,) in tables:
-            total += conn.execute(f'SELECT COUNT(*) FROM "{tname}"').fetchone()[0]
-        conn.close()
-        return total
+        from core.db import get_table_schemas
+        return sum(int(s.get("row_count") or 0) for s in get_table_schemas(domain))
     except Exception:
         return 0
 
@@ -452,3 +441,75 @@ async def import_from_database(req: DbImportRequest):
 
     tables = [TableInfo(name=t["name"], rows=t["rows"]) for t in result["tables"]]
     return UploadResponse(tables=tables, domain=domain)
+
+
+# ─── POST /api/connect-db — 只读直连（不落地数据） ────────────
+
+
+class DbConnectRequest(BaseModel):
+    db_type: str = "postgresql"
+    host: str = "127.0.0.1"
+    port: int = 5432
+    user: str = "postgres"
+    password: str = ""
+    database: str = ""
+    domain_name: str = ""   # 必填：切换数据源用的域名
+    label: str = ""
+
+
+@router.post("/connect-db")
+async def connect_database(req: DbConnectRequest):
+    """把远程库登记为只读直连域：只探测连通性与只读性，不复制数据
+
+    与 `/import-db` 的区别：`import-db` 把数据整表搬进 SQLite（可离线、可复现、
+    但会过期）；`connect-db` 不搬数据，每次查询直连源库（永远最新，但依赖网络
+    与源库可用性）。两者共用同一张域登记表，靠 `backend` 字段区分。
+    """
+    from core import remote
+
+    name = (req.domain_name or "").strip()
+    if not name:
+        return {"ok": False, "error": "请填写域名（英文/数字，用于切换数据源）"}
+    key = name.lower().replace(" ", "_")
+    if key in Config.DOMAIN_PREFIXES:
+        return {"ok": False, "error": "内置域不允许改为直连（基准数据必须保持本地快照）"}
+    if req.db_type not in ("mysql", "postgresql"):
+        return {"ok": False, "error": f"不支持的数据库类型: {req.db_type}"}
+    if not req.database.strip():
+        return {"ok": False, "error": "请填写数据库名"}
+
+    cfg = {
+        "type": req.db_type,
+        "host": req.host,
+        "port": req.port,
+        "user": req.user,
+        "password": req.password,
+        "database": req.database,
+    }
+
+    res = remote.probe(cfg, domain=key)
+    if not res["ok"]:
+        return {"ok": False, "domain": key, "error": res["error"]}
+    if res.get("readonly") is not True:
+        # 能 CREATE TEMP TABLE 说明账号可写——直连的前提是只读账号，
+        # 应用层只读事务可以被绕过（比如 DDL 在部分方言里不受事务约束）
+        return {
+            "ok": False,
+            "domain": key,
+            "error": "该账号具备写权限（建表探测成功）。直连必须使用只读账号，"
+                     "请让 DBA 授予 SELECT-only 权限后重试",
+        }
+
+    remote.register_remote_domain(key, req.label or name, cfg)
+    return {
+        "ok": True,
+        "domain": key,
+        "kind": res.get("kind"),
+        "table_count": res.get("table_count", 0),
+        "tables": res.get("tables", []),
+        "readonly": True,
+        # 三项自证信息：界面直接展示，让「没搬数据」可核对而非靠信任
+        "readonly_probe": res.get("readonly_probe", ""),
+        "server": res.get("server", {}),
+        "local_artifact": res.get("local_artifact", {}),
+    }

@@ -50,7 +50,9 @@ async def chat(req: ChatRequest):
     """问题 → SQL → 结果（等价于 POST /api/ask）"""
     if not req.question.strip():
         raise HTTPException(status_code=400, detail="问题不能为空")
-    if not Path(Config.get_db_path(req.domain)).exists():
+    # 直连域没有本地库文件，存在性判断要放行（否则连得通的远程库被报「域不存在」）
+    from core.remote import remote_config
+    if remote_config(req.domain) is None and not Path(Config.get_db_path(req.domain)).exists():
         raise HTTPException(
             status_code=400,
             detail=f"数据域「{req.domain}」不存在或尚未导入数据，请重新选择数据域")

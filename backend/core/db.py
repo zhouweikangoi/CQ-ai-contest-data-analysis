@@ -73,7 +73,19 @@ def epoch_changed(domain: str, consumer: str) -> bool:
 
 
 def get_connection(domain: str = "", readonly: bool = True) -> sqlite3.Connection:
-    """获取指定域的 SQLite 连接"""
+    """获取指定域的 SQLite 连接
+
+    直连域（custom_domains.json 里配了 backend）返回一个 DB-API 兼容的只读代理，
+    其余域走的路径没有任何变化——内置三域恒为 SQLite，680 题提交集与 45 题基准
+    不受影响。
+    """
+    from core.remote import remote_config, acquire
+    _remote_cfg = remote_config(domain)
+    if _remote_cfg is not None:
+        conn = acquire(domain, _remote_cfg)
+        conn.set_timeout(Config.SQL_TIMEOUT_SECONDS)
+        return conn
+
     db_path = Config.get_db_path(domain)
     path = Path(db_path)
     if not path.exists():
@@ -108,6 +120,12 @@ def _install_timeout(conn: sqlite3.Connection, timeout: float | None = None) -> 
     import time as _time
 
     budget = float(timeout if timeout is not None else Config.SQL_TIMEOUT_SECONDS)
+
+    # 直连代理没有 progress handler 可挂，改为服务端 statement_timeout
+    if hasattr(conn, "set_timeout"):
+        conn.set_timeout(budget)
+        return
+
     deadline = _time.monotonic() + budget
     conn.set_progress_handler(
         lambda: 1 if _time.monotonic() > deadline else 0, 200000)
@@ -124,6 +142,13 @@ def execute_query(sql: str, domain: str = "", timeout: float | None = None) -> d
     """
     conn = get_connection(domain, readonly=True)
     try:
+        # 直连域：入口先拦非 SELECT（服务端只读事务是最后防线，不是第一道）
+        if hasattr(conn, "kind"):
+            from core.remote import check_sql
+            _err = check_sql(sql)
+            if _err:
+                raise ValueError(_err)
+
         # 自动追加 LIMIT 防大数据量返回
         sql_upper = sql.strip().upper()
         if "LIMIT" not in sql_upper:
@@ -228,6 +253,10 @@ def clear_schema_cache(domain: str | None = None) -> None:
 
 def _read_table_schemas(domain: str = "") -> list[dict]:
     """实际读取表结构（不含缓存）：表名、字段、样例行、行数"""
+    from core.remote import remote_config, read_table_schemas
+    if remote_config(domain) is not None:
+        return read_table_schemas(domain)
+
     conn = get_connection(domain, readonly=True)
     try:
         tables = conn.execute(

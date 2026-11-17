@@ -406,8 +406,14 @@ def _domain_missing(domain: str) -> bool:
 
     不拦的话会从 build_table_context → get_connection 抛 FileNotFoundError，
     最终变成空体 HTTP 500（前端只看到 Internal Server Error）。
+
+    直连域没有本地库文件，不能按「文件是否存在」判断——否则一个连得通、
+    有 6 张表的远程库会被报成「域不存在」。
     """
     try:
+        from core.remote import remote_config
+        if remote_config(domain) is not None:
+            return False
         from pathlib import Path as _P
         return not _P(Config.get_db_path(domain)).exists()
     except Exception:

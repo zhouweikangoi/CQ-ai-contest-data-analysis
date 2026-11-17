@@ -2,7 +2,8 @@ import { useState, useCallback, useEffect, useMemo, lazy, Suspense } from "react
 import { useLocation, useNavigate } from "react-router-dom";
 import { BarChart3, Database, Table2, Upload, LogOut, FileText, Moon, Sun, Download, Printer, ChevronDown, FileCode2, PanelRightClose, PanelRightOpen, Maximize2, X, Bot } from "lucide-react";
 import type { Message, DomainInfo, User, Conversation } from "./types";
-import { fetchDomains, smartAsk, smartAskStream } from "./api/chat";
+import { fetchDomains, smartAsk, smartAskStream, getModelInfo } from "./api/chat";
+import type { ModelInfo } from "./api/chat";
 import { getToken, getStoredUser, clearAuth, logout as apiLogout } from "./api/auth";
 import { loadConversationMessages } from "./lib/conversationMessages";
 import { downloadMarkdown, downloadHtml, downloadDocx } from "./lib/exportMarkdown";
@@ -81,6 +82,8 @@ function App() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [loading, setLoading] = useState(false);
   const [showUpload, setShowUpload] = useState(false);
+  // 当前推理模型（顶栏展示「跑在哪个模型上」，支持切到九天平台）
+  const [modelInfo, setModelInfo] = useState<ModelInfo | null>(null);
   // 当前域的表列表（概览卡展示"域内有哪些表/上传了什么文件"）
   const [currentTables, setCurrentTables] = useState<DomainTableInfo[]>([]);
   // 顶栏域下拉（手风琴）：各域表列表 + 展开状态
@@ -152,6 +155,13 @@ function App() {
     fetchDomains()
       .then(setDomains)
       .catch(() => {}); // 失败时使用默认列表
+  }, []);
+
+  // 当前推理模型（不阻塞渲染；失败则不显示标识）
+  useEffect(() => {
+    getModelInfo()
+      .then(setModelInfo)
+      .catch(() => {});
   }, []);
 
   // 桌面模式：html 透明背景（Electron transparent 窗口）
@@ -593,6 +603,20 @@ function App() {
                 </>
               )}
             </div>
+            {modelInfo && (
+              <div
+                className="model-chip"
+                title={`provider=${modelInfo.provider} · model=${modelInfo.model}${modelInfo.endpoint_host ? ` · endpoint=${modelInfo.endpoint_host}` : ""}${modelInfo.fallback ? ` · fallback=${modelInfo.fallback}` : ""}`}
+              >
+                <Bot size={13} />
+                <span className="model-chip-name">{modelInfo.model}</span>
+                <span className="model-chip-src">{modelInfo.label}</span>
+                {/* 请求实际发往的主机：换供应商时这里必然变化，模型名可以写死，主机名不行 */}
+                {modelInfo.endpoint_host && (
+                  <span className="model-chip-host">{modelInfo.endpoint_host}</span>
+                )}
+              </div>
+            )}
             <button className="upload-btn-header" onClick={() => setShowUpload(true)}>
               <Upload size={14} /> 上传数据
             </button>
@@ -1002,7 +1026,7 @@ function App() {
       {/* 技术水印 */}
       {entered && (
         <div className="tech-watermark">
-          Powered by <span>DeepSeek</span> | <span>RAG + ChromaDB</span> | <span>React 19</span> | <span>FastAPI</span>
+          Powered by <span>{modelInfo ? `${modelInfo.model} · ${modelInfo.label}` : "DeepSeek"}</span> | <span>RAG + ChromaDB</span> | <span>React 19</span> | <span>FastAPI</span>
         </div>
       )}
         </>

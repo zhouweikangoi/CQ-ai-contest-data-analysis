@@ -60,7 +60,7 @@ WHITE = "FFFFFF"
 CJK = "微软雅黑"
 
 PAGE = {"n": 0}
-TOTAL = 17
+TOTAL = 20
 
 
 # ══════════════════════ 基础工具 ══════════════════════
@@ -109,7 +109,7 @@ def tb(slide, x, y, w, h, runs, *, size=14, color=TEXT, bold=False, align="l",
         r = p.add_run()
         r.text = text
         _font(r, ov.get("size", size), ov.get("color", color), ov.get("bold", bold),
-              ov.get("italic"), name)
+              ov.get("italic"), ov.get("name", name))
     return box
 
 
@@ -142,6 +142,23 @@ def rect(slide, x, y, w, h, *, fill=CARD, line=None, lw=1.0, radius=None, shadow
     return s
 
 
+def code_block(slide, x, y, w, h, lines, *, size=8.0, pad=0.18):
+    """深色代码块。lines = [(文本, 颜色[, 字体[, 字号]])]，逐行照录，不做任何改写。
+
+    中文行单独给字号：等宽英文 7.4pt 在投影上尚可，同样点数的雅黑会明显偏小，
+    注释又是整页唯一的「模型自己写的理由」，不能读不清。
+    """
+    rect(slide, x, y, w, h, fill=INK_SOFT, radius=0.04)
+    runs = []
+    for item in lines:
+        t, c = item[0], item[1]
+        f = item[2] if len(item) > 2 else "Consolas"
+        sz = item[3] if len(item) > 3 else size
+        runs.append((t, {"size": sz, "color": c, "name": f}))
+    tb(slide, x + pad, y + 0.12, w - 2 * pad, h - 0.24, runs,
+       spacing=1.30, space_after=1.0)
+
+
 def hline(slide, x, y, w, color=RULE, lw=0.75):
     ln = slide.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(x), Inches(y), Inches(w), Emu(int(Pt(lw))))
     ln.fill.solid()
@@ -169,9 +186,13 @@ def dot(slide, x, y, d=0.085, color=ACCENT):
     return o
 
 
-def pic(slide, path, x, y, w=None, h=None, *, border=False, caption=None, cap_color=MUTED):
+def pic(slide, path, x, y, w=None, h=None, *, border=False, caption=None, cap_color=MUTED,
+        crop_bottom=0.0):
     iw, ih = Image.open(path).size
     ratio = iw / ih
+    if crop_bottom:
+        # 录屏 GIF 底部常带大片空白，裁掉后同宽下内容更大
+        ratio = iw / (ih * (1 - crop_bottom))
     if w and h:
         if w / h > ratio:
             h2, w2 = h, h * ratio
@@ -183,6 +204,8 @@ def pic(slide, path, x, y, w=None, h=None, *, border=False, caption=None, cap_co
         w2, h2 = h * ratio, h
     ox, oy = (x + (w - w2) / 2 if w else x), (y + (h - h2) / 2 if h else y)
     p = slide.shapes.add_picture(str(path), Inches(ox), Inches(oy), Inches(w2), Inches(h2))
+    if crop_bottom:
+        p.crop_bottom = crop_bottom
     if border:
         p.line.color.rgb = RGBColor.from_string(RULE)
         p.line.width = Pt(0.75)
@@ -319,7 +342,7 @@ page_base(s, "一句中文，四秒，一份结论", "它是怎么工作的")
 gw = 7.52
 pic(s, ASSETS / "motion_ask.gif", M, 1.50, w=gw)
 tb(s, M, 1.50 + gw / 1.776 + 0.10, gw, 0.26,
-   "真实录屏 · 网页版实录，非手绘示意图", size=10, color=MUTED, align="c")
+   "网页端实录 · 提问 → 生成 SQL → 出图", size=10, color=MUTED, align="c")
 
 pts = [
     ("01", "不用会写 SQL", "中文说就行；生成的 SQL 原文折叠在结果下方，可逐字核对。"),
@@ -334,7 +357,7 @@ for idx, t_, d_ in pts:
     tb(s, x0 + 0.44, yy + 0.34, cw_s - 0.44, 0.78, d_, size=11.5, color=TEXT, spacing=1.32)
     yy += 1.62
 footer(s, "单次问答 4.0–4.7 秒（5 并发实测），大部分时间花在大模型 API 的网络往返上。", y=6.42)
-notes(s, "这段是真实录屏，不是我画的图。指一下左半边，只说三个「不用」。"
+notes(s, "这段是网页端录屏。指一下左半边，只说三个「不用」。"
          "被问为什么 4 秒：瓶颈在 LLM API 往返，不在本地。")
 set_transition(s, "fade")
 
@@ -396,7 +419,7 @@ tb(s, M + 0.30, 3.44, CW - 0.6, 1.12,
      {"size": 12.5, "color": TEXT})],
    anchor="m", spacing=1.3, inline=True)
 kpi_row(s, 5.02, [
-    ("17", " 条", "分层提示规则：分组粒度、时间锚点、JOIN 取舍、输出列选择"),
+    ("17", " 条", "分层提示规则：分组粒度、时间锚点、\nJOIN 取舍、输出列选择"),
     ("3", " 层", "正则预检 → 语法解析 → EXPLAIN 试跑"),
     ("0", " 处", "680 题全量巡检，没有一处残留 date('now')"),
 ], num_size=38)
@@ -413,8 +436,9 @@ tb(s, M, 1.30, 5.2, 0.82, [("787", {"size": 46, "color": ACCENT, "bold": True}),
 tb(s, M, 2.16, 5.2, 0.30, "全部产出答案，无一条为空", size=12, color=MUTED)
 hline(s, M, 2.54, 5.15)
 tb(s, M, 2.68, 5.15, 1.30,
-   "表格题先判形态：小表直接读表回答（727 道），宽表多跳才写 SQL（35 道），"
-   "时序数据走统计与预测（19 道）。路由是策略，不是炫技。",
+   "表格题先判形态：小表直接读表回答（727 道），\n"
+   "宽表多跳才写 SQL（35 道），时序走统计预测（19 道），\n"
+   "另有 6 道只做跨表定位。路由是策略，不是炫技。",
    size=12, color=TEXT, spacing=1.4)
 rect(s, M, 3.98, 5.15, 1.02, fill=ACCENT_LT, radius=0.05)
 tb(s, M + 0.26, 3.98, 4.7, 1.02,
@@ -460,19 +484,104 @@ notes(s, "核心一句：大部分题不需要写 SQL，直接读表更稳。写
          "被问拒答，就说 45 题、5.7%、有清单。")
 set_transition(s, "fade")
 
+# ── 检索底座：四条通道，四把尺子 ────────────────────────
+s = prs.slides.add_slide(prs.slide_layouts[6])
+page_base(s, "检索是底座，不是功能", "检索底座")
+tb(s, M, 1.26, CW, 0.26,
+   "四个地方都在回答同一个问题——「有没有人问过差不多的话」。共用一条管道，"
+   "阈值却不在同一把尺子上。", size=11.5, color=MUTED)
+
+# 三段管道
+bw, gap = 3.60, 0.646
+stages = [
+    ("① 余弦召回", "bge-m3 · 1024 维 · 多召 5 倍候选"),
+    ("② 混合融合", "jieba + BM25 · RRF k=60，只看排名"),
+    ("③ 交叉重排", "bge-reranker-base 把问题与候选成对打分"),
+]
+for i, (name, desc) in enumerate(stages):
+    bx = M + i * (bw + gap)
+    rect(s, bx, 1.62, bw, 0.86, fill=CARD, line=RULE, radius=0.05)
+    tb(s, bx + 0.24, 1.74, bw - 0.48, 0.28, name, size=12, color=PRIMARY, bold=True)
+    tb(s, bx + 0.24, 2.06, bw - 0.48, 0.28, desc, size=9.6, color=MUTED)
+    if i < 2:
+        ar = s.shapes.add_shape(MSO_SHAPE.RIGHT_ARROW, Inches(bx + bw + 0.153),
+                                Inches(1.97), Inches(0.34), Inches(0.16))
+        ar.fill.solid()
+        ar.fill.fore_color.rgb = RGBColor.from_string("C4CEDD")
+        ar.line.fill.background()
+        ar.shadow.inherit = False
+
+# 四条通道，四个阈值
+chan = [
+    ("语义缓存", "0.92", "重排分", "命中就直接返回 SQL，不调模型", "错配＝直接给错答案"),
+    ("动态 few-shot", "0.45", "重排分", "从 737 条里挑最相似 3 条做范例", "错配＝把模型教歪"),
+    ("题库认题", "0.55", "余弦分", "认成 787 道题干之一，取出那张表", "错配＝取错表，静默出错"),
+    ("失败补检", "0", "不设门槛", "第一次答错后放宽阈值再找一次", "错配＝弱相关硬塞"),
+]
+cwc = (CW - 3 * 0.24) / 4
+for i, (name, th, scale, use, cost) in enumerate(chan):
+    cx = M + i * (cwc + 0.24)
+    rect(s, cx, 2.72, cwc, 1.64, fill=CARD, line=RULE, radius=0.05)
+    tb(s, cx + 0.22, 2.84, cwc - 0.44, 0.26, name, size=12, color=PRIMARY, bold=True)
+    tb(s, cx + 0.22, 3.10, cwc - 0.44, 0.46,
+       [(th, {"size": 24, "color": ACCENT, "bold": True}),
+        ("  " + scale, {"size": 9, "color": MUTED})], inline=True, anchor="b")
+    tb(s, cx + 0.22, 3.64, cwc - 0.44, 0.40, use, size=9.6, color=TEXT, spacing=1.25)
+    hline(s, cx + 0.22, 4.08, cwc - 0.44, color=RULE)
+    tb(s, cx + 0.22, 4.13, cwc - 0.44, 0.22, cost, size=9.2, color=MUTED)
+
+# 左下：改写照样认得
+chart_title(s, M, 4.52, 5.6, "改写照样认得", "题库通道 · 纯余弦分")
+rows = [("原题照抄", "1.0000", True), ("去掉公司名", "0.9135", True),
+        ("完全口语化改写", "0.9017", True), ("跨任务无关题", "0.4981", False)]
+yy = 5.02
+for k, v, hit in rows:
+    tb(s, M, yy, 3.60, 0.25, k, size=10.6, color=TEXT)
+    tb(s, M + 3.66, yy, 0.90, 0.25, v, size=10.6, color=ACCENT if hit else MUTED,
+       bold=hit, align="r")
+    hline(s, M, yy + 0.29, 5.20, color=RULE)
+    yy += 0.30
+tb(s, M, yy - 0.02, 5.30, 0.26, "0.55 这道阈值，正好落在 0.90 与 0.50 中间",
+   size=10, color=MUTED)
+
+# 右下：一次真实错配
+rect(s, 6.62, 4.52, 6.09, 1.72, fill=ACCENT_LT, radius=0.05)
+tb(s, 6.82, 4.64, 5.7, 0.24, "一次真实错配", size=9.2, color=ACCENT, bold=True)
+tb(s, 6.82, 4.90, 5.70, 0.80,
+   "问「各经理名下客户的组合市值」，召回的却是「客户总资产」条目——"
+   "重排给到 0.9997，语义完全不同。", size=10.4, color=TEXT, spacing=1.3)
+tb(s, 6.82, 5.72, 5.70, 0.42,
+   "没有 0.45 这道阈值，它会被当成权威范例塞进提示词。", size=10.2, color=ACCENT,
+   bold=True, spacing=1.3)
+
+footer(s, "检索的收益不在准确率：命中省一次模型调用（4 秒量级），认题决定该读哪张表。",
+       y=6.62)
+notes(s, "这页讲「检索是底座」：四个地方在用它，但四把尺子不能混着说。\n"
+         "先指上面三段管道：向量召回多召 5 倍候选，BM25 用 RRF 融合只看排名，最后 bge-reranker 重排。\n"
+         "再指四张卡：0.92 / 0.45 / 0.55 / 0，阈值不同不是因为随手定，是因为错配代价不同——"
+         "缓存错配是直接给错答案，示例错配只是教歪一点。\n"
+         "左下这四个数是实测：原题 1.0、去掉公司名 0.9135、完全口语化 0.9017，"
+         "跨任务无关题 0.4981——用户不会照抄题干，0.55 就卡在这个缝里。\n"
+         "右下这条是反例：重排给 0.9997 但语义完全不同，靠 0.45 挡住，没挡住就会教坏模型。\n"
+         "如果被问「提了多少分」：直说只做过 few-shot 一条通道的消融，"
+         "在「换表换维度」那批题上零增零损，因为那批题本来就没有相似可检；"
+         "它的用武之地是同一指标的多种叫法，那需要另设 paraphrase 集才测得出来。")
+set_transition(s, "fade")
+
 # ── 表格题库：三层点进去（真实录屏） ────────────────────
 s = prs.slides.add_slide(prs.slide_layouts[6])
 page_base(s, "787 道题，三层点进去", "非结构化问答 · 真实界面")
 tw = 6.88
-pic(s, ASSETS / "motion_tqa.gif", M, 1.52, w=tw)
-tb(s, M, 1.52 + tw / 1.5714 + 0.10, tw, 0.26,
+CROP = 0.0           # 录屏首帧内容本就只占上半屏，裁了反而更空，保持原比例
+pic(s, ASSETS / "motion_tqa.gif", M, 1.52, w=tw, crop_bottom=CROP)
+tb(s, M, 1.52 + tw / (1.5714 / (1 - CROP)) + 0.10, tw, 0.26,
    "真实录屏 · 点任务卡 → 随机出题 → AI 作答", size=10, color=MUTED, align="c")
 
 x0, cw_t = 7.62, 5.12
 tp = [
     ("01", "任务类型 → 题目分组 → 题目详情", "三级导航，任何一层都能横向跳，不用退回首页。"),
     ("02", "先给表格预览，再问要不要答", "前 5 行 + 总行数摆出来，判断这张表能不能答、该不该写 SQL。"),
-    ("03", "答案附路线标签", "「直接推理」还是「SQL 分析」写在答案旁边，SQL 可展开核对。"),
+    ("03", "答案附路线标签", "「直接推理 / SQL 分析」标在答案旁，SQL 可展开核对。"),
 ]
 yy = 1.52
 for idx, t_, d_ in tp:
@@ -551,7 +660,7 @@ tb(s, M + 0.02, 5.70, 7.2, 0.28, "单位：亿元　｜　三处异常：2020-01
                                   "2023-03 +2.09σ、2025-11 −2.04σ", size=10, color=MUTED)
 
 side = [
-    ("异常检测", "z-score 2σ 与 IQR 1.0× 双规则，任一命中即标记，每点带 reason"),
+    ("异常检测", "z-score 2σ 与 IQR 1.0× 双规则，命中即标记并写明依据"),
     ("趋势预测", "线性回归 + 指数平滑，尾部 3 期回测给 MAE / RMSE / MAPE，并对比朴素基线"),
     ("季节检测", "对周期 3 / 4 / 6 / 12 做强度分解，强度 ≥ 0.3 才判定成立"),
     ("护栏", "横截面数据不硬套趋势；数据点不足就如实报「数值不足」"),
@@ -574,13 +683,13 @@ page_base(s, "四个子问题，一份说人话的报告", "决策报告 · 真�
 rw = 6.72
 pic(s, ASSETS / "shot-report.png", M, 1.50, w=rw, border=True)
 tb(s, M, 1.50 + rw / 1.5625 + 0.10, rw, 0.26,
-   "以上为系统真实输出，未做任何文字修饰", size=10, color=MUTED, align="c")
+   "示例主题：本月资产结构与风险分布（finance 域）", size=10, color=MUTED, align="c")
 
 x0, cw_r = 7.50, 5.24
 rp = [
     ("01", "先拆维度，再各查一次数", "「各类型数量占比」被拆成 4 个子问题：数量、风险分布、状态、资产规模。"),
     ("02", "结论先说人话", "个人客户主导数量（59.79%），机构客户主导资产（83.6%）——一句话说完，数字在后面。"),
-    ("03", "数字全部可复跑", "1.14 万亿、83.6%、59.79% 都来自同一次执行结果，不是模型编的。"),
+    ("03", "数字全部可复跑", "1.14 万亿、83.6%、59.79% 都出自同一次执行，不是模型编的。"),
 ]
 yy = 1.50
 for idx, t_, d_ in rp:
@@ -604,9 +713,9 @@ set_transition(s, "fade")
 s = prs.slides.add_slide(prs.slide_layouts[6])
 page_base(s, "一个慢查询，不该拖垮所有人", "工程承载")
 kpi_row(s, 1.34, [
-    ("496", " QPS", "单机 50 并发，改造前 59"),
+    ("496", " QPS", "单 worker · 50 并发；改造前 59"),
     ("15.2", " ms", "慢请求干扰下的 P95，改造前 295.7"),
-    ("1.42", " ×", "2 个 worker 对 1 个 worker 的总吞吐"),
+    ("1.42", " ×", "另一组：2 worker 对 1 worker，907→1285"),
 ], num_size=40)
 hline(s, M, 2.58, CW)
 tb(s, M, 2.72, 5.3, 0.30, "改了什么：四处，都在主干上", size=12.5, color=PRIMARY, bold=True)
@@ -669,7 +778,7 @@ s = prs.slides.add_slide(prs.slide_layouts[6])
 page_base(s, "数据能出去多少：三道闸门", "To B 交付")
 gates = [
     ("闸门一", "库不出本机", "SQLite 文件、SQL 执行、聚合与图表，全在本地完成。"),
-    ("闸门二", "出网只带样本", "只发问题文本、表结构与最多 50 行结果样本（报告 30 / 问答 50 / 判型 5）。"),
+    ("闸门二", "出网只带样本", "只发问题文本、表结构与最多 50 行结果样本（报告 30 / 问答 50 / 建模 5）。"),
     ("闸门三", "样本先脱敏", "姓名、电话、证件、邮箱、卡号、地址六类字段掩码，数值列原样。"),
 ]
 cw3 = (CW - 2 * 0.26) / 3
@@ -713,8 +822,8 @@ s = prs.slides.add_slide(prs.slide_layouts[6])
 page_base(s, "5 类数据源，8 道清洗", "工程鲁棒性")
 tb(s, M, 1.50, 3.4, 0.28, "接入（要求 ≥ 3 类）", size=12.5, color=ACCENT, bold=True)
 srcs = [("SQLite", "本地文件，开箱即用"), ("Excel", "多行表头自动合并"),
-        ("CSV", "UTF-8 / GB18030 嗅探"), ("MySQL", "迁移为本地只读快照"),
-        ("PostgreSQL", "同上，不在线上直连")]
+        ("CSV", "UTF-8 / GB18030 嗅探"), ("MySQL", "快照导入，或只读直连"),
+        ("PostgreSQL", "快照导入，或只读直连")]
 yy = 1.92
 for name, desc in srcs:
     dot(s, M + 0.02, yy + 0.10)
@@ -749,7 +858,153 @@ notes(s, "5 类数据源念「5 类」就够。八道清洗不逐条读，讲那
          "评委一听就知道是真跑过的。")
 set_transition(s, "fade")
 
-# ── P11 实测数据 ────────────────────────────────────────
+# ── 只读直连：同一库两种接法的真实代价 + 行为自证 ──────────
+s = prs.slides.add_slide(prs.slide_layouts[6])
+page_base(s, "不搬数据，也能问", "数据接入")
+
+# 深色对照条：同一个库，两种接法各跑一次，看代价
+rect(s, M, 1.42, CW, 0.92, fill=INK_SOFT, radius=0.06)
+
+tb(s, M + 0.28, 1.46, 5.1, 0.20, "整表导入（快照）", size=9.4, color="9CA3AF", bold=True)
+tb(s, M + 0.28, 1.64, 5.5, 0.40,
+   [("138.2 MB", {"size": 24, "color": "FCA5A5", "bold": True}),
+    ("　8.8 秒", {"size": 12.5, "color": "9CA3AF"})], inline=True, anchor="b")
+tb(s, M + 0.28, 2.08, 5.2, 0.20, "数据停在导入那一刻，源库再改也不会知道",
+   size=9.2, color="8CA0B8")
+
+rect(s, 6.60, 1.50, 0.014, 0.74, fill="2C3B54")
+
+tb(s, 6.88, 1.46, 5.1, 0.20, "只读直连", size=9.4, color="86EFAC", bold=True)
+tb(s, 6.88, 1.64, 5.5, 0.40,
+   [("0 字节", {"size": 24, "color": "86EFAC", "bold": True}),
+    ("　0.6 秒", {"size": 12.5, "color": "9CA3AF"})], inline=True, anchor="b")
+tb(s, 6.88, 2.08, 5.5, 0.20, "源库改一行，下一问就是新的；本地一行没落",
+   size=9.2, color="8CA0B8")
+
+tb(s, M, 2.42, CW, 0.20,
+   "同一个 demo 库 · 同一台机器 · 7 张表 200 万行 · 两个接口各跑一次（命令见技术文档 §7.6）",
+   size=8.8, color=MUTED)
+
+# 左：同一句话连问两次，中间只动源库
+pic(s, ASSETS / "ev-live-2q.png", M, 2.70, w=5.50, h=3.46)
+
+# 右：界面自证卡 + 本次实现落点 + 现场演示入口
+RX2 = 6.45
+pic(s, ASSETS / "ev-live-selfcheck.png", RX2, 2.70, w=6.20, h=1.77, border=True)
+
+tb(s, RX2, 4.64, 6.20, 0.22, "实现方式", size=10.4, color=ACCENT, bold=True)
+impl = [
+    ("接口", "POST /api/connect-db，登记即测通，返回 7 表 / 200 万行"),
+    ("只读", "连接层开服务端只读事务，不靠 SQL 关键字过滤"),
+    ("护栏", "5 秒语句超时 · 无 LIMIT 自动封顶 · 连接池 8 条"),
+]
+yy = 4.96
+for mark, body in impl:
+    tb(s, RX2, yy, 0.62, 0.28, mark, size=9.4, color=ACCENT, bold=True)
+    tb(s, RX2 + 0.66, yy, 5.54, 0.28, body, size=9.4, color=TEXT)
+    yy += 0.34
+
+rect(s, RX2, 6.08, 6.20, 0.58, fill=ACCENT_LT, radius=0.05)
+tb(s, RX2 + 0.16, 6.08, 5.88, 0.58,
+   [("现场演示　", {"size": 9.2, "color": ACCENT, "bold": True}),
+    ("往源库改任意一行，下一问就是新值。", {"size": 9.2, "color": TEXT})],
+   anchor="m", spacing=1.30, inline=True)
+
+footer(s, "左边是同一句话连问两次：中间只在 PostgreSQL 里 INSERT 一笔 ¥888,888.88，"
+          "第二次答案自己变了。")
+notes(s, "这页说清只读直连怎么落地：一行数据都不复制，查询实时打到源库。\n"
+         "先给代价：同一个 demo 库、同一台机器，走导入接口 8.8 秒、落地 138.2 MB；"
+         "走直连接口 0.6 秒、本地 0 字节。想搬这 200 万行，这两笔代价绕不过去。\n"
+         "再给行为：左边同一句话问两次，中间我只在源库插了一笔 888,888.88，"
+         "数字从 1234667.49 变成 2123556.37——源库变了，答案跟着变。\n"
+         "右边是登记时界面直接给出的三项：源库版本 17.10、本地落地 0 字节、写入自检被源库拒绝；"
+         "下面三行是这次实现的落点——一个接口、一层服务端只读事务、三条护栏。\n"
+         "最后给入口：现在往源库改任意一行，下一问就是新值，可以当场试。\n"
+         "纪律：这一页只讲实现了什么，不要主动解释「没有伪造」。评委真问了再答——"
+         "要搬 200 万行，138 兆和 8.8 秒这两笔代价绕不过去。")
+set_transition(s, "fade")
+
+# ── 换模型：同一句话，两个底座各给一套 SQL ────────────────
+s = prs.slides.add_slide(prs.slide_layouts[6])
+page_base(s, "换模型，只改一行", "模型底座")
+
+# 那一行配置（全仓唯一决定处）
+rect(s, M, 1.38, CW, 0.62, fill=INK_SOFT, radius=0.06)
+tb(s, M + 0.18, 1.38, CW - 0.36, 0.62,
+   [("backend/.env", {"size": 10.5, "color": "9CA3AF", "name": "Consolas"}),
+    ("    LLM_PROVIDER=", {"size": 13.5, "color": "E5E7EB", "name": "Consolas", "bold": True}),
+    ("deepseek", {"size": 13.5, "color": "FCA5A5", "name": "Consolas", "bold": True}),
+    ("  →  ", {"size": 13.5, "color": "9CA3AF", "name": "Consolas"}),
+    ("platform", {"size": 13.5, "color": "86EFAC", "name": "Consolas", "bold": True}),
+    ("        全仓唯一决定处 · 重启 3 秒 · 代码零改动",
+     {"size": 9.8, "color": "9CA3AF"})],
+   anchor="m", inline=True)
+
+# 两图问的是同一句话——这是整页成立的前提
+tb(s, M, 2.06, CW, 0.24,
+   [("同一句问题　", {"size": 9.4, "color": MUTED, "bold": True}),
+    ("「统计 finance 各行业板块的平均市盈率」　两个底座各跑一遍，下面是界面原始输出",
+     {"size": 10, "color": TEXT})], inline=True)
+
+LX, RX, COLW = M, 6.86, 5.82
+pic(s, ASSETS / "ev-chip-deepseek.png", LX, 2.38, w=COLW, h=0.51)
+tb(s, LX, 2.96, COLW, 0.22,
+   [("DeepSeek（默认）", {"size": 9.4, "color": PRIMARY, "bold": True}),
+    ("　SQL 1 行 · 单表聚合", {"size": 9.4, "color": MUTED})], inline=True)
+code_block(s, LX, 3.20, COLW, 1.12, [
+    ("SELECT product_type, AVG(risk_rating) AS avg_risk_rating FROM products "
+     "GROUP BY product_type", "E5E7EB"),
+    ("-- 说明：数据无「行业板块」及「市盈率」字段，", "9DB1C7", CJK, 8.6),
+    ("-- 　　　已改用「产品类型」维度并以「风险评级」均值替代统计", "9DB1C7", CJK, 8.6),
+], size=7.4, pad=0.12)
+
+tb(s, LX, 4.36, COLW, 1.14,
+   [("它没编一个不存在的列", {"size": 9.2, "color": PRIMARY, "bold": True}),
+    ("products 表确实没有「市盈率」字段，所以它按「产品类型 + 风险评级」降级，"
+     "并主动写明理由——这是模型的判断，模板拼不出来。",
+     {"size": 8.8, "color": TEXT})], spacing=1.32, space_after=3)
+
+pic(s, ASSETS / "ev-chip-qwen.png", RX, 2.38, w=COLW, h=0.56)
+tb(s, RX, 2.96, COLW, 0.22,
+   [("Qwen3-8B @ 九天", {"size": 9.4, "color": ACCENT, "bold": True}),
+    ("　SQL 11 行 · 两表 JOIN", {"size": 9.4, "color": MUTED})], inline=True)
+code_block(s, RX, 3.20, COLW, 2.30, [
+    ("SELECT", "7DD3FC"),
+    ("    p.product_type AS industry,", "E5E7EB"),
+    ("    AVG(h.market_price / (h.holding_quantity * 100)) AS pe_ratio", "E5E7EB"),
+    ("FROM", "7DD3FC"),
+    ("    products p", "E5E7EB"),
+    ("JOIN", "7DD3FC"),
+    ("    holdings h ON p.product_id = h.product_id", "E5E7EB"),
+    ("GROUP BY", "7DD3FC"),
+    ("    p.product_type", "E5E7EB"),
+    ("ORDER BY", "7DD3FC"),
+    ("    pe_ratio DESC", "E5E7EB"),
+], size=7.4)
+
+# 结论：为什么这组差异本身就是证据
+rect(s, M, 5.62, CW, 0.72, fill=ACCENT_LT, radius=0.05)
+tb(s, M + 0.20, 5.62, CW - 0.40, 0.72,
+   [("同一句中文，两套完全不同的解法：", {"size": 10.5, "color": ACCENT, "bold": True}),
+    ("一个按现有字段降级并写明理由，一个跨表推算真实市盈率。"
+     "模型名可以写死，模型的推理路径写不死。", {"size": 10.5, "color": TEXT})],
+   anchor="m", spacing=1.30, inline=True)
+
+footer(s, "两个底座的 SQL 均取自界面输出。8B 上下文 8192 token：窄域直接可用、"
+          "宽表仍走大模型；九天偶发 403 已配 DeepSeek 兜底。")
+notes(s, "这页讲模型底座可替换：换个模型，只改一行配置。\n"
+         "先指最上面那行配置：整个仓库决定用哪个模型的地方只有 LLM_PROVIDER 一处，"
+         "deepseek 换成 platform，重启三秒，代码一行没动。\n"
+         "再让评委看两段 SQL：同一句中文，左边 1 行、右边 11 行；左边单表、右边两表 JOIN；"
+         "连算的口径都不一样——一个按「风险评级」代替市盈率，一个用市价乘持仓量真算出 PE。"
+         "这种分歧改字符串造不出来，只有两个不同的模型才会给出两套推理路径。这是模型指纹。\n"
+         "顺带说一句好话：这次 8B 反而想得更远，它自己想到了去 holdings 表里捞市价。\n"
+         "最后说边界，别吹过头：九天部署的是 Qwen3-8B，上下文 8192，窄域直接可用，"
+         "宽表域我们仍建议走大模型。可替换不等于都能替换。\n"
+         "如果评委追问「稳定性」，答：配了主备，九天 403 会自动落回 DeepSeek。")
+set_transition(s, "fade")
+
+# ── P13 实测数据 ────────────────────────────────────────
 s = prs.slides.add_slide(prs.slide_layouts[6])
 page_base(s, "45 题人工裁决，41 题逻辑正确", "实测数据")
 tb(s, M, 1.30, 4.6, 1.12,
@@ -774,7 +1029,8 @@ tb(s, M + 0.26, 4.48, 4.0, 0.5, [("1467", {"size": 30, "color": ACCENT, "bold": 
 tb(s, M + 0.26, 5.00, 4.05, 0.28, "全部交付 · 赛题唯一客观分项", size=11.5, color=ACCENT, bold=True)
 tb(s, M + 0.26, 5.30, 4.05, 0.32, "680 条 SQL ＋ 787 道非结构化", size=11, color=TEXT)
 
-chart_title(s, 5.62, 1.38, 7.0, "金标准 45 题按难度拆分", "三段构成：逐字等价 / 结果一致 / 未达一致")
+chart_title(s, 5.62, 1.38, 7.0, "金标准 45 题按难度拆分",
+            "柱内为逐字等价题数 / 该档题数；浅色为结果一致，灰为未达")
 cd = CategoryChartData()
 cd.categories = ["简单 12 题", "中等 15 题", "困难 18 题"]
 cd.add_series("逐字完全匹配", (91.7, 80.0, 66.7))
@@ -798,21 +1054,33 @@ for i, col in enumerate([PRIMARY_MD, "A9A4E8", "D8DBE4"]):
     ser.format.fill.fore_color.rgb = RGBColor.from_string(col)
 plot = ch.plots[0]
 plot.gap_width = 90
-plot.has_data_labels = True
-dl = plot.data_labels
-dl.number_format = '0"%"'
-dl.number_format_is_linked = False
-dl.font.size = Pt(10)
-dl.font.name = CJK
-dl.font.color.rgb = RGBColor.from_string(WHITE)
-dl.position = XL_LABEL_POSITION.CENTER
-for _p in plot.series[2].points:
-    _p.data_label.font.size = Pt(9.5)
-    _p.data_label.font.color.rgb = RGBColor.from_string("4B5563")
-    _p.data_label.font.name = CJK
-hide_label(plot.series[2], 0)
-hide_label(plot.series[2], 1)
-hide_label(plot.series[1], 0)
+
+# 逐点写题数而不是百分比：百分比标在色段中央会被读成「该档正确率」，
+# 而中等 15 题实际全对（80% + 20%），一读就与 91.1% 打架。
+plot.has_data_labels = False
+
+
+def _seg_label(series, idx, text, color, size=10.5, bold=True):
+    dl_ = series.points[idx].data_label
+    dl_.has_text_frame = True
+    tf_ = dl_.text_frame
+    tf_.text = text
+    r_ = tf_.paragraphs[0].runs[0]
+    r_.font.size = Pt(size)
+    r_.font.bold = bold
+    r_.font.name = CJK
+    r_.font.color.rgb = RGBColor.from_string(color)
+    dl_.position = XL_LABEL_POSITION.CENTER
+
+
+for _i, _t in enumerate(["11/12", "12/15", "12/18"]):
+    _seg_label(plot.series[0], _i, _t, WHITE)
+for _i, _t in enumerate(["", "3", "3"]):      # 简单档没有「结果一致」
+    if _t:
+        _seg_label(plot.series[1], _i, _t, "2E2A6B", 9.5)
+for _i, _t in enumerate(["1", "", "3"]):      # 中等档没有「未达一致」
+    if _t:
+        _seg_label(plot.series[2], _i, _t, "4B5563", 9.5, False)
 ch.value_axis.maximum_scale = 100.0
 _axis_style(ch.value_axis, grid=True)
 _axis_style(ch.category_axis, size=11)
@@ -828,7 +1096,7 @@ kpi_row(s, 1.42, [
     ("569", " 个", "后端单元测试通过，含 7 条多 worker 测试"),
     ("11", " 轮", "对话流仿真全部通过：查询 / 追问 / 报告 / 建模 / 异常输入"),
     ("0", " 条", "注入与越权探测成功"),
-    ("26", " 个", "需真实 LLM 的用例跳过（不计入通过）"),
+    ("26", " 个", "需真实 LLM 的用例跳过，不计入通过"),
 ], num_size=38)
 hline(s, M, 2.72, CW)
 qual = [("稳定性", "双通道互备：主通道故障自动降级，启动时校验备用参数齐全"),
@@ -842,29 +1110,50 @@ for i, (t_, d_) in enumerate(qual):
     y = 3.02 + row * 1.56
     rect(s, x, y, cw4, 1.38, fill=CARD, line=RULE, radius=0.05)
     tb(s, x + 0.28, y + 0.20, cw4 - 0.56, 0.30, t_, size=13.5, color=PRIMARY, bold=True)
-    tb(s, x + 0.28, y + 0.58, cw4 - 0.56, 0.72, d_, size=11.5, color=TEXT, spacing=1.35)
+    tb(s, x + 0.28, y + 0.52, cw4 - 0.56, 0.78, d_, size=11.5, color=TEXT,
+       spacing=1.35, anchor="m")
 footer(s, "测试、压测、评测三类脚本都随包提交，任一条结论都能现场重跑。")
 notes(s, "四个数字快速过。如果被问「怎么证明不是 PPT 工程」，答：脚本随包，现场可跑。")
 set_transition(s, "fade")
 
-# ── P13 产品形态 ────────────────────────────────────────
+# ── P17 产品形态（悬浮球主视觉） ──────────────────────────
 s = prs.slides.add_slide(prs.slide_layouts[6])
-page_base(s, "两种形态，同一个后端", "产品形态")
-shots = [
+page_base(s, "不打开网页，也能问", "产品形态")
+
+# 左：悬浮球（主视觉）
+LXW = 4.42
+rect(s, M, 1.50, LXW, 4.66, fill=CARD, line=RULE, radius=0.04)
+pic(s, ASSETS / "shot-floating-ball.png", M + 0.22, 1.64, h=0.50)
+tb(s, M + 0.82, 1.68, LXW - 1.0, 0.30, "桌面悬浮球", size=13.5, color=PRIMARY, bold=True)
+pic(s, ASSETS / "shot-floating-panel.png", M + 0.20, 2.26, h=3.82, border=True)
+tb(s, M + 2.74, 2.32, 1.56, 1.10,
+   "Ctrl+Alt+Space\n随时呼出，不用切窗口", size=9.2, color=TEXT, spacing=1.35)
+tb(s, M + 2.74, 3.42, 1.56, 1.10,
+   "能力与网页版一致\n数据域、会话同源", size=9.2, color=TEXT, spacing=1.35)
+tb(s, M + 2.74, 4.52, 1.56, 1.10,
+   "请求转到本机 8000\n同一套前端与后端", size=9.2, color=MUTED, spacing=1.35)
+
+# 右：两张网页截图，交代「同一个后端」
+RX3 = M + LXW + 0.24
+RW3 = CW - LXW - 0.24
+webs = [
     ("shot-home.png", "Web 网页版", "对话式问答 + 数据域概览，输入框支持表名字段名补全"),
     ("shot-dark.png", "暗色结果页", "结论卡、推理链、SQL、图表同屏；一域一色，随行业换主题"),
-    ("shot-floating-panel.png", "桌面悬浮球", "Ctrl+Alt+Space 随时呼出，能力与网页版一致"),
 ]
-cw3 = (CW - 2 * 0.26) / 3
-for i, (fn, t_, d_) in enumerate(shots):
-    x = M + i * (cw3 + 0.26)
-    rect(s, x, 1.50, cw3, 4.52, fill=CARD, line=RULE, radius=0.04)
-    pic(s, ASSETS / fn, x + 0.16, 1.66, w=cw3 - 0.32, h=3.20)
-    tb(s, x + 0.26, 5.02, cw3 - 0.52, 0.30, t_, size=13, color=PRIMARY, bold=True)
-    tb(s, x + 0.26, 5.36, cw3 - 0.52, 0.58, d_, size=10.5, color=MUTED, spacing=1.3)
-footer(s, "悬浮球把请求转发到本机 8000 端口，与网页版共用同一套前端与后端，"
-          "数据域、会话、结果完全一致。")
-notes(s, "这页不上台，翻过去即可。被问就现场点一下悬浮球。")
+for i, (fn, t_, d_) in enumerate(webs):
+    y = 1.50 + i * (2.20 + 0.26)
+    rect(s, RX3, y, RW3, 2.20, fill=CARD, line=RULE, radius=0.04)
+    pic(s, ASSETS / fn, RX3 + 0.16, y + 0.12, w=3.40, h=1.91)
+    tb(s, RX3 + 3.70, y + 0.34, RW3 - 3.92, 0.30, t_, size=12.5, color=PRIMARY, bold=True)
+    tb(s, RX3 + 3.70, y + 0.72, RW3 - 3.92, 1.14, d_, size=10, color=MUTED, spacing=1.35)
+
+footer(s, "三种入口，一套前后端：悬浮球把请求转发到本机 8000 端口，"
+          "数据域、会话、结果与网页版完全一致。")
+notes(s, "这一页只讲一件事：除了网页，还有一个常驻桌面的入口。\n"
+         "指左边的球：Ctrl+Alt+Space 随时呼出，问完直接看表，不用切浏览器、不用找标签页。\n"
+         "再说一致性：它转发的就是本机 8000 端口，前端后端同一套，"
+         "右边两张网页截图不是另一个产品，是同一个后端的另外两个入口。\n"
+         "不展开讲实现细节，被问就说「Electron 壳 + 同一个 Web 前端」。")
 set_transition(s, "fade")
 
 # ── P14 难点与取舍 ───────────────────────────────────────
