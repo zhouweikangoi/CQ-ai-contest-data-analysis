@@ -69,9 +69,9 @@ for s in secs:
     if s.get("demo_after"):
         rows.append(f"| — | **现场演示** | — | **{DEMO_SEC}** | "
                     f"{fmt(s['start'] + s['sec'] + DEMO_SEC)} |")
-    if s["pid"] == "P20":
-        rows.append(f"| **合计** | | **{sum(x['chars'] for x in secs if x['spoken'])}** "
-                    f"| **{t}（{fmt(t)}）** | 余 {BUDGET - t} 秒 |")
+spoken = [x for x in secs if x["spoken"]]
+rows.append(f"| **合计** | | **{sum(x['chars'] for x in spoken)}** "
+            f"| **{t}（{fmt(t)}）** | 余 {BUDGET - t} 秒 |")
 
 head = next(i for i, l in enumerate(lines) if l.startswith("| 页 | 内容 | 字数 | 口播秒 | 累计 |"))
 tail = next(i for i, l in enumerate(lines) if i > head and "**合计**" in l)

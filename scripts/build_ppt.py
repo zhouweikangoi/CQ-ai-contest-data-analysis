@@ -60,7 +60,7 @@ WHITE = "FFFFFF"
 CJK = "微软雅黑"
 
 PAGE = {"n": 0}
-TOTAL = 20
+TOTAL = 19
 
 
 # ══════════════════════ 基础工具 ══════════════════════
@@ -417,7 +417,7 @@ set_transition(s, "fade")
 
 # ── P5 Text2SQL 五步 ──────────────────────────────────
 s = prs.slides.add_slide(prs.slide_layouts[6])
-page_base(s, "一句中文变 SQL，中间五步", "④ 技术 1/10 · Text2SQL")
+page_base(s, "一句中文变 SQL，中间五步", "④ 技术 1/9 · Text2SQL")
 steps = [
     ("①", "语义增强", "中文表名 + 真实取值样例"),
     ("②", "值域注入", "枚举实际取值随提示下发"),
@@ -450,7 +450,7 @@ set_transition(s, "fade")
 
 # ── 检索底座：四条通道，四把尺子 ────────────────────────
 s = prs.slides.add_slide(prs.slide_layouts[6])
-page_base(s, "检索是底座，不是功能", "④ 技术 2/10 · 检索")
+page_base(s, "检索是底座，不是功能", "④ 技术 2/9 · 检索")
 tb(s, M, 1.26, CW, 0.26,
    "四个地方都在回答同一个问题——「有没有人问过差不多的话」。共用一条管道，"
    "阈值却不在同一把尺子上。", size=11.5, color=MUTED)
@@ -534,7 +534,7 @@ set_transition(s, "fade")
 
 # ── P6 非结构化 787 ─────────────────────────────────────
 s = prs.slides.add_slide(prs.slide_layouts[6])
-page_base(s, "787 道里，727 道直接读表就够", "④ 技术 3/10 · 表格问答")
+page_base(s, "787 道里，727 道直接读表就够", "④ 技术 3/9 · 表格问答")
 tb(s, M, 1.30, 5.2, 0.82, [("787", {"size": 46, "color": ACCENT, "bold": True}),
                             (" 道", {"size": 16, "color": ACCENT, "bold": True})],
    inline=True, anchor="b")
@@ -589,41 +589,9 @@ notes(s, "核心一句：大部分题不需要写 SQL，直接读表更稳。写
          "被问拒答，就说 45 题、5.7%、有清单。")
 set_transition(s, "fade")
 
-# ── 表格题库：三层点进去（真实录屏） ────────────────────
+# ── 自动建模 ─────────────────────────────────────────
 s = prs.slides.add_slide(prs.slide_layouts[6])
-page_base(s, "787 道题，三层点进去", "④ 技术 4/10 · 题库界面")
-tw = 6.88
-CROP = 0.0           # 录屏首帧内容本就只占上半屏，裁了反而更空，保持原比例
-pic(s, ASSETS / "motion_tqa.gif", M, 1.52, w=tw, crop_bottom=CROP)
-tb(s, M, 1.52 + tw / (1.5714 / (1 - CROP)) + 0.10, tw, 0.26,
-   "真实录屏 · 点任务卡 → 随机出题 → AI 作答", size=10, color=MUTED, align="c")
-
-x0, cw_t = 7.62, 5.12
-tp = [
-    ("01", "任务类型 → 题目分组 → 题目详情", "三级导航，任何一层都能横向跳，不用退回首页。"),
-    ("02", "先给表格预览，再问要不要答", "前 5 行 + 总行数摆出来，判断这张表能不能答、该不该写 SQL。"),
-    ("03", "答案附路线标签", "「直接推理 / SQL 分析」标在答案旁，SQL 可展开核对。"),
-]
-yy = 1.52
-for idx, t_, d_ in tp:
-    tb(s, x0, yy, 0.42, 0.28, idx, size=11, color=ACCENT, bold=True)
-    tb(s, x0 + 0.44, yy - 0.02, cw_t - 0.44, 0.30, t_, size=14, color=PRIMARY, bold=True)
-    tb(s, x0 + 0.44, yy + 0.36, cw_t - 0.44, 0.80, d_, size=11.5, color=TEXT, spacing=1.32)
-    yy += 1.30
-
-rect(s, x0, 5.44, cw_t, 1.02, fill=ACCENT_LT, radius=0.05)
-tb(s, x0 + 0.26, 5.44, cw_t - 0.52, 1.02,
-   [("787 道 = ", {"size": 12, "color": ACCENT, "bold": True}),
-    ("表格查询 500 · 领域运算 239 · 多步检索 48；"
-     "其中 45 道证据不足，输出「无法确定」并记原因。", {"size": 11.5, "color": TEXT})],
-   anchor="m", spacing=1.3, inline=True)
-footer(s, "题库不只是聊天框：它把「看表 → 选题 → 作答」拆成三步，每一步都由用户点出来。", y=6.72)
-notes(s, "这段也是真录屏。重点说一句：先给表格预览再作答，是为了让用户判断「该不该信」。")
-set_transition(s, "fade")
-
-# ── P7 自动建模 ─────────────────────────────────────────
-s = prs.slides.add_slide(prs.slide_layouts[6])
-page_base(s, "数字由 Python 算，模型只负责解读", "④ 技术 5/10 · 建模")
+page_base(s, "数字由 Python 算，模型只负责解读", "④ 技术 4/9 · 建模")
 chart_title(s, M, 1.42, 7.0, "月度成交额：71 个月，三处异常被自动标记",
             "数据来自 finance.db，真实执行；判定规则：|z| > 2 且超出 1.0×IQR 边界")
 N = 71
@@ -700,7 +668,7 @@ set_transition(s, "fade")
 
 # ── 决策报告（真实生成结果） ─────────────────────────────
 s = prs.slides.add_slide(prs.slide_layouts[6])
-page_base(s, "四个子问题，一份说人话的报告", "④ 技术 6/10 · 决策报告")
+page_base(s, "四个子问题，一份说人话的报告", "④ 技术 5/9 · 决策报告")
 rw = 6.72
 pic(s, ASSETS / "shot-report.png", M, 1.50, w=rw, border=True)
 tb(s, M, 1.50 + rw / 1.5625 + 0.10, rw, 0.26,
@@ -732,7 +700,7 @@ set_transition(s, "fade")
 
 # ── 换模型：同一句话，两个底座各给一套 SQL ────────────────
 s = prs.slides.add_slide(prs.slide_layouts[6])
-page_base(s, "换模型，只改一行", "④ 技术 7/10 · 模型底座")
+page_base(s, "换模型，只改一行", "④ 技术 6/9 · 模型底座")
 
 # 那一行配置（全仓唯一决定处）
 rect(s, M, 1.38, CW, 0.62, fill=INK_SOFT, radius=0.06)
@@ -812,7 +780,7 @@ set_transition(s, "fade")
 
 # ── 只读直连：同一库两种接法的真实代价 + 行为自证 ──────────
 s = prs.slides.add_slide(prs.slide_layouts[6])
-page_base(s, "不搬数据，也能问", "④ 技术 8/10 · 只读直连")
+page_base(s, "不搬数据，也能问", "④ 技术 7/9 · 只读直连")
 
 # 深色对照条：同一个库，两种接法各跑一次，看代价
 rect(s, M, 1.42, CW, 0.92, fill=INK_SOFT, radius=0.06)
@@ -878,7 +846,7 @@ set_transition(s, "fade")
 
 # ── P10 多源与脏数据 ──────────────────────────────────────
 s = prs.slides.add_slide(prs.slide_layouts[6])
-page_base(s, "5 类数据源，8 道清洗", "④ 技术 9/10 · 多数据源")
+page_base(s, "5 类数据源，8 道清洗", "④ 技术 8/9 · 多数据源")
 tb(s, M, 1.50, 3.4, 0.28, "接入（要求 ≥ 3 类）", size=12.5, color=ACCENT, bold=True)
 srcs = [("SQLite", "本地文件，开箱即用"), ("Excel", "多行表头自动合并"),
         ("CSV", "UTF-8 / GB18030 嗅探"), ("MySQL", "快照导入，或只读直连"),
@@ -919,7 +887,7 @@ set_transition(s, "fade")
 
 # ── P17 产品形态（悬浮球主视觉） ──────────────────────────
 s = prs.slides.add_slide(prs.slide_layouts[6])
-page_base(s, "不打开网页，也能问", "④ 技术 10/10 · 产品形态")
+page_base(s, "不打开网页，也能问", "④ 技术 9/9 · 产品形态")
 
 # 左：悬浮球（主视觉）
 LXW = 4.42
